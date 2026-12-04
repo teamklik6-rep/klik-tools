@@ -8,7 +8,9 @@
 <style>
   #out{background:#000}
   .preset .pal{margin-top:6px}
-  .prm.off,.off{display:none}
+  .prm.off,.switch-row.off,.color-field.off,.txt.off,.off{display:none}
+  .tabs .tab{padding-left:3px;padding-right:3px;font-size:11.5px;letter-spacing:-.01em}   /* пʼять вкладок в один ряд, і англійською теж */
+  input.txt{resize:none}
   .txt{width:100%;background:hsl(var(--input));border:1px solid hsl(var(--border));color:hsl(var(--foreground));
     border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;outline:none;resize:vertical;margin-top:10px}
   .txt:focus{border-color:hsl(240 4% 30%)}
@@ -41,18 +43,20 @@
 
   <main>
     <aside class="card panel">
-      <div class="group"><h2>Пресети</h2><div class="presets c2" id="presets"></div></div>
+      <div class="group"><h2>Пресети</h2><div class="presets c3" id="presets"></div></div>
 
       <div class="tabs">
         <div class="tab active" data-tab="src">Джерело</div>
         <div class="tab" data-tab="grad">Градієнт</div>
         <div class="tab" data-tab="bg">Фон</div>
+        <div class="tab" data-tab="lay">Макет</div>
         <div class="tab" data-tab="export">Експорт</div>
       </div>
 
       <div data-pane="src" class="active"></div>
       <div data-pane="grad"></div>
       <div data-pane="bg"></div>
+      <div data-pane="lay"></div>
       <div data-pane="export"></div>
     </aside>
 
@@ -91,7 +95,7 @@
     withVideo:true, grad:true, c0:"#186ae0", c1:"#9bbfda", c2:"#f6da7a", c3:"#d72f2a", c4:"#186ae0",
     disp:500, noise:0.1, speed:5, amount:0.5, scale:3, octaves:2, mode:1,
     offset:0.2, cycle:0, wrap:true, hard:0,
-    bgGrad:true, bg:"#0a0a0c", grain:0, vig:0,
+    bgGrad:true, bg:"#0a0a0c", grain:0, grainSize:1, vig:0,
   };
   const STYLE_KEYS = Object.keys(BASE);
   const PRESETS = {
@@ -109,10 +113,29 @@
                                      blur:18, noise:0.05, amount:0.6, speed:3, grain:0.4, vig:0.2 } },
     iron:     { name:"Iron",     p:{ c0:"#05030f", c1:"#5a0f8c", c2:"#e0452a", c3:"#f9b51e", c4:"#fff8d8", wrap:false, offset:0.02, disp:640,
                                      blur:22, noise:0.06, amount:0.5, speed:4 } },
+    bloom:    { name:"Bloom",    p:{ c0:"#76837f", c1:"#b3c2bb", c2:"#f0ecf5", c3:"#d9b4fb", c4:"#fb7448", wrap:false, offset:0, disp:640,
+                                     blur:26, noise:0.06, amount:0.7, speed:3, grain:0.34, grainSize:1.4 } },
   };
-  const SOURCES = [["arm","Маніпулятор"],["gears","Шестерні"],["blobs","Краплі"],["text","Текст"],["media","Фото / відео"]];
-  const SRC_ID = { media:0, text:0, arm:1, gears:2, blobs:3 };
-  const DEFAULTS = Object.assign({ source:"arm", fit:"cover", text:"HEAT", invert:false, con:1, bri:0, period:8 }, BASE, OUTPUT);
+  /* Макет: кадр посеред полотна, вікна зі збільшеними фрагментами, лінії сітки, блок із текстом.
+     Живе окремо від пресетів палітри, щоб зміна кольорів не скидала композицію. */
+  const COMP = {
+    fRatio:"full", fScale:1, paper:"#000000",
+    tiles:false, tCount:8, tSeed:7, tMin:0.2, tMax:0.42, tSnap:false, tZoom:2.2, tBlur:0.5, tShift:0.25, tDrift:0.3, tHue:0.06, tMono:0.15, tDark:0.2,
+    tBorder:1, tFramed:0.6, tBorderCol:"#ffffff", tLabelsOn:true, tLabels:"SOURCE\nBLUR\nGRADIENT\nNOISE", tLabelSize:8,
+    lines:false, lineOver:false, lineW:1, lineA:0.85, lineCol:"#ffffff", gridCols:0, gridRows:0,
+    blk:false, blkTitle:"Heat Map", blkSub:"2026", blkFont:"sans", blkFs:0.1, blkW:0.44, blkH:0.74, blkX:0.5, blkY:0.5, blkCol:"#000000", blkInk:"#ffffff",
+  };
+  const COMP_KEYS = Object.keys(COMP), COMP_TEXT = ["blkTitle", "blkSub", "tLabels"];
+  const LAYOUTS = {
+    clean:   { name:"Чисто",      p:{} },
+    poster:  { name:"Постер",     ratio:"4:5", p:{ fRatio:"16:10", fScale:0.933, tiles:true, tCount:9, tSeed:26, lines:true, blk:true } },
+    windows: { name:"Вікна",      p:{ tiles:true, tCount:10, tSeed:12, tMin:0.16, tMax:0.4 } },
+    grid:    { name:"Сітка",      p:{ lines:true, lineOver:true, lineA:0.5, gridCols:6, gridRows:4, tiles:true, tSnap:true, tCount:6, tSeed:4, tFramed:1, tMin:0.24, tMax:0.5 } },
+    cover:   { name:"Обкладинка", p:{ fScale:0.86, lines:true, blk:true, blkW:0.5, blkH:0.5, blkFs:0.12 } },
+  };
+  const SOURCES = [["arm","Маніпулятор"],["gears","Шестерні"],["blobs","Краплі"],["petals","Пелюстки"],["text","Текст"],["media","Фото / відео"]];
+  const SRC_ID = { media:0, text:0, arm:1, gears:2, blobs:3, petals:4 };
+  const DEFAULTS = Object.assign({ source:"arm", fit:"cover", text:"HEAT", invert:false, con:1, bri:0, period:8 }, BASE, COMP, OUTPUT);
   const P = JSON.parse(JSON.stringify(DEFAULTS));
 
   /* ================= WebGL ================= */
@@ -269,6 +292,21 @@ vec2 scene(vec2 p){
   float rim=pow(1.-clamp(dot(n,-rd),0.,1.),2.5);
   return vec2(clamp(.1+.45*dh+.4*pulse+.15*lam,0.,1.)*(1.-.28*rim),a);
 }
+/* пелюстки: кілька квіток на шумному тлі — край пелюстки теплий, серцевина гаряча */
+vec2 petals(vec2 p){
+  float asp=u_res.x/u_res.y; vec2 s=(p-.5)*vec2(asp,1.); float u=u_time;
+  float h=.15+.1*snoise(vec3(s*1.3,3.7))+.04*sin(TAU*u+s.x*3.+s.y*2.);
+  for(int i=0;i<8;i++){ float f=float(i);
+    vec2 c=vec2(sin(f*2.4+1.)*.44*asp,cos(f*1.7+.5)*.38)+.03*vec2(sin(TAU*(u+f*.31)),cos(TAU*(u+f*.17)));
+    float R=.27+.1*sin(f*3.1), n=5.+mod(f,3.), ro=f*1.3+.3*sin(TAU*(u+f*.23));
+    vec2 d=s-c; float r=length(d)/R, a=atan(d.y,d.x)+ro;
+    float edge=mix(.42,1.,pow(abs(cos(a*n*.5)),.55));
+    float k=1.-smoothstep(edge-.1,edge,r);
+    float inner=.5+.55*pow(clamp(1.-r/edge,0.,1.),.62)+.07*sin(a*n*2.+r*9.);
+    h=mix(h,inner,k);
+  }
+  return vec2(clamp(h,0.,1.),1.);
+}
 vec2 media(vec2 p){
   float ta=u_texSize.x/u_texSize.y, ca=u_res.x/u_res.y; vec2 m=p-.5;
   if(u_fit==0){ if(ca>ta)m.y*=ta/ca; else m.x*=ca/ta; }
@@ -282,7 +320,7 @@ void main(){
   vec2 uv=gl_FragCoord.xy/u_res; uv.y=1.-uv.y; float asp=u_res.x/u_res.y;
   vec2 p=uv;
   if(u_nz.x>0.){ vec2 q=vec2(uv.x*asp,uv.y)*u_nz.y; vec2 w=vec2(nz(q,11.3),nz(q,47.9)); w.x/=asp; p+=w*u_nz.x; }
-  vec2 ha=u_src==0?media(p):scene(p);
+  vec2 ha=u_src==0?media(p):u_src==4?petals(p):scene(p);
   float L=u_lv.x>.5?1.-ha.x:ha.x;
   L=clamp((L-.5)*u_lv.y+.5+u_lv.z,0.,1.);
   o=vec4(L*ha.y,ha.y,0.,1.);
@@ -304,6 +342,8 @@ void main(){
 precision highp float;
 uniform vec2 u_res; uniform sampler2D u_sharp; uniform sampler2D u_blur;
 uniform vec4 u_wave; uniform vec2 u_cen; uniform vec3 u_col[5]; uniform vec4 u_map; uniform vec4 u_flags; uniform vec4 u_post; uniform vec3 u_bg; uniform float u_seed;
+uniform vec4 u_frame; uniform vec2 u_fres; uniform vec3 u_paper; uniform sampler2D u_ov; uniform float u_ovOn; uniform float u_gr;
+uniform int u_tn; uniform vec4 u_tr[12]; uniform vec4 u_tp[12]; uniform vec4 u_ts[12];
 out vec4 o;
 ${NOISE}
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -313,19 +353,40 @@ vec3 pal(float t){
   f=clamp((f-.5)/(1.-u_post.x*.97)+.5,0.,1.);
   int k=int(i); return mix(u_col[k],u_col[k+1],f);
 }
+/* зерно: з розміром 1 — піксель у піксель, більше — згладжені клітинки */
+float grainN(vec2 p){
+  float fine=hash(p+u_seed);
+  if(u_gr<=1.01)return fine;
+  vec2 c=p/u_gr+u_seed, i=floor(c), f=fract(c);
+  float v=mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+  return .5+(v-.5)*1.45+(fine-.5)*.3;
+}
 void main(){
-  vec2 g=gl_FragCoord.xy/u_res; vec2 uv=vec2(g.x,1.-g.y); float asp=u_res.x/u_res.y;
-  vec2 hs=texture(u_sharp,g).rg, hb=texture(u_blur,g).rg;
-  vec2 q=uv-u_cen; q.x*=asp/max(u_wave.z,.05);
-  float m=.5+.5*cos(TAU*(length(q)*u_wave.y-u_wave.x)); m=smoothstep(.12,.88,m);
-  if(u_flags.w>.5){ o=vec4(vec3(m),1.); return; }
-  vec2 h=u_flags.x>.5?mix(hs,hb,m):hb;
-  float n=u_map.z>0.?nz(vec2(uv.x*asp,uv.y)*u_nz.y,91.7):0.;
-  float t=u_map.x+h.x*u_map.y+n*u_map.z+u_map.w;
-  vec3 col=u_flags.y>.5?pal(t):vec3(h.x);
-  if(u_flags.z<.5)col=mix(u_bg,col,smoothstep(0.,.85,h.y));
-  col+=(hash(gl_FragCoord.xy+u_seed)-.5)*u_post.z*.32;
-  col*=1.-u_post.w*smoothstep(.45,1.25,length((g-.5)*2.));
+  vec2 gc=gl_FragCoord.xy/u_res; vec2 cuv=vec2(gc.x,1.-gc.y);
+  vec2 uv=(cuv-u_frame.xy)/u_frame.zw; float asp=u_fres.x/u_fres.y;   /* uv — у межах кадру */
+  vec3 col=u_paper;
+  if(uv.x>=0.&&uv.y>=0.&&uv.x<=1.&&uv.y<=1.){
+    /* вікно зверху → звідки брати тепло (збільшений фрагмент тієї ж карти) */
+    vec2 suv=uv; float tb=0.,sat=1.,dark=0.,hue=0.,gb=1.;
+    for(int i=0;i<12;i++){ if(i>=u_tn)break; int k=u_tn-1-i; vec4 r=u_tr[k];
+      if(uv.x>=r.x&&uv.y>=r.y&&uv.x<=r.z&&uv.y<=r.w){ vec4 a=u_tp[k],b=u_ts[k];
+        suv=a.zw+(uv-.5*(r.xy+r.zw))/a.x; tb=a.y; sat=b.x; dark=b.y; hue=b.z; gb=b.w; break; } }
+    vec2 g=vec2(suv.x,1.-suv.y);
+    vec2 hs=textureLod(u_sharp,g,0.).rg, hb=textureLod(u_blur,g,0.).rg;
+    vec2 q=suv-u_cen; q.x*=asp/max(u_wave.z,.05);
+    float m=.5+.5*cos(TAU*(length(q)*u_wave.y-u_wave.x)); m=smoothstep(.12,.88,m);
+    if(u_flags.w>.5){ o=vec4(vec3(m),1.); return; }
+    vec2 h=u_flags.x>.5?mix(hs,hb,max(m,tb)):hb;
+    float n=u_map.z>0.?nz(vec2(suv.x*asp,suv.y)*u_nz.y,91.7):0.;
+    float t=u_map.x+h.x*u_map.y+n*u_map.z+u_map.w+hue;
+    col=u_flags.y>.5?pal(t):vec3(h.x);
+    if(u_flags.z<.5)col=mix(u_bg,col,smoothstep(0.,.85,h.y));
+    float lum=dot(col,vec3(.2126,.7152,.0722));
+    col=mix(vec3(lum),col,sat); col=mix(col,vec3(.1+.36*lum),dark);
+    col+=(grainN(gl_FragCoord.xy)-.5)*u_post.z*.32*gb;
+    col*=1.-u_post.w*smoothstep(.45,1.25,length((uv-.5)*2.));
+  }
+  if(u_ovOn>.5){ vec4 ov=textureLod(u_ov,cuv,0.); col=mix(col,ov.rgb,ov.a); }
   o=vec4(clamp(col,0.,1.),1.);
 }`;
 
@@ -345,7 +406,8 @@ void main(){
   }
   const pA = mkProg(FS_A, ["u_res","u_time","u_src","u_tex","u_texSize","u_fit","u_lv","u_nz","u_oct","u_mode"]);
   const pB = mkProg(FS_B, ["u_res","u_tex","u_dir","u_sigma","u_lod"]);
-  const pC = mkProg(FS_C, ["u_res","u_sharp","u_blur","u_wave","u_cen","u_col","u_map","u_flags","u_post","u_bg","u_seed","u_nz","u_oct","u_mode"]);
+  const pC = mkProg(FS_C, ["u_res","u_sharp","u_blur","u_wave","u_cen","u_col","u_map","u_flags","u_post","u_bg","u_seed","u_nz","u_oct","u_mode",
+    "u_frame","u_fres","u_paper","u_ov","u_ovOn","u_gr","u_tn","u_tr","u_tp","u_ts"]);
   if (!pA || !pB || !pC) { $("statusTxt").textContent = "Помилка шейдера"; return; }
   const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
 
@@ -366,7 +428,9 @@ void main(){
   }
   function freeTarget(t){ if (t){ gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } }
   let tA = null, tH = null, tV = null, blurDS = 0;
-  const texMedia = mkTex(0, 0, false, true), texText = mkTex(0, 0, false, true);
+  const texMedia = mkTex(0, 0, false, true), texText = mkTex(0, 0, false, true), texOv = mkTex(0, 0, false, false);
+  gl.bindTexture(gl.TEXTURE_2D, texOv);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
   gl.bindTexture(gl.TEXTURE_2D, texMedia);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
   gl.bindTexture(gl.TEXTURE_2D, texText);
@@ -388,11 +452,28 @@ void main(){
   }
   function sizeFor(base){ const r = ratioWH(); let w, h; if (r >= 1){ w = base; h = Math.round(w / r); } else { h = base; w = Math.round(h * r); } return [Math.max(2, w - w % 2), Math.max(2, h - h % 2)]; }
   function exportLong(){ return Math.min(4096, P.res * P.exScale); }
+  /* кадр: прямокутник із тепловою картою посеред полотна (за замовчуванням — усе полотно) */
+  let FW = 0, FH = 0, FX = 0, FY = 0, kF = 1;
+  function frameOf(w, h){
+    let fw = w, fh = h;
+    if (P.fRatio !== "full"){
+      const [a, b] = P.fRatio.split(":").map(Number), r = a / b || w / h;
+      fh = w / r; if (fh > h){ fh = h; fw = h * r; }
+    }
+    fw = Math.max(16, Math.round(fw * P.fScale)); fh = Math.max(16, Math.round(fh * P.fScale));
+    return [Math.round((w - fw) / 2), Math.round((h - fh) / 2), fw, fh];
+  }
+  function setFrame(){
+    const [x, y, w, h] = frameOf(W, H); FX = x; FY = y;
+    if (w === FW && h === FH) return;
+    FW = w; FH = h; kF = Math.max(FW, FH) / 1000;
+    freeTarget(tA); tA = mkTarget(FW, FH, true); blurDS = 0;
+    if (P.source === "text") drawText();
+  }
   function setSize(w, h){
     if (w === W && h === H) return;
     W = w; H = h; out.width = W; out.height = H; kScale = Math.max(W, H) / 1000;
-    freeTarget(tA); tA = mkTarget(W, H, true);
-    blurDS = 0;
+    setFrame();
   }
   function resize(base){
     const [w, h] = sizeFor(base || P.res); setSize(w, h);
@@ -408,7 +489,7 @@ void main(){
   }
   const textC = document.createElement("canvas");
   function drawText(){
-    const r = ratioWH(), cw = r >= 1 ? 1600 : Math.round(1600 * r), ch = r >= 1 ? Math.round(1600 / r) : 1600;
+    const r = FW && FH ? FW / FH : ratioWH(), cw = r >= 1 ? 1600 : Math.round(1600 * r), ch = r >= 1 ? Math.round(1600 / r) : 1600;
     textC.width = cw; textC.height = ch;
     const x = textC.getContext("2d"); x.clearRect(0, 0, cw, ch);
     const lines = (P.text || " ").split("\n").map(s => s.trim()).filter(Boolean); if (!lines.length) lines.push(" ");
@@ -452,7 +533,7 @@ void main(){
       img.src = url;
     }
   }
-  function afterLoad(){ P.ratio = "src"; setSource("media", true); resize(); syncUI(); }
+  function afterLoad(){ P.ratio = "src"; ratioBefore = null; setSource("media", true); resize(); syncUI(); }
   function seekTo(t){
     return new Promise(res => {
       let done = false; const on = () => { if (done) return; done = true; video.removeEventListener("seeked", on); res(); };
@@ -462,10 +543,160 @@ void main(){
     });
   }
 
+  /* ================= макет: вікна, лінії, блок ================= */
+  const F_MONO = 'ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace';
+  const blkFont = fs => P.blkFont === "serif" ? `600 ${fs}px Georgia, "Times New Roman", serif`
+    : P.blkFont === "mono" ? `500 ${fs}px ${F_MONO}` : `600 ${fs}px Inter, "Helvetica Neue", Helvetica, Arial, sans-serif`;
+  function mulberry(a){ return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const ovl = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const areaOf = r => (r[2] - r[0]) * (r[3] - r[1]);
+  const lumOf = h => { const c = hex3(h); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ovC = document.createElement("canvas");
+  let LAY = null, laySig = "";
+
+  /* усе в пікселях кадру; розкладка залежить лише від зерна випадковості, тож превʼю й експорт збігаються */
+  function computeLayout(){
+    const short = Math.min(FW, FH), tiles = [];
+    let blk = null;
+    if (P.blk){
+      const w = Math.round(P.blkW * FW), h = Math.round(P.blkH * FH), x = Math.round(P.blkX * FW - w / 2), y = Math.round(P.blkY * FH - h / 2);
+      blk = [x, y, x + w, y + h];
+    }
+    const n = P.tiles ? Math.min(12, Math.round(P.tCount)) : 0;
+    const cols = Math.round(P.gridCols), rows = Math.round(P.gridRows), snap = P.tSnap && cols > 1 && rows > 1;
+    for (let i = 0; i < n; i++){
+      const rp = mulberry(P.tSeed * 9973 + i * 131 + 1), rs = mulberry(P.tSeed * 7919 + i * 271 + 5);
+      const s = P.tMin + Math.max(0, P.tMax - P.tMin) * rp();
+      const w = Math.min(FW * 0.92, short * s * (0.85 + 0.6 * rp())), h = Math.min(FH * 0.92, short * s * (0.7 + 0.5 * rp()));
+      let best = null, bs = 1e9;
+      for (let k = 0; k < 40; k++){
+        let x = rp() * (FW - w), y = rp() * (FH - h);
+        const e = rp();
+        if (e < 0.14) x = 0; else if (e < 0.28) x = FW - w; else if (e < 0.4) y = 0; else if (e < 0.52) y = FH - h;
+        const r = [x, y, x + w, y + h];
+        let sc = rp() * 0.15;
+        if (blk) sc += 3 * ovl(r, blk) / areaOf(r);
+        tiles.forEach(t => { sc += 2.2 * ovl(r, t.r) / Math.min(areaOf(r), areaOf(t.r)); });
+        if (sc < bs){ bs = sc; best = r; }
+      }
+      let r = best.map(Math.round);
+      if (snap){
+        const c0 = Math.min(cols - 1, Math.round(r[0] / FW * cols)), c1 = Math.min(cols, Math.max(c0 + 1, Math.round(r[2] / FW * cols)));
+        const r0 = Math.min(rows - 1, Math.round(r[1] / FH * rows)), r1 = Math.min(rows, Math.max(r0 + 1, Math.round(r[3] / FH * rows)));
+        r = [Math.round(FW * c0 / cols), Math.round(FH * r0 / rows), Math.round(FW * c1 / cols), Math.round(FH * r1 / rows)];
+      }
+      const zoom = 1 + (P.tZoom - 1) * (0.45 + 0.55 * rs()), blur = Math.min(1, P.tBlur * (0.3 + 1.2 * rs()));
+      const sx = (rs() - 0.5) * 2 * P.tShift, sy = (rs() - 0.5) * 2 * P.tShift;
+      const u = rs(), dark = u < P.tDark ? 1 : 0, mono = !dark && u < P.tDark + P.tMono;
+      const hue = (rs() - 0.5) * 2 * P.tHue, framed = rs() < P.tFramed, lp = Math.floor(rs() * 4);
+      tiles.push({ r, zoom, blur, sx, sy, sat:dark ? 0 : mono ? 0.12 : 1, dark, hue:dark || mono ? 0 : hue, framed, lp, ph:[rs(), rs()], label:"" });
+    }
+    const labels = P.tLabelsOn ? P.tLabels.split("\n").map(v => v.trim()).filter(Boolean) : [];
+    const seen = t => areaOf(t.r) - (blk ? ovl(t.r, blk) : 0);
+    tiles.map((t, i) => i).sort((a, b) => seen(tiles[b]) - seen(tiles[a])).slice(0, labels.length).forEach((ti, k) => { tiles[ti].label = labels[k]; });
+    const tr = new Float32Array(48), tp = new Float32Array(48), ts = new Float32Array(48);
+    tiles.forEach((t, i) => {
+      tr.set([t.r[0] / FW, t.r[1] / FH, t.r[2] / FW, t.r[3] / FH], i * 4);
+      ts.set([t.sat, t.dark, t.hue, t.dark ? 1.5 : 1], i * 4);
+    });
+    /* лінії лягають ззовні від кадру й блока, тож блок не перекриває жодної з них */
+    const lw = Math.max(1, Math.round(P.lineW * kScale)), vl = [], hl = [];
+    if (P.lines){
+      vl.push(FX - lw, FX + FW); hl.push(FY - lw, FY + FH);
+      if (blk){ vl.push(FX + blk[0] - lw, FX + blk[2]); hl.push(FY + blk[1] - lw, FY + blk[3]); }
+      for (let i = 1; i < cols; i++) vl.push(FX + Math.round(FW * i / cols - lw / 2));
+      for (let i = 1; i < rows; i++) hl.push(FY + Math.round(FH * i / rows - lw / 2));
+    }
+    return { tiles, blk, tr, tp, ts, lw, vl, hl, on:P.lines || !!blk || tiles.length > 0 };
+  }
+  function wrapText(x, str, maxW){
+    const outL = [];
+    String(str).split("\n").forEach(par => {
+      let line = "";
+      par.split(/\s+/).filter(Boolean).forEach(w => { const t = line ? line + " " + w : w; if (line && x.measureText(t).width > maxW){ outL.push(line); line = w; } else line = t; });
+      outL.push(line);
+    });
+    return outL;
+  }
+  function drawOverlay(){
+    const L = LAY; ovC.width = W; ovC.height = H;
+    const x = ovC.getContext("2d"); x.clearRect(0, 0, W, H);
+    const spacing = v => { if ("letterSpacing" in x) x.letterSpacing = v.toFixed(2) + "px"; return "letterSpacing" in x ? v : 0; };
+    x.save(); x.beginPath(); x.rect(FX, FY, FW, FH); x.clip();
+    const b = P.tBorder > 0 ? Math.max(1, Math.round(P.tBorder * kScale)) : 0;
+    L.tiles.forEach((t, ti) => {
+      const x0 = FX + t.r[0], y0 = FY + t.r[1], x1 = FX + t.r[2], y1 = FY + t.r[3];
+      x.clearRect(x0, y0, x1 - x0, y1 - y0);                 /* верхнє вікно ховає рамки й підписи нижніх */
+      if (b && t.framed){
+        x.fillStyle = P.tBorderCol;
+        x.fillRect(x0, y0, x1 - x0, b); x.fillRect(x0, y1 - b, x1 - x0, b);
+        x.fillRect(x0, y0, b, y1 - y0); x.fillRect(x1 - b, y0, b, y1 - y0);
+      }
+      if (t.label){
+        const fs = Math.max(5, P.tLabelSize * kScale), txt = t.label.toUpperCase();
+        x.font = `500 ${fs}px ${F_MONO}`; const ls = spacing(fs * 0.06);
+        const m = x.measureText(txt), tw = Math.ceil(m.width - ls), cw = tw + Math.round(fs * 1.5), chh = Math.round(fs * 2);
+        /* кут підпису: свій випадковий, але якщо його ховає вище вікно чи блок — найвільніший із шести */
+        const spot = k => { const right = k % 2 === 0, hang = k === 1 || k === 2, top = k > 3;
+          return [right ? x1 - cw : x0, top ? y0 : Math.min(y1 - chh + (hang ? Math.round(chh / 2) : 0), FY + FH - chh)]; };
+        const hidden = q => { const r = [q[0] - FX, q[1] - FY, q[0] - FX + cw, q[1] - FY + chh];
+          let a = L.blk ? ovl(r, L.blk) : 0; L.tiles.slice(ti + 1).forEach(o => { a += ovl(r, o.r); }); return a; };
+        let best = spot(t.lp), bh = hidden(best);
+        for (let k = 0; k < 6 && bh > 0; k++){ const q = spot((t.lp + k) % 6), a = hidden(q); if (a < bh){ bh = a; best = q; } }
+        const cx = best[0], cy = best[1];
+        x.fillStyle = P.tBorderCol; x.fillRect(cx, cy, cw, chh);
+        x.fillStyle = lumOf(P.tBorderCol) > 0.55 ? "#3c3c3c" : "#f2f2f2";
+        x.textAlign = "left"; x.textBaseline = "alphabetic";
+        x.fillText(txt, cx + (cw - tw) / 2, cy + (chh + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+      }
+    });
+    x.restore();
+    if (P.lines){
+      x.save();
+      if (!P.lineOver){ x.beginPath(); x.rect(0, 0, W, H); x.rect(FX, FY, FW, FH); x.clip("evenodd"); }
+      x.globalAlpha = P.lineA; x.fillStyle = P.lineCol; x.beginPath();
+      L.vl.forEach(v => { if (v >= 0 && v + L.lw <= W) x.rect(v, 0, L.lw, H); });
+      L.hl.forEach(v => { if (v >= 0 && v + L.lw <= H) x.rect(0, v, W, L.lw); });
+      x.fill(); x.restore();
+    }
+    if (L.blk){
+      const bx0 = FX + L.blk[0], by0 = FY + L.blk[1], bx1 = FX + L.blk[2], by1 = FY + L.blk[3], bw = bx1 - bx0;
+      x.save(); x.beginPath(); x.rect(bx0, by0, bw, by1 - by0); x.clip();
+      x.fillStyle = P.blkCol; x.fillRect(bx0, by0, bw, by1 - by0);
+      const fs = Math.max(4, P.blkFs * bw), pad = Math.round(fs * 0.32);
+      x.fillStyle = P.blkInk; x.font = blkFont(fs); spacing(P.blkFont === "sans" ? -fs * 0.025 : 0);
+      x.textBaseline = "alphabetic";
+      const cap = x.measureText("H").actualBoundingBoxAscent || fs * 0.72;
+      x.textAlign = "left";
+      wrapText(x, P.blkTitle, bw - pad * 2).forEach((l, i) => x.fillText(l, bx0 + pad, by0 + pad + cap + i * fs * 1.06));
+      if (P.blkSub){ x.textAlign = "right"; x.fillText(P.blkSub, bx1 - pad, by1 - pad); }
+      x.restore();
+    }
+  }
+  function ensureLayout(){
+    const sig = W + "x" + H + "|" + FW + "x" + FH + "|" + COMP_KEYS.map(k => P[k]).join("|");
+    if (sig === laySig) return;
+    laySig = sig; LAY = computeLayout();
+    if (LAY.on){
+      drawOverlay();
+      gl.bindTexture(gl.TEXTURE_2D, texOv);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, ovC); } catch (e) {}
+    }
+  }
+  /* центр вибірки вікна: свій зсув плюс повільний дрейф, кратний циклу */
+  function tileSrc(t, u){
+    const hw = (t.r[2] - t.r[0]) / FW / 2 / t.zoom, hh = (t.r[3] - t.r[1]) / FH / 2 / t.zoom, d = P.tDrift * 0.06;
+    const x = (t.r[0] + t.r[2]) / 2 / FW + t.sx + d * Math.sin(TAU * (u + t.ph[0]));
+    const y = (t.r[1] + t.r[3]) / 2 / FH + t.sy + d * Math.cos(TAU * (u + t.ph[1]));
+    return [Math.min(1 - hw, Math.max(hw, x)), Math.min(1 - hh, Math.max(hh, y))];
+  }
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => { laySig = ""; });
+
   /* ================= кадр ================= */
   function quad(){ gl.drawArrays(gl.TRIANGLES, 0, 3); }
   function renderFrame(u, live){
     if (!W) return;
+    setFrame(); ensureLayout();
     const isMedia = P.source === "media" && media.kind;
     if (isMedia && media.kind === "video" && live && video.readyState >= 2) uploadEl(texMedia, video);
     const L = P.period * P.speed * 0.1, T = u * L;
@@ -474,10 +705,10 @@ void main(){
     gl.disable(gl.BLEND);
 
     /* A */
-    gl.bindFramebuffer(gl.FRAMEBUFFER, tA.fb); gl.viewport(0, 0, W, H);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, tA.fb); gl.viewport(0, 0, FW, FH);
     gl.useProgram(pA.pr);
     let U = pA.U;
-    gl.uniform2f(U.u_res, W, H); gl.uniform1f(U.u_time, u);
+    gl.uniform2f(U.u_res, FW, FH); gl.uniform1f(U.u_time, u);
     gl.uniform1i(U.u_src, SRC_ID[P.source] || 0);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.source === "text" ? texText : texMedia); gl.uniform1i(U.u_tex, 0);
     if (P.source === "text"){ gl.uniform2f(U.u_texSize, textSize[0], textSize[1]); gl.uniform1i(U.u_fit, 2); }
@@ -488,13 +719,13 @@ void main(){
     quad();
 
     /* B */
-    const sigma = P.blur * 2.2 * kScale;
+    const sigma = P.blur * 2.2 * kF;
     let blurTex = tA.tex;
     if (sigma > 0.5){
       let ds = 1; while (sigma / ds > 10 && ds < 32) ds *= 2;
       if (ds !== blurDS){
         freeTarget(tH); freeTarget(tV);
-        const bw = Math.max(2, Math.ceil(W / ds)), bh = Math.max(2, Math.ceil(H / ds));
+        const bw = Math.max(2, Math.ceil(FW / ds)), bh = Math.max(2, Math.ceil(FH / ds));
         tH = mkTarget(bw, bh, false); tV = mkTarget(bw, bh, false); blurDS = ds;
       }
       gl.bindTexture(gl.TEXTURE_2D, tA.tex); gl.generateMipmap(gl.TEXTURE_2D);
@@ -528,6 +759,17 @@ void main(){
     gl.uniform1f(U.u_seed, Math.floor(u * P.period * 24) * 17.13);
     gl.uniform4f(U.u_nz, nzU[0], nzU[1], nzU[2], nzU[3]);
     gl.uniform1i(U.u_oct, P.octaves); gl.uniform1i(U.u_mode, P.mode);
+    gl.uniform4f(U.u_frame, FX / W, FY / H, FW / W, FH / H); gl.uniform2f(U.u_fres, FW, FH);
+    const pp = hex3(P.paper); gl.uniform3f(U.u_paper, pp[0], pp[1], pp[2]);
+    gl.uniform1f(U.u_gr, P.grainSize <= 1 ? 1 : P.grainSize * kScale);
+    const nt = P.maskOnly ? 0 : LAY.tiles.length;
+    gl.uniform1i(U.u_tn, nt);
+    if (nt){
+      LAY.tiles.forEach((t, i) => { const c = tileSrc(t, u); LAY.tp.set([t.zoom, t.blur, c[0], c[1]], i * 4); });
+      gl.uniform4fv(U.u_tr, LAY.tr); gl.uniform4fv(U.u_tp, LAY.tp); gl.uniform4fv(U.u_ts, LAY.ts);
+    }
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texOv); gl.uniform1i(U.u_ov, 2); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1f(U.u_ovOn, LAY.on && !P.maskOnly ? 1 : 0);
     quad();
   }
 
@@ -579,9 +821,36 @@ void main(){
     bg:[
       { h:"Градієнт фону", items:[ SW("bgGrad", "Рендер градієнта"), COL([["bg","Колір фону"]]) ],
         note:"Увімкнено — фон фарбується тим самим градієнтом і шумом. Вимкнено — прозорі ділянки джерела заливає колір фону." },
-      { h:"Пост-ефекти", items:[ R("grain", "Зерно", 0, 1, 0.01, 2), R("vig", "Віньєтка", 0, 1, 0.01, 2) ] },
+      { h:"Пост-ефекти", items:[ R("grain", "Зерно", 0, 1, 0.01, 2), R("grainSize", "Розмір зерна", 1, 6, 0.1, 1), R("vig", "Віньєтка", 0, 1, 0.01, 2) ] },
       { h:"Рух", items:[ R("period", "Період циклу (с)", 2, 20, 0.5, 1) ],
         note:"Хвиля, шум і демо-сцени кратні періоду, тож MP4 виходить безшовним лупом. Завантажене відео йде у власному темпі." },
+    ],
+    lay:[
+      { h:"Макети", items:[ CUSTOM("layouts") ],
+        note:"Макет додає до теплової карти поля, вікна, лінії та блок із текстом. Палітру й джерело він не чіпає, а «Постер» ще й ставить полотно 4:5." },
+      { h:"Кадр", items:[
+        SEL("fRatio", "Формат кадру", [["full","Як полотно"],["16:9","16:9"],["16:10","16:10"],["3:2","3:2"],["4:3","4:3"],["1:1","1:1"],["4:5","4:5"],["9:16","9:16"]]),
+        R("fScale", "Розмір кадру", 0.3, 1, 0.005, 3), COL([["paper","Колір полів"]]) ],
+        note:"Кадр — це прямокутник із тепловою картою посеред полотна. Усе поза ним заливає колір полів." },
+      { h:"Вікна", items:[
+        SW("tiles", "Вікна"), R("tCount", "Кількість", 1, 12, 1, 0), R("tSeed", "Варіант розкладки", 1, 200, 1, 0),
+        R("tMin", "Найменше вікно", 0.08, 0.6, 0.01, 2), R("tMax", "Найбільше вікно", 0.1, 0.9, 0.01, 2), SW("tSnap", "Вікна по сітці"),
+        R("tZoom", "Збільшення", 1, 6, 0.1, 1), R("tBlur", "Розмиття у вікнах", 0, 1, 0.01, 2), R("tShift", "Зсув фрагмента", 0, 0.5, 0.01, 2),
+        R("tDrift", "Рух у вікнах", 0, 1, 0.01, 2), R("tHue", "Зсув кольору", 0, 0.5, 0.01, 2),
+        R("tMono", "Частка сірих вікон", 0, 1, 0.01, 2), R("tDark", "Частка темних вікон", 0, 1, 0.01, 2),
+        R("tBorder", "Товщина рамки", 0, 6, 0.5, 1), R("tFramed", "Частка вікон із рамкою", 0, 1, 0.01, 2), COL([["tBorderCol","Колір рамки вікон"]]) ],
+        note:"Кожне вікно показує збільшений фрагмент тієї ж теплової карти — зі своїм зсувом, розмиттям і відтінком. Сірі й темні вікна знебарвлені, у темних зерно сильніше. «По сітці» працює, коли задано колонки й рядки." },
+      { h:"Підписи", items:[ SW("tLabelsOn", "Підписи вікон"), CUSTOM("labels"), R("tLabelSize", "Розмір підпису", 5, 20, 0.5, 1) ],
+        note:"Один підпис на рядок. Підписи дістаються найбільшим вікнам." },
+      { h:"Лінії сітки", items:[
+        SW("lines", "Лінії"), SW("lineOver", "Лінії поверх кадру"), R("lineW", "Товщина лінії", 0.5, 6, 0.5, 1), R("lineA", "Непрозорість", 0, 1, 0.01, 2),
+        R("gridCols", "Колонки", 0, 16, 1, 0), R("gridRows", "Рядки", 0, 16, 1, 0), COL([["lineCol","Колір ліній"]]) ],
+        note:"Лінії тягнуться через усе полотно від країв кадру й центрального блока. Без «поверх кадру» їх видно лише на полях. Колонки й рядки ділять кадр на рівні частини." },
+      { h:"Центральний блок", items:[
+        SW("blk", "Блок"), CUSTOM("blkText"), SEL("blkFont", "Шрифт", [["sans","Гротеск"],["serif","Антиква"],["mono","Моно"]]),
+        R("blkFs", "Розмір тексту", 0.03, 0.4, 0.005, 3), R("blkW", "Ширина блока", 0.1, 1, 0.01, 2), R("blkH", "Висота блока", 0.1, 1, 0.01, 2),
+        R("blkX", "Позиція X", 0, 1, 0.01, 2), R("blkY", "Позиція Y", 0, 1, 0.01, 2), COL([["blkCol","Колір блока"],["blkInk","Колір тексту"]]) ],
+        note:"Заголовок стоїть у лівому верхньому куті блока, підпис — у правому нижньому. Розмір тексту рахується від ширини блока." },
     ],
     export:[
       { h:"Полотно", items:[ CUSTOM("ratios"), R("res", "Роздільність (превʼю)", 500, 1600, 50, 0), R("exScale", "Масштаб експорту", 1, 3, 1, 0) ] },
@@ -594,6 +863,7 @@ void main(){
   function onParam(key){
     if (key === "res" || key === "exScale") resize();
     if (STYLE_KEYS.includes(key) && key !== "maskOnly") markPreset(null);
+    if (COMP_KEYS.includes(key)){ markLayout(matchLayout()); syncDeps(); }
   }
   function mkRange(it){
     const w = document.createElement("div"); w.className = "prm"; w.dataset.key = it.key;
@@ -650,11 +920,37 @@ void main(){
       CTRL.text = { el:ta, sync(){ if (ta.value !== P.text) ta.value = P.text; } };
       return ta;
     },
+    layouts(){
+      const box = document.createElement("div"); box.className = "presets c3"; box.id = "layouts";
+      Object.entries(LAYOUTS).forEach(([id, l]) => {
+        const b = document.createElement("div"); b.className = "preset"; b.dataset.lay = id; b.textContent = l.name;
+        b.addEventListener("click", () => applyLayout(id));
+        box.appendChild(b);
+      });
+      return box;
+    },
+    labels(){
+      const ta = document.createElement("textarea"); ta.className = "txt"; ta.rows = 4; ta.spellcheck = false;
+      ta.placeholder = "Підпис на рядок";
+      ta.addEventListener("input", () => { P.tLabels = ta.value; });
+      CTRL.tLabels = { el:ta, sync(){ if (ta.value !== P.tLabels) ta.value = P.tLabels; } };
+      return ta;
+    },
+    blkText(){
+      const w = document.createElement("div");
+      const ta = document.createElement("textarea"); ta.className = "txt"; ta.rows = 2; ta.spellcheck = false; ta.placeholder = "Заголовок";
+      const inp = document.createElement("input"); inp.type = "text"; inp.className = "txt"; inp.spellcheck = false; inp.placeholder = "Підпис у куті";
+      ta.addEventListener("input", () => { P.blkTitle = ta.value; });
+      inp.addEventListener("input", () => { P.blkSub = inp.value; });
+      w.appendChild(ta); w.appendChild(inp);
+      CTRL.blkText = { el:w, sync(){ if (ta.value !== P.blkTitle) ta.value = P.blkTitle; if (inp.value !== P.blkSub) inp.value = P.blkSub; } };
+      return w;
+    },
     ratios(){
       const box = document.createElement("div"); box.className = "presets c4";
       [["src","Джерело"],["16:9"],["4:5"],["1:1"],["9:16"],["3:4"],["3:2"],["21:9"]].forEach(([r, label]) => {
         const b = document.createElement("div"); b.className = "preset"; b.textContent = label || r; b.dataset.r = r;
-        b.addEventListener("click", () => { P.ratio = r; resize(); CTRL.ratio.sync(); });
+        b.addEventListener("click", () => { P.ratio = r; ratioBefore = null; resize(); CTRL.ratio.sync(); });
         box.appendChild(b);
       });
       CTRL.ratio = { sync(){ box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.r === P.ratio)); } };
@@ -727,12 +1023,41 @@ void main(){
     Object.assign(P, JSON.parse(JSON.stringify(BASE)), pr.p);
     syncUI(); markPreset(id);
   }
+  /* макети: тексти користувача переживають зміну макета; «Постер» сам ставить 4:5 і повертає формат назад */
+  let ratioBefore = null;
+  const LAY_MATCH = COMP_KEYS.filter(k => !COMP_TEXT.includes(k));
+  function matchLayout(){
+    for (const [id, l] of Object.entries(LAYOUTS)){
+      const st = Object.assign({}, COMP, l.p);
+      if (LAY_MATCH.every(k => st[k] === P[k])) return id;
+    }
+    return null;
+  }
+  function markLayout(id){ document.querySelectorAll("#layouts .preset").forEach(b => b.classList.toggle("active", b.dataset.lay === id)); }
+  function applyLayout(id){
+    const l = LAYOUTS[id]; if (!l) return;
+    const keep = {}; COMP_TEXT.forEach(k => { keep[k] = P[k]; });
+    Object.assign(P, JSON.parse(JSON.stringify(COMP)), l.p, keep);
+    if (l.ratio){ if (ratioBefore === null) ratioBefore = P.ratio; P.ratio = l.ratio; }
+    else if (ratioBefore !== null){ P.ratio = ratioBefore; ratioBefore = null; }
+    resize(); syncUI(); markLayout(id);
+  }
+  /* рядки, які зараз ні на що не впливають, ховаються */
+  const DEPS = {
+    tiles:["tCount","tSeed","tMin","tMax","tSnap","tZoom","tBlur","tShift","tDrift","tHue","tMono","tDark","tBorder","tFramed","tBorderCol","tLabelsOn"],
+    lines:["lineOver","lineW","lineA","gridCols","gridRows","lineCol"],
+    blk:["blkText","blkFont","blkFs","blkW","blkH","blkX","blkY","blkCol","blkInk"],
+  };
+  function syncDeps(){
+    Object.entries(DEPS).forEach(([sw, keys]) => keys.forEach(k => { if (CTRL[k] && CTRL[k].el) CTRL[k].el.classList.toggle("off", !P[sw]); }));
+    ["tLabels", "tLabelSize"].forEach(k => CTRL[k].el.classList.toggle("off", !(P.tiles && P.tLabelsOn)));
+  }
   function syncSource(){
     document.querySelectorAll("#sources .preset").forEach(b => b.classList.toggle("active", b.dataset.src === P.source));
     CTRL.text.el.classList.toggle("off", P.source !== "text");
     CTRL.fit.el.classList.toggle("off", P.source !== "media");
   }
-  function syncUI(){ Object.values(CTRL).forEach(c => c.sync()); syncSource(); }
+  function syncUI(){ Object.values(CTRL).forEach(c => c.sync()); syncSource(); syncDeps(); }
 
   /* випадкова палітра: холодна основа, тепла вершина, коло замикається на першому кольорі */
   function hsl(h, s, l){
@@ -751,6 +1076,7 @@ void main(){
     P.blur = Math.round(rnd(12, 45)); P.disp = Math.round(rnd(38, 90)) * 10; P.offset = +rnd(0.1, 0.3).toFixed(2);
     P.noise = +rnd(0.05, 0.22).toFixed(2); P.scale = +rnd(2, 6).toFixed(1); P.amount = +rnd(0.2, 1.4).toFixed(2);
     P.mode = 1 + Math.floor(Math.random() * 3);
+    if (P.tiles) P.tSeed = 1 + Math.floor(Math.random() * 200);
     syncUI(); markPreset(null);
   });
 
@@ -829,8 +1155,8 @@ void main(){
     });
     $("reset").addEventListener("click", () => {
       const keep = P.source === "media" && media.kind ? { source:"media", ratio:"src" } : {};
-      Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS)), keep);
-      setSource(P.source, true); syncUI(); resize(); markPreset("rerun");
+      Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS)), keep); ratioBefore = null;
+      setSource(P.source, true); syncUI(); resize(); markPreset("rerun"); markLayout("clean");
     });
   }
 
@@ -853,16 +1179,23 @@ void main(){
   buildPresets();
   buildPanes();
   bindExports();
-  const fromHash = (location.hash || "").slice(1);
-  const restored = !PRESETS[fromHash] && restore();
+  /* адреса: #thermal, #poster або кілька через плюс — #bloom+poster+blobs (палітра, макет, демо-джерело) */
+  const hashToks = () => (location.hash || "").slice(1).split(/[+,]/).filter(Boolean);
+  const knownTok = t => !!(PRESETS[t] || LAYOUTS[t] || (t in SRC_ID && t !== "media"));
+  function applyHash(ts){
+    ts.forEach(t => { if (PRESETS[t]) applyPreset(t); else if (LAYOUTS[t]) applyLayout(t); else if (t in SRC_ID && t !== "media") setSource(t, true); });
+  }
+  const useHash = hashToks().some(knownTok);
+  if (!useHash) restore();
   resize();
-  if (PRESETS[fromHash]) applyPreset(fromHash);
+  if (useHash) applyHash(hashToks());
   setSource(P.source, true);
   syncUI();
-  markPreset(PRESETS[fromHash] ? fromHash : matchPreset());
+  markPreset(matchPreset()); markLayout(matchLayout());
   lastSaved = JSON.stringify(P);
-  window.addEventListener("hashchange", () => { const h = (location.hash || "").slice(1); if (PRESETS[h]) applyPreset(h); });
-  window.HEATMAP = { P, renderFrame, resize, applyPreset, setSource, syncUI, loadFile, get W(){ return W; }, get H(){ return H; } }; /* для тестів */
+  window.addEventListener("hashchange", () => applyHash(hashToks()));
+  window.HEATMAP = { P, renderFrame, resize, applyPreset, applyLayout, setSource, syncUI, loadFile, PRESETS, LAYOUTS,
+    get W(){ return W; }, get H(){ return H; }, get frame(){ return [FX, FY, FW, FH]; }, get layout(){ return LAY; } }; /* для тестів */
   tick();
 })();
 </script>
