@@ -106,6 +106,12 @@
     flGeo:0, flBend:0.8, flCx:0, flCy:0, flPat:0, flJit:0, rows:0,
     tlCols:0, tlRows:12, tlShape:0, tlAxis:0, tlBand:0.22, tlGap:1, tlGloss:0.4, tlX:0, tlY:0,
     colorsB:["#ffd3ee","#ff3d7f","#d4104e","#ff86dc","#4a0030"], bgB:"#2a0018",
+    /* зірка, Wave Warp (типи хвиль), турбулентний зсув, лінза-куля, дуга, кадр */
+    stPts:5, stIn:0.3,
+    wwType:0, wwH:0, wwW:120, wwDir:90, wwSpd:1, wwPhase:0, wwPin:0,
+    tdType:0, tdAmt:0, tdSize:100, tdCplx:1, tdEvo:1,
+    lzSize:0, lzConv:90, lzRim:1,
+    arcBend:0, arcH:0, arcV:0, zoom:1, panX:0, panY:0,
   };
   /* база «класичних» пресетів = старий дефолт Flux (Magnetic Silk) */
   const LEGACY_BASE = Object.assign({}, NEUTRAL, {
@@ -224,7 +230,26 @@
                      tlCols:30, tlRows:13, tlShape:0, tlBand:0.22, tlGap:1, tlGloss:0.5,
                      colorsB:["#5a0638","#f05fc0","#e8104e","#ff4f9a","#ffb4e6"], bgB:"#e8104e", grain:0.04 },
   };
+  /* варпи After Effects: розмита градієнтна зірка → Wave Warp / Turbulent Displace → лінза, Colorama, дуга, сяйво */
+  const WARP_PRESETS = {
+    "Paper Crease": { mode:8, bgColor:"#f2eee8", colors:["#5b2cff","#b21fd8","#ff2414","#ff6a10","#ffa63a"],
+                      size:64, soft:84, stPts:5, stIn:0.3, rotK:1, period:10,
+                      wwType:6, wwH:340, wwW:520, wwDir:45, wwSpd:1,
+                      ampX:60, lamX:170, spdX:1, ampY:110, lamY:120, spdY:1, zoom:1.25, grain:0.1, sat:1.15 },
+    "Glow Orb":     { mode:8, bgColor:"#000000", colors:["#2f5bff","#4a48ff","#a43cff","#ff3f9a","#ff3f6a"],
+                      size:54, soft:40, stPts:5, stIn:0.3, rotK:1, orbR:8, orbK:1, period:8,
+                      tdType:1, tdAmt:180, tdSize:90, tdCplx:1.3, tdEvo:1,
+                      lzSize:62, lzConv:97, lzRim:1.1,
+                      shine:1.4, shineThresh:0.1, shineRad:160, shineAnam:0, grain:0.04 },
+    "Neon Ribbons": { mode:8, bgColor:"#000000", colors:["#ffd9a0","#ff8a5a","#e070ff","#8a7cff","#5a8cff"],
+                      size:60, soft:160, stPts:5, stIn:0.3, rotK:1, period:10,
+                      wwType:5, wwH:200, wwW:80, wwDir:134, wwSpd:1, wwPin:1,
+                      colorama:true, palette:"neon", reps:2.4, contrast:1.2, gamma:0.5,
+                      arcBend:100, arcH:100, arcV:10, zoom:2.2, panX:12, panY:-5,
+                      shine:0.25, shineThresh:0.7, shineRad:40, grain:0.04 },
+  };
   const PRESET_GROUPS = [
+    { title:"Варпи After Effects", base:NEW_BASE, list:WARP_PRESETS },
     { title:"Градієнтні дослідження", base:NEW_BASE, list:LAB_PRESETS },
     { title:"Mosta · референси", base:NEW_BASE, list:NEW_PRESETS },
     { title:"Класика Flux", base:LEGACY_BASE, list:LEGACY_PRESETS },
@@ -262,12 +287,13 @@
     violet:   ["#05000d","#2e026d","#7a2bff","#ff79e0","#ffd9f0","#ffffff"],
     red:      ["#000000","#4a0000","#c40b0b","#ff4d2e","#ffd9c2","#ffffff"],
     rainbow:  ["#ff0040","#ff8000","#ffe600","#2bd12b","#00c8ff","#4b2bff","#c400ff","#ff0040"],
+    neon:     ["#000000","#1512c8","#6a2af0","#f04be0","#fbe6ff"],
   };
-  const PALETTE_ORDER = ["src","mosta","rainbow","thermal","inferno","aurora","ice","plasma","toxic","chrome","lime","violet","red"];
+  const PALETTE_ORDER = ["src","mosta","rainbow","thermal","inferno","aurora","ice","plasma","toxic","chrome","lime","violet","red","neon"];
 
   const MODES = [ // [index, label]
     [5,"Mosta"],[6,"Лінза"],[7,"Лінійний"],[0,"Плями"],
-    [1,"Смуги"],[2,"Стрічка"],[3,"Кільце"],[4,"Шовк"],
+    [1,"Смуги"],[2,"Стрічка"],[3,"Кільце"],[4,"Шовк"],[8,"Зірка"],
   ];
   const MODE_HINTS = {
     5:"1 і 2 — два кольори шуму, 3 — центр (коли «Третій колір» > 0), Фон — база, у яку розчиняється стрічка.",
@@ -278,6 +304,7 @@
     2:"1 → 5 — від центру стрічки до країв.",
     3:"1 → 5 — від кільця назовні, Фон — довкола.",
     4:"1 → 5 — палітра шовкових смуг, Фон — западини між ними.",
+    8:"1 → 5 — стопи градієнта поперек зірки, Фон — тло, у яке розчиняється розмитий край.",
   };
 
   /* ================= WebGL ================= */
@@ -301,8 +328,10 @@ void main(){vec2 v[3]=vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.));gl_Positi
     "tlCols","tlRows","tlBand","tlGap","tlGloss","tlX","tlY",
     "stAmt","stAng","stJit","stLine",
     "phase","reps","cycleK","contrast","gamma","poster","sat","hue","bright",
-    "glCount","glSize","glRefr","glRim","glOrbK","glRotK"];
-  const IKEYS=["mode","mirror","mMask","mBlend","flProf","glType","flGeo","flPat","tlShape","tlAxis"];
+    "glCount","glSize","glRefr","glRim","glOrbK","glRotK",
+    "stPts","stIn","wwH","wwW","wwDir","wwSpd","wwPhase","tdAmt","tdSize","tdCplx","tdEvo",
+    "lzSize","lzConv","lzRim","arcBend","arcH","arcV","zoom","panX","panY"];
+  const IKEYS=["mode","mirror","mMask","mBlend","flProf","glType","flGeo","flPat","tlShape","tlAxis","wwType","wwPin","tdType"];
 
   const FS=`#version 300 es
 precision highp float;
@@ -470,8 +499,104 @@ vec2 warp(vec2 uv){
   return uv;
 }
 
+/* ---- Wave Warp: зсув упоперек напряму хвилі, форми хвиль як в After Effects ---- */
+float wwWave(float s){
+  float f=fract(s);
+  if(u_wwType==0) return sin(TAU*s);
+  if(u_wwType==1) return f<0.5?1.0:-1.0;
+  if(u_wwType==2) return 1.0-4.0*abs(f-0.5);
+  if(u_wwType==3) return 2.0*f-1.0;
+  if(u_wwType==4){ float x=fract(2.0*f)*2.0-1.0; float y=sqrt(max(1.0-x*x,0.0)); return f<0.5?y:-y; }
+  float x=2.0*f-1.0, y=sqrt(max(1.0-x*x,0.0));
+  return u_wwType==5?y:1.0-y;
+}
+float wwNoise(float s){
+  float a=TAU*u_wwSpd*u_t, n1, n2;
+  if(u_wwType==7){ float k=floor(s*24.0); n1=h11(k+3.1); n2=h11(k+91.7); }
+  else { n1=vn1(s*3.0+3.1); n2=vn1(s*3.0+91.7); }
+  return (n1*2.0-1.0)*cos(a)+(n2*2.0-1.0)*sin(a);
+}
+vec2 waveWarp(vec2 uv){
+  float hh=u_wwH*0.0015;
+  if(hh<0.0002) return uv;
+  float ww=max(u_wwW,4.0)*0.0015;
+  float a=radians(u_wwDir);
+  vec2 d=vec2(sin(a),-cos(a));            /* 90° — хвиля біжить по горизонталі, зсув по вертикалі */
+  float s=dot(uv,d)/ww+u_wwPhase;
+  float w=u_wwType>=7?wwNoise(s):wwWave(s-u_wwSpd*u_t);
+  if(u_wwPin==1){
+    vec2 e=1.0-abs(uv)/(0.75*ASP);
+    float m=clamp(min(e.x,e.y)/0.35,0.0,1.0);
+    w*=m*m*(3.0-2.0*m);
+  }
+  return uv+vec2(-d.y,d.x)*hh*w;
+}
+
+/* ---- Turbulent Displace: шум, зациклений по часу; здуття = градієнт шуму, скручення = його ротор ---- */
+float hzT(vec3 i,float per){ i.z=mod(i.z,per); return fract(sin(dot(i,vec3(12.9898,78.233,37.719))+u_seed*1.37)*43758.5453); }
+float noiseT(vec3 p,float per){
+  vec3 i=floor(p), f=p-i; f=f*f*(3.0-2.0*f);
+  float a=mix(hzT(i,per),hzT(i+vec3(1,0,0),per),f.x);
+  float b=mix(hzT(i+vec3(0,1,0),per),hzT(i+vec3(1,1,0),per),f.x);
+  float c=mix(hzT(i+vec3(0,0,1),per),hzT(i+vec3(1,0,1),per),f.x);
+  float d=mix(hzT(i+vec3(0,1,1),per),hzT(i+vec3(1,1,1),per),f.x);
+  return mix(mix(a,b,f.y),mix(c,d,f.y),f.z);
+}
+float fbmT(vec2 p,float z,float per){
+  float a=0.5,s=0.0,n=0.0;
+  for(int i=0;i<4;i++){
+    float w=clamp(u_tdCplx-float(i),0.0,1.0);
+    if(w<=0.0)break;
+    s+=a*w*noiseT(vec3(p,z),per); n+=a*w;
+    p=p*2.03+vec2(17.3,9.1); a*=0.5;
+  }
+  return s/max(n,1e-4);
+}
+vec2 turbDisp(vec2 uv){
+  float amt=u_tdAmt*0.0015;
+  if(amt<0.0002) return uv;
+  float per=max(abs(u_tdEvo),1.0), z=u_t*u_tdEvo;
+  vec2 q=uv/(max(u_tdSize,4.0)*0.003)+vec2(3.7,8.3);
+  if(u_tdType==0) return uv+amt*2.0*(vec2(fbmT(q,z,per),fbmT(q+vec2(31.7,-12.4),z,per))-0.5);
+  const float e=0.3;
+  vec2 g=vec2(fbmT(q+vec2(e,0.0),z,per)-fbmT(q-vec2(e,0.0),z,per),
+              fbmT(q+vec2(0.0,e),z,per)-fbmT(q-vec2(0.0,e),z,per))/(2.0*e);
+  if(u_tdType==2) g=vec2(-g.y,g.x);
+  return uv+amt*g*0.8;
+}
+
+/* ---- зірка: SDF n-променевої зірки (k: 0 — гострі промені, 1 — багатокутник) ---- */
+float sdStarN(vec2 p,float r,float n,float k){
+  float m=mix(2.0,n,clamp(k,0.0,1.0));
+  float an=PI/n, en=PI/m;
+  vec2 acs=vec2(cos(an),sin(an)), ecs=vec2(cos(en),sin(en));
+  float bn=mod(atan(p.x,p.y),2.0*an)-an;
+  p=length(p)*vec2(cos(bn),abs(sin(bn)));
+  p-=r*acs;
+  p+=ecs*clamp(-dot(p,ecs),0.0,r*acs.y/ecs.y);
+  return length(p)*sign(p.x);
+}
+
+/* ---- дуга (Warp → Arc): рядки стають концентричними дугами, дисторсії розширюють один бік ---- */
+float ARCM;
+vec2 arcWarp(vec2 p){
+  float b=u_arcBend/100.0, h=u_arcH/100.0, v=u_arcV/100.0;
+  vec2 hs=0.75*ASP;
+  ARCM=1.0;
+  if(abs(b)>0.005){
+    float R0=hs.x/(b*PI*0.5), sg=sign(R0);
+    vec2 q=vec2(p.x,p.y+R0)*sg;
+    float phi=atan(q.x,q.y), rr=length(q);
+    ARCM=(1.0-smoothstep(0.62*PI,0.92*PI,abs(phi)))*smoothstep(0.0,0.2*abs(R0),rr);
+    p=vec2(phi*R0,(rr-abs(R0))*sg);
+  }
+  if(abs(h)>0.005) p.y/=max(1.0+h*0.9*clamp(p.x/hs.x,-1.0,1.0),0.1);
+  if(abs(v)>0.005) p.x/=max(1.0+v*0.9*clamp(p.y/hs.y,-1.0,1.0),0.1);
+  return p;
+}
+
 /* базове поле кольору (усі режими) */
-vec3 field(vec2 uv){
+vec3 field0(vec2 uv){
   /* магніт курсора (як на mosta.io) — тільки в превʼю */
   if(u_mag.z>0.0005){
     vec2 w=uv/0.75-u_mag.xy;
@@ -480,6 +605,8 @@ vec3 field(vec2 uv){
   }
   vec2 stS=uv/(1.5*ASP)+0.5;
   uv=warp(uv);
+  uv=waveWarp(uv);
+  uv=turbDisp(uv);
   if(u_mode>=6) uv-=u_off/100.0*0.75*ASP;
   float rotA=TAU*u_rotK*u_t+radians(u_angle);
   vec2 p=rot2(rotA)*uv;
@@ -487,6 +614,18 @@ vec3 field(vec2 uv){
 
   if(u_mode==5) return mostaField(p,stS);
   if(u_mode==6) return lensField(p);
+  if(u_mode==8){ /* розмита градієнтна зірка: покриття усереднюється по диску = справжній блюр фігури */
+    vec2 q=p-u_orbR/100.0*vec2(cos(TAU*u_orbK*u_t),sin(TAU*u_orbK*u_t))*0.6;
+    float R=max(u_size/100.0*pulse*0.75,0.02);
+    float sft=u_soft/200.0*R*1.15;
+    float w=max(sft*0.5,2.0/min(u_res.x,u_res.y));
+    float cov=0.0;
+    for(int i=0;i<12;i++){
+      float fi=float(i), rr=sft*sqrt((fi+0.5)/12.0), an=fi*2.39996;
+      cov+=1.0-smoothstep(-w,w,sdStarN(q+rr*vec2(cos(an),sin(an)),R,max(u_stPts,3.0),u_stIn));
+    }
+    return mix(KB,pal5(q.x/(2.0*R)+0.5),cov/12.0);
+  }
   if(u_mode==7){ /* лінійний градієнт */
     float len=max(u_size,1.0)/100.0*1.5;
     float t=p.x/len+0.5;
@@ -546,6 +685,36 @@ vec3 field(vec2 uv){
   float heat=exp(-dot(q,q)*6.0)*u_heat;
   col=mix(col,vec3(1.0,0.97,0.93),heat*body);
   col+=heat*0.25;
+  return col;
+}
+
+/* поле з деформаціями кадру: масштаб/зсув → лінза-куля → дуга → (хвилі X/Y → Wave Warp → турбулентний зсув) */
+vec3 field(vec2 uv){
+  uv=uv/max(u_zoom,0.05)-vec2(u_panX,u_panY)/100.0*0.75*ASP;
+  bool lens=u_lzSize>0.5;
+  float lm=1.0,lrho=0.0;
+  vec2 lcore=vec2(0.0);
+  if(lens){
+    float LR=u_lzSize/100.0*0.75, r=length(uv);
+    float aa=2.25/min(u_res.x,u_res.y)/max(u_zoom,0.05);
+    lrho=r/LR;
+    lm=1.0-smoothstep(LR-aa,LR+aa,r);
+    if(lm<=0.0) return KB;
+    /* сходження: у центрі крихітне стиснуте зображення, далі плато — кожен промінь бере майже одну точку
+       джерела (клини світла), а на останніх відсотках радіуса картинка знову збігається в обід */
+    float rc=clamp(lrho,1e-4,1.0), k=u_lzConv/100.0;
+    float g=mix(rc,0.8*pow(2.0*rc*sqrt(max(1.0-rc*rc,0.0)),mix(1.0,0.3,k)),k);
+    lcore=uv/max(r,1e-5)*LR*0.12;
+    uv*=LR*g/max(r,1e-5);
+  }
+  uv=arcWarp(uv);
+  vec3 col=mix(KB,field0(uv),ARCM);
+  if(lens){
+    /* обід: на самому краї картинка збігається назад у центр джерела — тонка світна лінія його кольорів */
+    float rim=u_lzRim*exp(-pow((1.0-min(lrho,1.0))/0.014,2.0));
+    if(rim>0.003) col+=field0(lcore)*rim;
+    col=mix(KB,col,lm);
+  }
   return col;
 }
 
@@ -714,8 +883,9 @@ void main(){
     float lum=dot(col,vec3(0.299,0.587,0.114));
     float v=pow(max(lum,0.0),u_gamma);
     v=(v-0.5)*u_contrast+0.5;
-    v=clamp(v,0.0,0.9995);
-    if(u_poster>=2.0)v=floor(v*(u_poster-1.0)+0.5)/(u_poster-1.0)*0.9995;
+    v=clamp(v,0.0,1.0);
+    if(u_poster>=2.0)v=floor(v*(u_poster-1.0)+0.5)/(u_poster-1.0);
+    v=mix(0.002,0.998,v);   /* центри крайніх текселів: чорне лишається першим кольором палітри, а не сумішшю з останнім */
     float idx=fract(v*u_reps+u_phase+u_cycleK*u_t);
     col=texture(u_pal,vec2(idx,0.5)).rgb;
   }
@@ -1056,6 +1226,10 @@ void main(){
         R("lnRings","Тонкі кільця",0,6,1,0),
         R("lnDust","Пил",0,1,0.05,2),
       ]},
+      {h:"Зірка", modes:[8], items:[
+        R("stPts","Променів",3,12,1,0),
+        R("stIn","Товщина променів",0,1,0.05,2),
+      ], note:"Розмита градієнтна фігура — як shape layer з Fast Box Blur в After Effects: «М'якість» у «Геометрії» = радіус блюру. Далі її рвуть деформації з вкладки «Хвилі»: Wave Warp, турбулентний зсув, лінза-куля, дуга."},
       {h:"Шовк і глянець", modes:[4], items:[
         R("bandFreq","Частота смуг",3,40,0.5,1),
         R("gloss","Глянець",0,1,0.05,2),
@@ -1070,19 +1244,19 @@ void main(){
       {h:"Геометрія", items:[
         R("angle","Кут (°)",-180,180,1,0),
         R("count","Кількість елементів",1,8,1,0,[0,1]),
-        R("size","Розмір (%)",8,120,1,0,[0,2,3,6,7]),
+        R("size","Розмір (%)",8,120,1,0,[0,2,3,6,7,8]),
         R("spread","Розкид (%)",0,60,1,0,[0]),
-        R("soft","М'якість (blur)",0,200,2,0,[0,1,7]),
+        R("soft","М'якість (blur)",0,200,2,0,[0,1,7,8]),
         R("rows","Ряди пелюсток",0,8,0.1,1,[7]),
-        R("offX","Центр X (%)",-60,60,1,0,[6,7]),
-        R("offY","Центр Y (%)",-60,60,1,0,[6,7]),
+        R("offX","Центр X (%)",-60,60,1,0,[6,7,8]),
+        R("offY","Центр Y (%)",-60,60,1,0,[6,7,8]),
       ]},
       {h:"Рух", items:[
         R("period","Період циклу (с)",2,20,0.5,1),
-        R("orbR","Орбіта (%)",0,35,1,0,[0,6]),
-        R("orbK","Оберти орбіти/цикл",-3,3,1,0,[0,6]),
+        R("orbR","Орбіта (%)",0,35,1,0,[0,6,8]),
+        R("orbK","Оберти орбіти/цикл",-3,3,1,0,[0,6,8]),
         R("rotK","Обертання/цикл",-2,2,1,0),
-        R("pulse","Пульс розміру (%)",0,50,1,0,[0,2,3,6]),
+        R("pulse","Пульс розміру (%)",0,50,1,0,[0,2,3,6,8]),
         R("scroll","Прокрутка (циклів)",-3,3,1,0,[1,7]),
         R("mag","Магніт курсора (превʼю)",0,1.5,0.05,2),
       ], note:"Всі рухи кратні періоду — анімація і MP4 виходять безшовним лупом. Магніт курсора — як на mosta.io: поведи мишею по полотну; в експорт він не потрапляє."},
@@ -1143,9 +1317,38 @@ void main(){
       ], note:"Скляні фігури заломлюють градієнт під собою — рефракція тепер чесна, порахована в шейдері."},
     ],
     waves:[
+      {h:"Wave Warp", items:[
+        SEL("wwType","Тип хвилі",[["Синус",0],["Квадрат",1],["Трикутник",2],["Пила",3],["Коло",4],["Півколо",5],["Антиколо",6],["Шум",7],["Плавний шум",8]]),
+        R("wwH","Висота хвилі (0 = вимк.)",0,400,2,0),
+        R("wwW","Ширина хвилі",10,600,2,0),
+        R("wwDir","Напрям (°)",-180,180,1,0),
+        R("wwSpd","Швидкість (циклів)",-4,4,1,0),
+        R("wwPhase","Фаза",0,1,0.01,2),
+        SEG("wwPin","Закріплення країв",[["Ні",0],["Усі краї",1]],2),
+      ], note:"Wave Warp з After Effects: висота й ширина — у px полотна 1000 px, напрям 90° — хвиля біжить по горизонталі. «Півколо» й «Антиколо» мають злами, де картинка розтягується у гострі штрихи й складки; хвилі X і Y нижче — другий, синусний варп, що їх вигинає."},
+      {h:"Турбулентний зсув", items:[
+        SEG("tdType","Тип зсуву",[["Турбулентний",0],["Здуття",1],["Скручення",2]],3),
+        R("tdAmt","Сила зсуву (0 = вимк.)",0,600,2,0),
+        R("tdSize","Розмір плям",10,400,1,0),
+        R("tdCplx","Складність",1,4,0.1,1),
+        R("tdEvo","Еволюція (циклів)",-3,3,1,0),
+      ], note:"Turbulent Displace: шум зсуває картинку, «Здуття» роздуває й стискає її плямами, «Скручення» закручує. Еволюція кратна лупу — шов не видно."},
       {h:"Хвиля X (зсув рядків)", items:[R("ampX","Амплітуда",0,120,1,0),R("lamX","Довжина хвилі (%)",8,220,1,0),R("spdX","Швидкість (циклів)",-3,3,1,0)]},
       {h:"Хвиля Y (зсув колонок)", items:[R("ampY","Амплітуда",0,120,1,0),R("lamY","Довжина хвилі (%)",8,220,1,0),R("spdY","Швидкість (циклів)",-3,3,1,0)]},
       {h:"Форма хвилі", items:[R("harm","Друга гармоніка",0,1,0.05,2),R("skew","Нахил хвилі",-1,1,0.05,2)]},
+      {h:"Лінза-куля", items:[
+        R("lzSize","Розмір кулі (%) (0 = вимк.)",0,130,1,0),
+        R("lzConv","Сходження",0,100,1,0),
+        R("lzRim","Світний обід",0,2,0.05,2),
+      ], note:"CC Lens: увесь кадр стискається в кулю — у центрі крихітне зображення, від нього розходяться клини світла, а край збирає картинку в обід. Сяйво довкола дає Shine у вкладці «Колір»."},
+      {h:"Дуга і кадр", items:[
+        R("arcBend","Вигин дуги",-100,100,1,0),
+        R("arcH","Горизонтальна дисторсія",-100,100,1,0),
+        R("arcV","Вертикальна дисторсія",-100,100,1,0),
+        R("zoom","Масштаб кадру",0.3,5,0.05,2),
+        R("panX","Зсув кадру X (%)",-150,150,1,0),
+        R("panY","Зсув кадру Y (%)",-150,150,1,0),
+      ], note:"Warp → Arc: картинка гнеться дугою, дисторсії розширюють один її бік. Масштаб і зсув кадру застосовуються останніми — наблизь шматок деформованої картинки на весь кадр."},
       {h:"Дзеркало", items:[SEG("mirror",null,[["Ні",0],["X",1],["Y",2],["Квад",3]],4)]},
     ],
     color:[
@@ -1154,7 +1357,7 @@ void main(){
       {h:"Блюр і Shine", items:[
         R("blurMix","Розмиття (мікс)",0,1,0.05,2),R("blurRad","Радіус розмиття",2,160,1,0),
         R("dreamy","Dreamy (світлий блюр)",0,1,0.05,2),R("shine","Shine (сяйво)",0,1.5,0.05,2),
-        R("shineThresh","Поріг shine",0,1,0.05,2),R("shineRad","Радіус shine",4,160,1,0),
+        R("shineThresh","Поріг shine",0,1,0.05,2),R("shineRad","Радіус shine",4,320,1,0),
         R("shineAnam","Анаморфність",0,1,0.05,2),COL("shineTint","Тінт shine")],
         note:"Справжній двопрохідний гаусів блюр на GPU: окремі ланцюги для м'якого розмиття і сяйва з порогом. Анаморфність тягне shine по горизонталі, як кіно-об'єктив."},
       {h:"Пост-ефекти", items:[R("grain","Зерно",0,1,0.05,2),R("vignette","Віньєтка",0,1,0.05,2)]},
@@ -1299,7 +1502,7 @@ void main(){
         d.addEventListener("click",()=>{P.palette=name;buildPalTexture();clearStyleActive();CTRL.palette.sync();});
         pb.appendChild(d);
       });
-      [R("phase","Фаза",0,1,0.01,2),R("reps","Повторів градієнта",1,6,1,0),R("cycleK","Оберти кольору/цикл",-2,2,1,0),
+      [R("phase","Фаза",0,1,0.01,2),R("reps","Повторів градієнта",0.5,6,0.05,2),R("cycleK","Оберти кольору/цикл",-2,2,1,0),
        R("contrast","Контраст",0.4,3,0.05,2),R("gamma","Гама",0.35,2.6,0.05,2),R("poster","Постеризація",0,14,1,0)]
         .forEach(it=>box.appendChild(mkRange(it)));
       CTRL.colorama={sync(){cb.checked=P.colorama;}};
