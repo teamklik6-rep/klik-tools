@@ -565,6 +565,17 @@
   .prev-weld .b{transform-origin:150px 95px;animation:weldspin 11s ease-in-out infinite alternate-reverse}
   @keyframes weldspin{from{transform:rotate(-9deg)}to{transform:rotate(11deg)}}
   @media (prefers-reduced-motion:reduce){.prev-weld .a,.prev-weld .b{animation:none}}
+  /* preview art: heatmap (heat blobs whose bands run blue core → red → yellow → pale blue) */
+  .prev-heatmap{position:absolute;inset:0;overflow:hidden;background:radial-gradient(120% 100% at 50% 45%,#9bbfda 40%,#6f9fe0 100%)}
+  .prev-heatmap i{position:absolute;border-radius:50%;filter:blur(5px);
+    background:radial-gradient(closest-side,#186ae0 0%,#186ae0 16%,#d72f2a 42%,#f6da7a 66%,#9bbfda 86%,rgba(155,191,218,0) 100%)}
+  .prev-heatmap i:nth-child(1){width:66%;height:112%;left:4%;top:8%;animation:heatdrift 9s ease-in-out infinite alternate}
+  .prev-heatmap i:nth-child(2){width:44%;height:78%;left:50%;top:-16%;animation:heatdrift 12s ease-in-out infinite alternate-reverse;
+    background:radial-gradient(closest-side,#d72f2a 0%,#d72f2a 22%,#f6da7a 56%,#9bbfda 84%,rgba(155,191,218,0) 100%)}
+  .prev-heatmap i:nth-child(3){width:30%;height:52%;left:66%;top:52%;animation:heatdrift 7s ease-in-out infinite alternate;
+    background:radial-gradient(closest-side,#f6da7a 0%,#f6da7a 30%,#9bbfda 78%,rgba(155,191,218,0) 100%)}
+  @keyframes heatdrift{from{transform:translate(-5%,4%) scale(.94)}to{transform:translate(6%,-5%) scale(1.08)}}
+  @media (prefers-reduced-motion:reduce){.prev-heatmap i{animation:none}}
   /* preview art: abrasion (liquid neon contours + glitch hits) */
   .prev-abrasion{position:absolute;inset:0;background:#000;overflow:hidden}
   .prev-abrasion svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 3px #ff6a3d)}
@@ -627,7 +638,7 @@
     <div class="glow"></div>
     <div class="tagline"><span class="pulse"></span> <span data-i18n="tagline">In-house studio tools</span></div>
     <h1 data-i18n-html="heroTitle">Creative tools by <span class="green">Klik</span> — right in your browser.</h1>
-    <p class="lede" data-i18n="lede">Thirty studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.</p>
+    <p class="lede" data-i18n="lede">Thirty-one studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.</p>
   </div>
 
   <div class="cats" id="cats"></div>
@@ -992,6 +1003,17 @@
         <span class="open"><span data-i18n="open">Open studio</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </div>
     </div>
+    <!-- Heatmap -->
+    <div class="card" data-tool="heatmap">
+      <div class="preview">
+        <div class="prev-heatmap"><i></i><i></i><i></i></div>
+      </div>
+      <div class="body">
+        <h3><span class="idx">31</span> Heatmap Studio</h3>
+        <p data-i18n="heatmapDesc">Heat-map look from the Rerun artwork visualizer: the brightness of a photo, video or built-in 3D scene becomes heat and runs through a five-colour gradient that loops back to its first colour. A radial wave of blur travels across the frame, so sharp detail and soft thermal halos trade places, while noise shifts the colours and bends the image. Every control of the reference panel with its values — blur strength, wave speed, length and stretch, radial centre, five colour stops, displacement scale, noise, speed, amount, scale, octaves, mode — plus eight presets (Rerun, Thermal, Colorama, Lilac, Night, Mint, Ember, Iron), three animated 3D demos, text, PNG and seamless MP4 loops.</p>
+        <span class="open"><span data-i18n="open">Open studio</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </div>
+    </div>
   </div>
 
   <div class="strip">
@@ -1031,7 +1053,7 @@
       title: "Klik Tools — Creative Studio Toolkit",
       tagline: "In-house studio tools",
       heroTitle: 'Creative tools by <span class="green">Klik</span> — right in your browser.',
-      lede: "Thirty studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.",
+      lede: "Thirty-one studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.",
       lumaDesc: "CellMap · PixelSynth · ASCII · Dither. Photos and videos → luminance grids, a Script Slayer-style glyph library (48 sets: braille, cards, fraktur, runes…) with depth, offset, injected characters and palettes, 3D models (GLB/glTF/OBJ/STL/PLY) as a source for every effect, retro dithering, glow/glitch post-FX stack.",
       sphereDesc: "A 3D glowing-sphere generator on WebGL: noise, glow, orbiting particles, presets and MP4 recording — all in real time.",
       xrayDesc: "Photo → x-ray: Canny contour detection, thin 1px lines, Wireframe / Blueprint / Neon styles and export to PNG or vector SVG.",
@@ -1061,6 +1083,7 @@
       rootDesc: "Type a word and its letters sprout roots: each glyph is thinned to a skeleton (or traced along its outline), trunks wobble and swell with knots, recursive branches fork, curl and end in drips, gravity pulls them down like ink or up like shoots, and metaball merging melts it all into one organic mass. Growth animates from the first sprout and retracts for a seamless loop; tip colour, glow, rough edges and a letter ghost. 8 presets, 5 fonts with Cyrillic, PNG / JPG / MP4 / WebM export.",
       volumeDesc: "3D type, logos and shapes in the browser, in the spirit of Endless Tools: text in any Google Font, SVG / PNG logos, 2D shapes and primitives become raymarched SDF volumes with round or chamfered bevels and balloon-like inflation, then get materials — chrome, gold, holo, glass with dispersion, ice, diamond, soap film, plastic, candy, clay, neon, toon, carbon, marble, wood — under 10 HDR studio rigs or your own .hdr, with a key light, soft shadows and a reflective floor. Twist / bend / taper / wave / dents / melt deformers, grid / radial / linear cloner, 10 motion presets with per-copy delay, metaball merging, a stack of 27 effects (bloom, DOF, halftone, kaleidoscope, pixel sort, CRT, dither, ASCII, risograph…), 16 templates, PNG up to 4K, seamless MP4 loops, GLB / STL mesh export and shareable embed links.",
       weldDesc: "Line drawings whose joints melt together: every stroke is a distance field and neighbouring fields add up, so crossings grow fillets, acute corners fill into webs and a dense grid turns into rounded pads. Six animated figures — cells in a rounded frame, globe, runway, lens-warped grid, stadium, orbits — with chalky neon, clean ink on a card, blueprint and paper styles, a rough boiling edge and glow. Seamless loops, PNG / MP4 / WebM.",
+      heatmapDesc: "Heat-map look from the Rerun artwork visualizer: the brightness of a photo, video or built-in 3D scene becomes heat and runs through a five-colour gradient that loops back to its first colour. A radial wave of blur travels across the frame, so sharp detail and soft thermal halos trade places, while noise shifts the colours and bends the image. Every control of the reference panel with its values — blur strength, wave speed, length and stretch, radial centre, five colour stops, displacement scale, noise, speed, amount, scale, octaves, mode — plus eight presets (Rerun, Thermal, Colorama, Lilac, Night, Mint, Ember, Iron), three animated 3D demos, text, PNG and seamless MP4 loops.",
       abrasionDesc: "Liquid neon contours torn by glitch hits: domain-warped fluid (or rings, your text or your photo / video) is cut into glowing isolines and solid fills, smeared in viscous layers along its own flow, then hit on the beat — row and column stretch, band shifts, wavy scan lines, white pixel-sort drips, scanner rows, blackouts and zoom jolts, with hard cuts every N beats. 8 palettes, glow, grain, transparent background, 12 presets, seamless loops, PNG / JPG / MP4 / WebM export.",
       open: "Open studio",
       navRefs: "Similar sites",
@@ -1085,7 +1108,7 @@
       title: "Klik Tools — внутренние студии",
       tagline: "Внутренние инструменты студии",
       heroTitle: 'Креативные тулы <span class="green">Klik</span> — прямо в браузере.',
-      lede: "Тридцать студий для генерации визуала в шести группах: 3D-объекты и материалы, эффекты для текста, градиенты и свет, глитч и ретро, растр и пиксели, симуляции и CV-трекинг. Без установок и сервера — всё локально.",
+      lede: "Тридцать одна студия для генерации визуала в шести группах: 3D-объекты и материалы, эффекты для текста, градиенты и свет, глитч и ретро, растр и пиксели, симуляции и CV-трекинг. Без установок и сервера — всё локально.",
       lumaDesc: "CellMap · PixelSynth · ASCII · Dither. Фото и видео → сетки по яркости, библиотека глифов в духе Script Slayer (48 наборов: брайль, карты, фрактура, руны…) с глубиной, сдвигом, вставкой символов и палитрами, 3D-модели (GLB/glTF/OBJ/STL/PLY) как источник для любого эффекта, ретро-дизеринг, стек glow/glitch пост-эффектов.",
       sphereDesc: "3D генератор световых сфер на WebGL: шум, свечение, орбитальные частицы, пресеты и запись в MP4 — всё в реальном времени.",
       xrayDesc: "Фото → рентген: детекция контуров Canny, тонкие 1px-линии, стили Wireframe / Blueprint / Neon и экспорт в PNG или вектор SVG.",
@@ -1115,6 +1138,7 @@
       rootDesc: "Напиши слово — и буквы прорастут корнями: каждый глиф истончается до скелета (или обводится по контуру), стволы виляют и набухают узелками, рекурсивные ветки разветвляются, закручиваются и заканчиваются каплями, гравитация тянет их вниз, как чернила, или вверх, как ростки, а metaball-слияние сплавляет всё в одну живую массу. Рост анимируется от первого ростка и втягивается обратно — бесшовный луп; цвет кончиков, свечение, шероховатый край и тень буквы. 8 пресетов, 5 шрифтов с кириллицей, экспорт PNG / JPG / MP4 / WebM.",
       volumeDesc: "3D-текст, логотипы и формы в браузере в духе Endless Tools: текст любым Google Font, SVG / PNG-логотипы, 2D-формы и примитивы превращаются в SDF-объёмы на рей-марчинге с круглой фаской или скосом и надуванием, как у шарика, и получают материалы — хром, золото, голограмму, стекло с дисперсией, лёд, бриллиант, мыльную плёнку, пластик, конфету, глину, неон, тун, карбон, мрамор, дерево — в 10 студийных HDR-окружениях или своём .hdr, с ключевым светом, мягкими тенями и отражающим полом. Деформеры скрутка / изгиб / сужение / волна / вмятины / плавление, клонер сеткой / по кругу / в линию, 10 пресетов движения с задержкой по копиям, слияние в метаболы, стек из 27 эффектов (блум, DOF, полутон, калейдоскоп, пиксель-сорт, CRT, дизеринг, ASCII, ризограф…), 16 шаблонов, PNG до 4K, бесшовные MP4-лупы, экспорт сетки GLB / STL и ссылки для embed.",
       weldDesc: "Линейная графика, в которой узлы сплавляются: каждая линия — поле расстояний, а соседние поля складываются, поэтому пересечения получают филеты, острые углы затягивает перепонками, а плотная сетка превращается в подушечки. Шесть анимированных фигур — клетки в скруглённой рамке, глобус, полосы, сетка под линзой, стадион, орбиты — в стилях от мелового неона до чистой туши на карточке, чертежа и бумаги, с шероховатым «кипящим» краем и свечением. Бесшовные лупы, PNG / MP4 / WebM.",
+      heatmapDesc: "Тепловая карта как в Rerun artwork visualizer: яркость фото, видео или встроенной 3D-сцены становится теплом и проходит через градиент из пяти цветов, замкнутый на первый. По кадру идёт радиальная волна размытия, поэтому резкие детали и мягкие тепловые ореолы меняются местами, а шум сдвигает цвета и гнёт изображение. Все контролы панели из референса с их значениями — сила размытия, скорость, длина и растяжение волны, центр радиуса, пять стопов цвета, масштаб смещения, шум, скорость, сила, масштаб, октавы, режим — плюс восемь пресетов (Rerun, Thermal, Colorama, Lilac, Night, Mint, Ember, Iron), три анимированные 3D-демо, текст, PNG и бесшовные MP4-лупы.",
       abrasionDesc: "Жидкие неоновые контуры, которые рвут удары глитча: жидкость на domain-warp (или кольца, твой текст, фото / видео) режется на светящиеся изолинии и сплошные заливки, тянется вязкими слоями вдоль собственного течения и получает удары в ритм — тяга строк и колонок, сдвиг полос, волнистые линии, белые подтёки как пиксель-сортинг, сканер, блэкаут и рывки зума, плюс жёсткая нарезка каждые N ударов. 8 палитр, свечение, зерно, прозрачный фон, 12 пресетов, бесшовные лупы, экспорт PNG / JPG / MP4 / WebM.",
       open: "Открыть студию",
       navRefs: "Похожие сайты",
@@ -1139,7 +1163,7 @@
       title: "Klik Tools — внутрішні студії",
       tagline: "Внутрішні інструменти студії",
       heroTitle: 'Креативні тули <span class="green">Klik</span> — прямо у браузері.',
-      lede: "Тридцять студій для генерації візуалу в шести групах: 3D-обʼєкти й матеріали, ефекти для тексту, градієнти й світло, глітч і ретро, растр і пікселі, симуляції та CV-трекінг. Без інсталяцій, без сервера — все локально.",
+      lede: "Тридцять одна студія для генерації візуалу в шести групах: 3D-обʼєкти й матеріали, ефекти для тексту, градієнти й світло, глітч і ретро, растр і пікселі, симуляції та CV-трекінг. Без інсталяцій, без сервера — все локально.",
       lumaDesc: "CellMap · PixelSynth · ASCII · Dither. Фото й відео → сітки за яскравістю, бібліотека гліфів у дусі Script Slayer (48 наборів: брайль, карти, фрактура, руни…) з глибиною, зсувом, вставкою символів і палітрами, 3D-моделі (GLB/glTF/OBJ/STL/PLY) як джерело для будь-якого ефекту, ретро-дизеринг, стек glow/glitch пост-ефектів.",
       sphereDesc: "3D генератор світлових сфер на WebGL: шум, ґлоу, орбітальні частинки, пресети та запис у MP4 — все в реальному часі.",
       xrayDesc: "Фото → рентген: детекція контурів Canny, тонкі 1px-лінії, стилі Wireframe / Blueprint / Neon і експорт у PNG або вектор SVG.",
@@ -1169,6 +1193,7 @@
       rootDesc: "Напиши слово — і літери проростуть корінням: кожен гліф стоншується до скелета (або обводиться по контуру), стовбури звиваються й набухають вузликами, рекурсивні гілки розгалужуються, закручуються й закінчуються краплями, гравітація тягне їх униз, як чорнило, чи вгору, як паростки, а metaball-злиття сплавляє все в одну живу масу. Ріст анімується від першого паростка і втягується назад — безшовний луп; колір кінчиків, світіння, шорсткий край і тінь літери. 8 пресетів, 5 шрифтів з кирилицею, експорт PNG / JPG / MP4 / WebM.",
       volumeDesc: "3D-текст, логотипи й форми в браузері в дусі Endless Tools: текст будь-яким Google Font, SVG / PNG-логотипи, 2D-форми та примітиви стають SDF-обʼємами на рей-марчингу з круглою фаскою чи скосом і надуванням, як у кульки, та отримують матеріали — хром, золото, голограму, скло з дисперсією, лід, діамант, мильну плівку, пластик, цукерку, глину, неон, тун, карбон, мармур, дерево — у 10 студійних HDR-оточеннях або своєму .hdr, з ключовим світлом, мʼякими тінями й дзеркальною підлогою. Деформери скрут / згин / звуження / хвиля / вмʼятини / плавлення, клонер сіткою / по колу / в лінію, 10 пресетів руху з затримкою по копіях, злиття в метаболи, стек із 27 ефектів (блум, DOF, півтон, калейдоскоп, піксель-сорт, CRT, дизеринг, ASCII, різограф…), 16 шаблонів, PNG до 4K, безшовні MP4-лупи, експорт сітки GLB / STL і посилання для embed.",
       weldDesc: "Лінійна графіка, у якій вузли сплавляються: кожна лінія — поле відстаней, а сусідні поля додаються, тож перетини отримують філети, гострі кути затягує перетинками, а густа сітка стає подушечками. Шість анімованих фігур — клітини в заокругленій рамці, глобус, смуги, сітка під лінзою, стадіон, орбіти — у стилях від крейдяного неону до чистої туші на картці, креслення й паперу, з шорстким «киплячим» краєм і сяйвом. Безшовні лупи, PNG / MP4 / WebM.",
+      heatmapDesc: "Теплова карта як у Rerun artwork visualizer: яскравість фото, відео чи вбудованої 3D-сцени стає теплом і проходить крізь градієнт із пʼяти кольорів, замкнений на перший. Кадром іде радіальна хвиля розмиття, тож різкі деталі й мʼякі теплові ореоли міняються місцями, а шум зсуває кольори й гне зображення. Усі контроли панелі з референсу з їхніми значеннями — сила розмиття, швидкість, довжина й розтяг хвилі, центр радіуса, пʼять стопів кольору, масштаб зміщення, шум, швидкість, сила, масштаб, октави, режим — плюс вісім пресетів (Rerun, Thermal, Colorama, Lilac, Night, Mint, Ember, Iron), три анімовані 3D-демо, текст, PNG і безшовні MP4-лупи.",
       abrasionDesc: "Рідкі неонові контури, які рвуть удари глітчу: рідина на domain-warp (або кільця, твій текст, фото / відео) ріжеться на сяйні ізолінії та суцільні заливки, тягнеться вʼязкими шарами вздовж власної течії й отримує удари в ритм — тяга рядків і колонок, зсув смуг, хвилясті лінії, білі патьоки як піксель-сортинг, сканер, блекаут і ривки зуму, плюс жорстка нарізка кожні N ударів. 8 палітр, світіння, зерно, прозорий фон, 12 пресетів, безшовні лупи, експорт PNG / JPG / MP4 / WebM.",
       open: "Відкрити студію",
       navRefs: "Схожі сайти",
@@ -1246,6 +1271,7 @@
     abrasion: { src: "tools/abrasion-studio.html",  title: "Abrasion Studio" },
     volume:   { src: "tools/volume-studio.html",    title: "Volume Studio" },
     weld:     { src: "tools/weld-studio.html",      title: "Weld Studio" },
+    heatmap:  { src: "tools/heatmap-studio.html",   title: "Heatmap Studio" },
   };
 
   /* ---------------- similar sites ----------------
@@ -1340,7 +1366,7 @@
   const CATS = [
     { id:"3d",     key:"cat3d",     tools:["volume", "glass", "sphere", "ember", "scan", "orbit"] },
     { id:"type",   key:"catType",   tools:["thermo", "echo", "sweep", "halo", "root"] },
-    { id:"grad",   key:"catGrad",   tools:["flux", "shaders", "cascade", "morph", "flare"] },
+    { id:"grad",   key:"catGrad",   tools:["flux", "shaders", "cascade", "morph", "flare", "heatmap"] },
     { id:"glitch", key:"catGlitch", tools:["glitch", "crt", "displace", "press", "abrasion"] },
     { id:"raster", key:"catRaster", tools:["luma", "dotmatrix", "halftone", "xray", "trace", "weld"] },
     { id:"sim",    key:"catSim",    tools:["grow", "particles", "tracker"] },
