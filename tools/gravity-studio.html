@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gravity Studio — літери, фішки й монети падають у купу</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Inter:wght@800;900&family=Onest:wght@900&family=Playfair+Display:wght@900&family=Rubik:wght@900&family=Unbounded:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio.css">
+<style>
+  #out{touch-action:none;cursor:crosshair}
+  .off{display:none!important}
+  .switch-row.off,.color-field.off,.prm.off,.group.off,.colors.off,.presets.off,.btns-grid.off{display:none!important}
+  .ta,.inp{width:100%;background:hsl(var(--input));border:1px solid hsl(var(--border));color:hsl(var(--foreground));
+    border-radius:8px;padding:8px 10px;font-size:14px;font-weight:600;line-height:1.35;font-family:inherit;outline:none;box-sizing:border-box}
+  .ta{min-height:64px;resize:vertical}
+  .ta:focus,.inp:focus{border-color:hsl(0 0% 98%/.45)}
+  .inp + .prm,.ta + .switch-row,.inp + .switch-row{margin-top:12px}
+  .scenes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .scenes .preset{padding:5px 5px 7px;font-size:11px;line-height:1.25}
+  .scenes canvas{display:block;width:100%;aspect-ratio:16/10;border-radius:5px;margin-bottom:6px;background:#111}
+  .fonts .preset{font-size:14px;padding:9px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .syms .preset{font-size:15px;padding:7px 4px;font-family:Georgia,"Times New Roman",serif;font-weight:700}
+  .themes .preset{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;padding:7px 4px}
+  .themes .sw{width:100%;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:inset 0 0 0 1px hsl(0 0% 100%/.12)}
+  .themes .sw b{width:9px;height:9px;border-radius:50%}
+  .stage.dragging{outline:2px dashed hsl(0 0% 98%/.6);outline-offset:-8px}
+  .colors + .prm,.colors + .switch-row,.colors + .colors,.presets + .presets,.presets + .switch-row,.presets + .prm,.presets + .colors{margin-top:12px}
+  .cnt svg{width:12px;height:12px;opacity:.7}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2.5v6"/><path d="M9.5 6l2.5 2.5L14.5 6"/><circle cx="7.5" cy="16.5" r="3.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.3"/><path d="M3 21.5h18"/></svg>
+      </div>
+      <div><h1>Gravity Studio</h1><p>літери, фішки й монети падають, стукаються і складаються в купу</p></div>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="btnShuffle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+        Перемішати
+      </button>
+      <button class="btn" id="btnRestart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4v5h5"/></svg>
+        Заново
+      </button>
+      <button class="btn primary" id="btnImg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+        Додати зображення
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="card panel">
+      <div class="group"><h2>Сцени</h2><div class="scenes" id="scenes"></div></div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="mix">Склад</div>
+        <div class="tab" data-tab="phys">Фізика</div>
+        <div class="tab" data-tab="look">Вигляд</div>
+        <div class="tab" data-tab="export">Експорт</div>
+      </div>
+
+      <div data-pane="mix" class="active"></div>
+      <div data-pane="phys"></div>
+      <div data-pane="look"></div>
+      <div data-pane="export"></div>
+    </aside>
+
+    <section class="workspace">
+      <div class="card stage" id="stage">
+        <canvas id="out"></canvas>
+        <div class="stage-bar">
+          <div class="iconbtn" id="playBtn" title="Пауза / відтворення (пробіл)">
+            <svg id="icoPlay" class="hide" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icoPause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>
+          </div>
+          <span class="badge"><span class="dot" id="statusDot"></span> <span id="statusTxt">Готово</span><span id="statusNum"></span></span>
+          <span class="badge cnt" title="Предметів на полотні"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="5"/><rect x="13" y="4" width="8" height="8" rx="1.5"/></svg> <span id="cnt">0</span></span>
+          <span class="spacer"></span><span class="dims" id="dims"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>один файл, Canvas 2D у браузері: власний рушій твердих тіл — кола й опуклі багатокутники, імпульси з накопиченням, тертя, сон куп</footer>
+</div>
+<input type="file" id="file" accept=".ttf,.otf,.woff,.woff2,font/*" class="hide">
+<input type="file" id="fileImg" accept="image/png,image/svg+xml,image/webp,image/jpeg,image/gif" multiple class="hide">
+<script src="mp4-muxer.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const mkCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
+  const out = $("out"), ctx = out.getContext("2d");
+  const rngOf = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const hex = c => { const n = parseInt(String(c).slice(1), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const lum = c => { const [r, g, b] = hex(c); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+  const mix = (a, b, t) => { const x = hex(a), y = hex(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+  const onCol = c => lum(c) > 0.55 ? "#141416" : "#ffffff";
+
+  /* ================= параметри =================
+     Усе, що схоже на пікселі (розміри, зсув тіні, сила пострілу), задано в одиницях «k»:
+     довга сторона полотна = 1000, тож фізика й вигляд однакові за будь-якої роздільності експорту. */
+  const SCENE_BASE = {
+    nLetters:0, nEmoji:0, nChips:0, nCoins:0, nDice:0, nTags:0, nImages:0,
+    text:"GRAVITY", upper:true, letterSize:118,
+    emoji:"🎰💎🍒🍋⭐🔔🍀🎲",
+    tags:"BONUS, JACKPOT, FREE SPINS, WIN, +100%, CASHBACK, VIP, x2, BIG WIN, 777",
+    coinSym:"$", coinMetal:"gold", themed:false,
+    title:false, titleText:"JACKPOT", titleSize:190, titleY:0.5,
+    spawn:"rain", spawnDur:4, power:1100, spin:0.4,
+    gravity:1, gAngle:0, bounce:0.25, friction:0.5, drag:0.05,
+    floor:true, wallL:true, wallR:true, ceiling:false,
+    size:60, sizeVar:0.2, exact:true, outline:0, loop:true,
+  };
+  const DEFAULTS = Object.assign({}, SCENE_BASE, {
+    font:"Helvetica", theme:"lime", bg:"#0e0e0e", c1:"#c6ff3d", c2:"#f4f4f0", c3:"#8f8f8f", c4:"#c6ff3d", c5:"#ffffff", titleCol:"#f4f4f0", outlineCol:"#0e0e0e",
+    shadow:0.4, shadowBlur:0.1, shadowDist:9,
+    seed:7, ratio:"16:9", res:1200, exScale:2, fps:30, dur:10, bitrate:14, transparent:false,
+  });
+  const P = JSON.parse(JSON.stringify(DEFAULTS));
+
+  const FONTS = {
+    "Helvetica":        { css:'"Helvetica Neue", Helvetica, Arial, sans-serif', w:700 },
+    "Inter":            { css:'Inter, sans-serif', w:900 },
+    "Onest":            { css:'Onest, sans-serif', w:900 },
+    "Archivo Black":    { css:'"Archivo Black", sans-serif', w:400 },
+    "Anton":            { css:'Anton, sans-serif', w:400 },
+    "Unbounded":        { css:'Unbounded, sans-serif', w:900 },
+    "Rubik":            { css:'Rubik, sans-serif', w:900 },
+    "Playfair Display": { css:'"Playfair Display", serif', w:900 },
+  };
+  const THEMES = {
+    lime:   { name:"Лайм",    bg:"#0e0e0e", pal:["#c6ff3d","#f4f4f0","#8f8f8f","#c6ff3d","#ffffff"], title:"#f4f4f0", ol:"#0e0e0e" },
+    felt:   { name:"Сукно",   bg:"#0c3b2a", pal:["#f4d35e","#ee4035","#ffffff","#17171a","#2f6fed"], title:"#f4d35e", ol:"#06251a" },
+    gold:   { name:"Золото",  bg:"#15100a", pal:["#ffd66b","#f2b21b","#fff4cf","#c98a12","#ffffff"], title:"#ffd66b", ol:"#15100a" },
+    candy:  { name:"Цукерка", bg:"#ffe3ec", pal:["#ff4d8d","#7b5cff","#00b89f","#ffb400","#ff7a00"], title:"#3b0d1c", ol:"#ffffff" },
+    night:  { name:"Ніч",     bg:"#0d1433", pal:["#f4f0e6","#ffd400","#4f7cff","#ff5c8a","#7af0d0"], title:"#f4f0e6", ol:"#0d1433" },
+    paper:  { name:"Папір",   bg:"#ededeb", pal:["#111111","#e0432f","#1f3fff","#ffd400","#ffffff"], title:"#111111", ol:"#ffffff" },
+    rose:   { name:"Троянда", bg:"#3b0d1c", pal:["#f28ba3","#ffffff","#ffb3c4","#e0432f","#f6f1ee"], title:"#f28ba3", ol:"#3b0d1c" },
+    sun:    { name:"Сонце",   bg:"#ffd400", pal:["#111111","#ffffff","#e0432f","#1f3fff","#111111"], title:"#111111", ol:"#ffffff" },
+    cobalt: { name:"Кобальт", bg:"#1f3fff", pal:["#f4f0e6","#ffd400","#0d1433","#ffffff","#ff8fb1"], title:"#ffd400", ol:"#0d1433" },
+  };
+  const SPAWNS = [["rain","Дощ"],["drop","Скинути"],["burst","Вибух"],["cannon","Гармати"]];
+  const SCENES = {
+    letters: { name:"Літери",  p:{ nLetters:44, text:"GRAVITY", letterSize:118, theme:"lime" } },
+    chips:   { name:"Фішки",   p:{ nChips:90, size:64, bounce:0.2, theme:"felt" } },
+    coins:   { name:"Монети",  p:{ nCoins:150, size:54, spawn:"cannon", power:1150, bounce:0.3, theme:"gold" } },
+    tags:    { name:"Теги",    p:{ nTags:30, size:78, spawn:"drop", sizeVar:0.12, theme:"candy" } },
+    jackpot: { name:"Джекпот", p:{ title:true, titleText:"JACKPOT", titleSize:150, titleY:0.6, nCoins:130, nChips:24, size:46, spawnDur:4, theme:"night" } },
+    emoji:   { name:"Емодзі",  p:{ nEmoji:60, size:66, spawn:"burst", spawnDur:3, power:1300, bounce:0.35, theme:"paper" } },
+    dice:    { name:"Кубики",  p:{ nDice:64, size:72, spawn:"drop", bounce:0.3, theme:"rose" } },
+    mix:     { name:"Мікс",    p:{ nLetters:12, text:"KLIK", letterSize:130, nChips:22, nCoins:34, nDice:12, nTags:8, nEmoji:10, size:58, spawnDur:4.5, theme:"sun" } },
+    zero:    { name:"Невагомість", p:{ nLetters:26, text:"ZERO G", letterSize:110, gravity:0, ceiling:true, bounce:0.95, friction:0.1, drag:0, spawn:"burst", spawnDur:2, power:700, spin:0.6, loop:false, theme:"cobalt" } },
+  };
+
+  /* ================= полотно ================= */
+  let W = 0, H = 0, WK = 1000, HK = 562.5;
+  function ratioWH(){ const [a, b] = P.ratio.split(":").map(Number); return a / b; }
+  function sizeFor(base){ const r = ratioWH(); let w, h; if (r >= 1){ w = base; h = Math.round(w / r); } else { h = base; w = Math.round(h * r); } return [Math.max(2, w - w % 2), Math.max(2, h - h % 2)]; }
+  function exportLong(){ return Math.min(4096, P.res * P.exScale); }
+  function resize(){
+    [W, H] = sizeFor(P.res); out.width = W; out.height = H;
+    const r = ratioWH(), wk = r >= 1 ? 1000 : 1000 * r, hk = r >= 1 ? 1000 / r : 1000, [ew, eh] = sizeFor(exportLong());
+    $("dims").textContent = `${W} × ${H}px · експорт ${ew} × ${eh}`;
+    if (wk !== WK || hk !== HK || !world){ WK = wk; HK = hk; newWorld(); }
+  }
+
+  /* ================= форми предметів =================
+     Спрайт малюється один раз у 96 px на одиницю, з альфи береться форма для зіткнень:
+     «точна» — рядки пікселів зшиваються в трапеції (кожна опукла), тож виїмки літер лишаються виїмками;
+     інакше — опукла оболонка до 12 вершин. Усе в одиницях предмета, центр — у центрі мас. */
+  const REF = 96, TH = 110, RS = REF * 3;
+  const scv = mkCanvas(RS, RS), sctx = scv.getContext("2d", { willReadFrequently:true });
+  const mcv = mkCanvas(4, 4), mctx = mcv.getContext("2d");
+  const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  const polyArea = v => { let a = 0; const n = v.length / 2; for (let i = 0; i < n; i++){ const j = (i + 1) % n; a += v[2*i] * v[2*j+1] - v[2*j] * v[2*i+1]; } return a / 2; };
+  function polyNormals(v){
+    const n = v.length / 2, nr = new Float64Array(v.length);
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n, ex = v[2*j] - v[2*i], ey = v[2*j+1] - v[2*i+1], l = Math.hypot(ex, ey) || 1; nr[2*i] = ey / l; nr[2*i+1] = -ex / l; }
+    return nr;
+  }
+  /* прибирає дублікати й точки на одній прямій, повертає обхід із додатною площею (тоді зовнішня нормаль ребра e — це (e.y, −e.x)) */
+  function cleanPoly(pts){
+    let a = [];
+    for (let i = 0; i < pts.length; i += 2){ const m = a.length; if (m && Math.abs(a[m-2] - pts[i]) < 1e-4 && Math.abs(a[m-1] - pts[i+1]) < 1e-4) continue; a.push(pts[i], pts[i+1]); }
+    if (a.length >= 4 && Math.abs(a[0] - a[a.length-2]) < 1e-4 && Math.abs(a[1] - a[a.length-1]) < 1e-4) a.length -= 2;
+    for (let ch = true; ch && a.length > 6;){
+      ch = false; const m = a.length / 2;
+      for (let i = 0; i < m; i++){ const p = (i + m - 1) % m, q = (i + 1) % m, cr = (a[2*i] - a[2*p]) * (a[2*q+1] - a[2*i+1]) - (a[2*i+1] - a[2*p+1]) * (a[2*q] - a[2*i]); if (Math.abs(cr) < 1e-3){ a.splice(2 * i, 2); ch = true; break; } }
+    }
+    if (a.length < 6) return null;
+    const ar = polyArea(a); if (Math.abs(ar) < 1e-6) return null;
+    if (ar < 0){ const r = []; for (let i = a.length / 2 - 1; i >= 0; i--) r.push(a[2*i], a[2*i+1]); a = r; }
+    return new Float64Array(a);
+  }
+  function massOf(polys){
+    let A = 0, cx = 0, cy = 0, I = 0;
+    for (const v of polys){ const n = v.length / 2; for (let i = 0; i < n; i++){ const j = (i + 1) % n, x0 = v[2*i], y0 = v[2*i+1], x1 = v[2*j], y1 = v[2*j+1], cr = x0 * y1 - x1 * y0;
+      A += cr / 2; cx += (x0 + x1) * cr / 6; cy += (y0 + y1) * cr / 6; I += cr * (x0*x0 + x0*x1 + x1*x1 + y0*y0 + y0*y1 + y1*y1) / 12; } }
+    cx /= A; cy /= A;
+    return { A, cx, cy, I:Math.max(1e-9, I - A * (cx*cx + cy*cy)) };
+  }
+  function convexHull(pts){
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    for (const p of pts){ while (lo.length >= 2 && cr(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while (up.length >= 2 && cr(up[up.length-2], up[up.length-1], p) <= 0) up.pop(); up.push(p); }
+    lo.pop(); up.pop();
+    const h = lo.concat(up);
+    while (h.length > 12){ let bi = 0, ba = 1e18; for (let i = 0; i < h.length; i++){ const a = Math.abs(cr(h[(i + h.length - 1) % h.length], h[i], h[(i + 1) % h.length])); if (a < ba){ ba = a; bi = i; } } h.splice(bi, 1); }
+    const flat = []; h.forEach(p => flat.push(p[0], p[1]));
+    return cleanPoly(flat);
+  }
+  /* рядки з однаковою кількістю відрізків, краї яких лягають на пряму, зшиваються в одну трапецію */
+  function slabs(rows, tol){
+    const pieces = [], h = rows.length; let y0 = -1;
+    const close = (ya, yb) => { const A = rows[ya], B = rows[yb]; for (let i = 0; i < A.length; i += 2) pieces.push([A[i], ya, A[i+1], ya, B[i+1], yb + 1, B[i], yb + 1]); };
+    const same = (A, B) => { if (A.length !== B.length) return false; for (let i = 0; i < A.length; i += 2) if (A[i] >= B[i+1] || B[i] >= A[i+1]) return false; return true; };
+    const fits = (ya, yb) => { const A = rows[ya], B = rows[yb], n = yb - ya; for (let y = ya + 1; y < yb; y++){ const R = rows[y], t = (y - ya) / n; for (let i = 0; i < A.length; i++) if (Math.abs(R[i] - (A[i] + (B[i] - A[i]) * t)) > tol) return false; } return true; };
+    for (let y = 0; y < h; y++){
+      if (!rows[y].length){ if (y0 >= 0){ close(y0, y - 1); y0 = -1; } continue; }
+      if (y0 < 0){ y0 = y; continue; }
+      if (!same(rows[y-1], rows[y]) || !fits(y0, y)){ close(y0, y - 1); y0 = y; }
+    }
+    if (y0 >= 0) close(y0, h - 1);
+    return pieces;
+  }
+  /* шви між сусідніми трапеціями — внутрішні ребра: поверхні там немає, тож нормаллю контакту вони бути не можуть */
+  function seamFlags(v, rows){
+    const n = v.length / 2, f = new Uint8Array(n); let any = 0;
+    for (let i = 0; i < n; i++){
+      const j = (i + 1) % n, y = v[2*i+1]; if (Math.abs(v[2*j+1] - y) > 1e-6) continue;
+      const xa = Math.min(v[2*i], v[2*j]), xb = Math.max(v[2*i], v[2*j]); if (xb - xa < 0.5) continue;
+      const r = rows[v[2*j] > v[2*i] ? Math.round(y) - 1 : Math.round(y)]; if (!r) continue;
+      let cov = 0; for (let k = 0; k < r.length; k += 2) cov += Math.max(0, Math.min(xb, r[k+1]) - Math.max(xa, r[k]));
+      if (cov >= (xb - xa) * 0.85){ f[i] = 1; any = 1; }
+    }
+    return any ? f : null;
+  }
+  function shapesFromAlpha(exact){
+    const w = RS, h = RS, data = sctx.getImageData(0, 0, w, h).data, rows = new Array(h), pts = [];
+    let bx0 = w, by0 = h, bx1 = 0, by1 = 0, area = 0, per = 0, prev = [], prevLen = 0;
+    for (let y = 0; y < h; y++){
+      const r = []; let s = -1; const o = y * w * 4 + 3;
+      for (let x = 0; x < w; x++){ const on = data[o + x * 4] >= TH; if (on && s < 0) s = x; else if (!on && s >= 0){ r.push(s, x); s = -1; } }
+      if (s >= 0) r.push(s, w);
+      for (let i = 2; i < r.length;){ if (r[i] - r[i-1] <= 1) r.splice(i - 1, 2); else i += 2; }
+      rows[y] = r;
+      /* площа й периметр силуету: 2·площа/периметр ≈ товщина риски, від неї залежить дрібність кроку */
+      let len = 0, ov = 0; for (let i = 0; i < r.length; i += 2) len += r[i+1] - r[i];
+      for (let i = 0, j = 0; i < prev.length && j < r.length;){ const lo = Math.max(prev[i], r[j]), hi = Math.min(prev[i+1], r[j+1]); if (hi > lo) ov += hi - lo; if (prev[i+1] < r[j+1]) i += 2; else j += 2; }
+      area += len; per += r.length + prevLen + len - 2 * ov; prev = r; prevLen = len;
+      if (r.length){ const a = r[0], b = r[r.length-1]; if (y < by0) by0 = y; by1 = y + 1; if (a < bx0) bx0 = a; if (b > bx1) bx1 = b; pts.push([a, y], [b, y], [a, y + 1], [b, y + 1]); }
+    }
+    if (bx1 <= bx0) return null;
+    const hull = convexHull(pts); if (!hull) return null;
+    let polys = null;
+    if (exact){
+      for (const tol of [1.3, 2, 3, 4.5]){ const ps = slabs(rows, tol).map(cleanPoly).filter(v => v && polyArea(v) > 5); if (ps.length && ps.length <= 16){ polys = ps; break; } }
+      if (polys && polys.reduce((s, v) => s + polyArea(v), 0) > polyArea(hull) * 0.9) polys = null;   /* майже опукла — досить оболонки */
+    }
+    return { polys:polys || [hull], seams:polys ? polys.map(v => seamFlags(v, rows)) : null, bbox:[bx0, by0, bx1, by1], thin:Math.max(0.03, 2 * area / Math.max(1, per) / REF) };
+  }
+  const defs = new Map();
+  /* draw(c, px, x, y, skin): малює предмет масштабом px на одиницю, його «точка відліку» в (x, y) */
+  function alphaDef(key, kind, draw, exact, extra){
+    if (defs.has(key)) return defs.get(key);
+    sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1; sctx.clearRect(0, 0, RS, RS);
+    sctx.save(); draw(sctx, REF, RS / 2, RS / 2, { f:"#ffffff", o:"#ffffff" }); sctx.restore();
+    const sh = shapesFromAlpha(exact); let def = null;
+    if (sh){
+      const polys = sh.polys.map(v => { const u = new Float64Array(v.length); for (let i = 0; i < v.length; i += 2){ u[i] = (v[i] - RS / 2) / REF; u[i+1] = (v[i+1] - RS / 2) / REF; } return u; });
+      const m = massOf(polys); let br = 0;
+      polys.forEach(v => { for (let i = 0; i < v.length; i += 2){ v[i] -= m.cx; v[i+1] -= m.cy; br = Math.max(br, Math.hypot(v[i], v[i+1])); } });
+      const [bx0, by0, bx1, by1] = sh.bbox;
+      def = Object.assign({ key, kind, circ:false, r:0, shapes:polys.map((v, k) => ({ n:v.length / 2, v, nrm:polyNormals(v), sm:sh.seams ? sh.seams[k] : null })), area:m.A, inertia:m.I, br, thin:sh.thin,
+        x0:(bx0 - 2 - RS / 2) / REF - m.cx, y0:(by0 - 2 - RS / 2) / REF - m.cy, w:(bx1 - bx0 + 4) / REF, h:(by1 - by0 + 4) / REF, dx:-m.cx, dy:-m.cy, paint:draw }, extra || {});
+    }
+    defs.set(key, def);
+    return def;
+  }
+  function polyDef(key, kind, verts, paint, pad){
+    const v = cleanPoly(verts), m = massOf([v]); let br = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < v.length; i += 2){ br = Math.max(br, Math.hypot(v[i], v[i+1])); x0 = Math.min(x0, v[i]); x1 = Math.max(x1, v[i]); y0 = Math.min(y0, v[i+1]); y1 = Math.max(y1, v[i+1]); }
+    return { key, kind, circ:false, r:0, shapes:[{ n:v.length / 2, v, nrm:polyNormals(v), sm:null }], area:m.A, inertia:m.I, br, thin:y1 - y0, x0:x0 - pad, y0:y0 - pad, w:x1 - x0 + pad * 2, h:y1 - y0 + pad * 2, dx:0, dy:0, paint };
+  }
+  const circDef = (key, kind, paint) => ({ key, kind, circ:true, r:0.5, shapes:null, area:Math.PI * 0.25, inertia:Math.PI * 0.25 * 0.125, br:0.5, thin:1, x0:-0.5, y0:-0.5, w:1, h:1, dx:0, dy:0, paint });
+  function graphemes(s, keepSpaces){
+    try { if (window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter(undefined, { granularity:"grapheme" }).segment(String(s)), x => x.segment).filter(g => keepSpaces || g.trim()); } catch (e) {}
+    return Array.from(String(s)).filter(g => (keepSpaces || g.trim()) && g !== "\uFE0F");
+  }
+  function glyphDef(ch, fontKey, outline, exact){
+    const f = FONTS[fontKey] || FONTS.Helvetica, ol = Math.round(outline * 200) / 200;
+    return alphaDef(`g|${fontKey}|${ch}|${ol}|${exact ? 1 : 0}`, "glyph", (c, px, x, y, sk) => {
+      c.font = `${f.w} ${px}px ${f.css}`; c.textAlign = "center"; c.textBaseline = "alphabetic";
+      if (ol > 0){ c.lineJoin = "round"; c.lineWidth = ol * px * 2; c.strokeStyle = sk.o; c.strokeText(ch, x, y + px * 0.36); }
+      c.fillStyle = sk.f; c.fillText(ch, x, y + px * 0.36);
+    }, exact, { ol });
+  }
+  function emojiDef(g, exact){
+    return alphaDef(`e|${g}|${exact ? 1 : 0}`, "emoji", (c, px, x, y) => { c.font = `${px}px ${EMOJI_FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#ffffff"; c.fillText(g, x, y + px * 0.04); }, exact);
+  }
+  const IMAGES = []; let imgSeq = 0;
+  function imageDef(i, exact){
+    const im = IMAGES[i]; if (!im) return null;
+    return alphaDef(`i|${im.id}|${exact ? 1 : 0}`, "image", (c, px, x, y) => { const k = px / Math.max(im.cv.width, im.cv.height), w = im.cv.width * k, h = im.cv.height * k; c.imageSmoothingQuality = "high"; c.drawImage(im.cv, x - w / 2, y - h / 2, w, h); }, exact);
+  }
+  function rr(c, x, y, w, h, r){ r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function pillDef(word, fontKey){
+    const key = `p|${fontKey}|${word}`; if (defs.has(key)) return defs.get(key);
+    const f = FONTS[fontKey] || FONTS.Helvetica; mctx.font = `${f.w} 100px ${f.css}`;
+    const w = Math.max(1.25, mctx.measureText(word).width / 100 * 0.46 + 0.74), v = [];
+    for (let i = 0; i < 6; i++){ const a = -Math.PI / 2 + i * Math.PI / 5; v.push(w / 2 - 0.5 + 0.5 * Math.cos(a), 0.5 * Math.sin(a)); }
+    for (let i = 0; i < 6; i++){ const a = Math.PI / 2 + i * Math.PI / 5; v.push(-w / 2 + 0.5 + 0.5 * Math.cos(a), 0.5 * Math.sin(a)); }
+    const d = polyDef(key, "pill", v, (c, px, x, y, sk) => {
+      const hw = w * px / 2 - 0.5, hh = px / 2 - 0.5;
+      rr(c, x - hw, y - hh, hw * 2, hh * 2, hh); c.fillStyle = sk.f; c.fill();
+      if (sk.ol > 0){ const lw = Math.max(1, sk.ol * px * 1.6); c.lineWidth = lw; c.strokeStyle = sk.o; rr(c, x - hw + lw / 2, y - hh + lw / 2, hw * 2 - lw, hh * 2 - lw, hh); c.stroke(); }
+      c.fillStyle = onCol(sk.f); c.font = `${f.w} ${px * 0.46}px ${f.css}`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(word, x, y + px * 0.03);
+    }, 0.02);
+    defs.set(key, d); return d;
+  }
+  /* фішка: вставки по краю, пунктирне кільце, номінал у центрі */
+  const CHIPS = [["#f2f2f0","1"],["#d7263d","5"],["#2167e8","10"],["#1f9d55","25"],["#1c1c1f","100"],["#6d3fd1","500"],["#f2a900","1K"]];
+  const CHIP = circDef("chip", "chip", (c, px, x, y, sk) => {
+    const R = px / 2 - 0.5, base = sk.c, light = lum(base) > 0.6, ins = light ? "#26262b" : "#ffffff";
+    c.translate(x, y);
+    c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fillStyle = base; c.fill();
+    c.fillStyle = ins; for (let i = 0; i < 8; i++){ const a = i * TAU / 8, d = 0.2; c.beginPath(); c.arc(0, 0, R, a - d, a + d); c.arc(0, 0, R * 0.78, a + d, a - d, true); c.closePath(); c.fill(); }
+    c.strokeStyle = ins; c.globalAlpha = 0.9; c.lineWidth = Math.max(0.6, R * 0.035); c.beginPath(); c.arc(0, 0, R * 0.76, 0, TAU); c.stroke();
+    c.setLineDash([R * 0.07, R * 0.087]); c.lineWidth = R * 0.05; c.beginPath(); c.arc(0, 0, R * 0.665, 0, TAU); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    c.beginPath(); c.arc(0, 0, R * 0.56, 0, TAU); c.fillStyle = mix(base, light ? "#000000" : "#ffffff", 0.1); c.fill();
+    c.lineWidth = Math.max(0.5, R * 0.025); c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = ins; c.font = `800 ${R * (sk.label.length > 2 ? 0.5 : 0.64)}px Inter, "Helvetica Neue", Arial, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(sk.label, 0, R * 0.04);
+    const g = c.createLinearGradient(-R * 0.7, -R * 0.7, R * 0.7, R * 0.7); g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(0,0,0,.26)");
+    c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fillStyle = g; c.fill();
+    c.lineWidth = Math.max(0.6, R * 0.03); c.strokeStyle = "rgba(0,0,0,.38)"; c.beginPath(); c.arc(0, 0, R - c.lineWidth / 2, 0, TAU); c.stroke();
+  });
+  const METALS = { gold:["#fff6c2","#ffd95a","#f0a81c","#8f5600"], silver:["#ffffff","#dfe3e8","#a3abb5","#525a64"], copper:["#ffe0c7","#eba066","#bd682f","#632f0f"] };
+  const COIN = circDef("coin", "coin", (c, px, x, y, sk) => {
+    const R = px / 2 - 0.5, m = METALS[sk.metal] || METALS.gold;
+    c.translate(x, y);
+    let g = c.createLinearGradient(-R, -R, R, R); g.addColorStop(0, m[0]); g.addColorStop(0.45, m[1]); g.addColorStop(1, m[2]);
+    c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fillStyle = g; c.fill();
+    c.strokeStyle = m[3]; c.globalAlpha = 0.42; c.lineWidth = Math.max(0.5, R * 0.03); c.beginPath();
+    for (let i = 0; i < 36; i++){ const a = i * TAU / 36, cs = Math.cos(a), sn = Math.sin(a); c.moveTo(cs * R * 0.89, sn * R * 0.89); c.lineTo(cs * R * 0.985, sn * R * 0.985); }
+    c.stroke(); c.globalAlpha = 1;
+    g = c.createLinearGradient(R * 0.8, R * 0.8, -R * 0.8, -R * 0.8); g.addColorStop(0, m[0]); g.addColorStop(0.4, m[1]); g.addColorStop(1, m[2]);
+    c.beginPath(); c.arc(0, 0, R * 0.79, 0, TAU); c.fillStyle = g; c.fill();
+    c.lineWidth = Math.max(0.6, R * 0.05); c.strokeStyle = m[3]; c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1;
+    c.lineWidth = Math.max(0.5, R * 0.028); c.strokeStyle = m[0]; c.globalAlpha = 0.85; c.beginPath(); c.arc(0, 0, R * 0.85, 0, TAU); c.stroke(); c.globalAlpha = 1;
+    c.font = `700 ${R * 1.08}px Georgia, "Times New Roman", serif`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = m[0]; c.fillText(sk.sym, R * 0.035, R * 0.085);
+    c.fillStyle = m[3]; c.fillText(sk.sym, -R * 0.02, R * 0.03);
+    c.fillStyle = m[2]; c.fillText(sk.sym, 0, R * 0.055);
+    c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = Math.max(0.6, R * 0.045); c.lineCap = "round"; c.beginPath(); c.arc(0, 0, R * 0.93, Math.PI * 1.08, Math.PI * 1.42); c.stroke();
+    c.lineWidth = Math.max(0.6, R * 0.03); c.strokeStyle = m[3]; c.globalAlpha = 0.6; c.beginPath(); c.arc(0, 0, R - c.lineWidth / 2, 0, TAU); c.stroke(); c.globalAlpha = 1;
+  });
+  const PIPS = { 1:[[0,0]], 2:[[-1,-1],[1,1]], 3:[[-1,-1],[0,0],[1,1]], 4:[[-1,-1],[1,-1],[-1,1],[1,1]], 5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]], 6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]] };
+  const DICE = (() => { const k = 0.11, a = 0.5; return polyDef("dice", "dice", [-a + k, -a, a - k, -a, a, -a + k, a, a - k, a - k, a, -a + k, a, -a, a - k, -a, -a + k], (c, px, x, y, sk) => {
+    const s = px - 1, h = s / 2, r = s * 0.19, base = sk.c, light = lum(base) > 0.55, pip = light ? "#17171a" : "#ffffff";
+    c.translate(x, y);
+    rr(c, -h, -h, s, s, r); const g = c.createLinearGradient(-h, -h, h, h); g.addColorStop(0, mix(base, "#ffffff", 0.3)); g.addColorStop(1, mix(base, "#000000", 0.22)); c.fillStyle = g; c.fill();
+    rr(c, -h + s * 0.07, -h + s * 0.07, s * 0.86, s * 0.86, r * 0.72); c.fillStyle = base; c.fill();
+    c.fillStyle = pip; (PIPS[sk.pips] || PIPS[1]).forEach(([u, v]) => { c.beginPath(); c.arc(u * s * 0.24, v * s * 0.24, s * 0.082, 0, TAU); c.fill(); });
+    c.lineWidth = Math.max(0.6, s * 0.022); c.strokeStyle = "rgba(0,0,0,.3)"; rr(c, -h + c.lineWidth / 2, -h + c.lineWidth / 2, s - c.lineWidth, s - c.lineWidth, r); c.stroke();
+  }, 0.01); })();
+
+  /* ---- спрайти: один на форму + забарвлення + розмір-«відро», менші копії масштабуються при малюванні ---- */
+  let skinVer = 1;
+  const sprites = new Map(), shadows = new Map();
+  const bucketOf = ppu => ppu <= 20 ? 20 : ppu <= 40 ? 40 : ppu <= 72 ? 72 : ppu <= 112 ? 112 : ppu <= 176 ? 176 : ppu <= 272 ? 272 : ppu <= 416 ? 416 : 640;
+  function skinOf(b, p){
+    const d = b.def, pal = [p.c1, p.c2, p.c3, p.c4, p.c5];
+    switch (d.kind){
+      case "glyph": { const f = b.st ? p.titleCol : pal[b.ci]; return { k:f + (d.ol ? p.outlineCol : ""), f, o:p.outlineCol }; }
+      case "pill":  { const f = pal[b.ci]; return { k:f + (p.outline > 0 ? p.outlineCol + p.outline : ""), f, o:p.outlineCol, ol:p.outline }; }
+      case "chip":  { const ch = CHIPS[b.v % CHIPS.length], c = p.themed ? pal[b.ci] : ch[0]; return { k:c + ch[1], c, label:ch[1] }; }
+      case "coin":  return { k:p.coinMetal + p.coinSym, metal:p.coinMetal, sym:p.coinSym };
+      case "dice":  { const c = p.themed ? pal[b.ci] : (b.ci % 3 === 0 ? "#d7263d" : "#f6f1e6"); return { k:c + b.v, c, pips:b.v }; }
+      default: return { k:"" };
+    }
+  }
+  function makeSprite(def, bk, skin){
+    const cv = mkCanvas(Math.ceil(def.w * bk) + 2, Math.ceil(def.h * bk) + 2), c = cv.getContext("2d"), ox = -def.x0 * bk + 1, oy = -def.y0 * bk + 1;
+    c.save(); def.paint(c, bk, ox + def.dx * bk, oy + def.dy * bk, skin); c.restore();
+    return { cv, b:bk, ox, oy };
+  }
+  function spriteFor(b, p, ppu){
+    const bk = bucketOf(ppu);
+    if (b.sv !== skinVer || b.sb !== bk || b.sp !== p){
+      b.skin = skinOf(b, p); const key = b.def.key + "|" + b.skin.k + "|" + bk; let s = sprites.get(key);
+      if (!s){ if (sprites.size > 1400) sprites.clear(); s = makeSprite(b.def, bk, b.skin); sprites.set(key, s); }
+      b.spr = s; b.sv = skinVer; b.sb = bk; b.sp = p;
+    }
+    return b.spr;
+  }
+  /* тінь — розмитий силует, намальований один раз (shadowBlur зі зсувом, щоб у кадр потрапила лише тінь) */
+  function shadowFor(b, p, ppu){
+    const bk = Math.min(bucketOf(ppu), 72), q = Math.round(p.shadowBlur * 50), key = b.def.key + "|" + bk + "|" + q; let s = shadows.get(key);
+    if (!s){
+      if (shadows.size > 900) shadows.clear();
+      const src = makeSprite(b.def, bk, b.skin || skinOf(b, p)), bl = q / 50 * bk, pad = Math.ceil(bl * 2.3) + 2, cv = mkCanvas(src.cv.width + pad * 2, src.cv.height + pad * 2), c = cv.getContext("2d");
+      c.shadowColor = "#000"; c.shadowBlur = bl * 2; c.shadowOffsetX = 9000; c.drawImage(src.cv, pad - 9000, pad);
+      s = { cv, b:bk, ox:src.ox + pad, oy:src.oy + pad }; shadows.set(key, s);
+    }
+    return s;
+  }
+
+  /* ================= фізика =================
+     Крок 1/120 с. Контакти: SAT + відсікання ребра (до двох точок), коло–багатокутник, коло–коло, півплощини стін.
+     Розвʼязувач — послідовні імпульси з накопиченням і «теплим стартом»; проникнення виправляється окремими
+     псевдошвидкостями (split impulses), тож купа не набирає енергії. Острови контактів засинають цілими. */
+  const HZ = 120, DT = 1 / HZ, ITER = 8, SLOP = 0.35, BETA = 0.22, MAXPUSH = 260, SLEEP_T = 0.5, SLEEP_V2 = 9 * 9, SLEEP_W2 = 0.3 * 0.3, MAXV = 3200, MAXW = 40, G0 = 1700;
+  let cN = 0, cnx = 0, cny = 0, sepEdge = 0, sepNS = 0;
+  const cP = [{ x:0, y:0, pen:0, id:0 }, { x:0, y:0, pen:0, id:0 }];
+  /* повертає найбільше розділення по всіх ребрах (для перевірки «не торкаються»), а в sepEdge / sepNS — найкраще ребро-поверхню (не шов) */
+  function maxSep(Pp, Q){
+    let best = -1e18, e1 = 0, b2 = -1e18, e2 = -1; const pn = Pp.n, qn = Q.n, pv = Pp.v, pr = Pp.nrm, qv = Q.v, sm = Pp.sm;
+    for (let i = 0; i < pn; i++){
+      const nx = pr[2*i], ny = pr[2*i+1], px = pv[2*i], py = pv[2*i+1]; let mn = 1e18;
+      for (let j = 0; j < qn; j++){ const d = nx * (qv[2*j] - px) + ny * (qv[2*j+1] - py); if (d < mn) mn = d; }
+      if (mn > 0) return mn;
+      if (mn > best){ best = mn; e1 = i; }
+      if (mn > b2 && !(sm && sm[i])){ b2 = mn; e2 = i; }
+    }
+    if (e2 < 0){ e2 = e1; b2 = best; }
+    sepEdge = e2; sepNS = b2;
+    return best;
+  }
+  function polyPoly(A, B){
+    if (maxSep(A, B) > 0) return 0; const eA = sepEdge, sA = sepNS;
+    if (maxSep(B, A) > 0) return 0; const eB = sepEdge, sB = sepNS;
+    let R, I, re, flip;
+    if (sB > sA + 0.05){ R = B; I = A; re = eB; flip = 1; } else { R = A; I = B; re = eA; flip = 0; }
+    const nx = R.nrm[2*re], ny = R.nrm[2*re+1]; let ie = 0, md = 1e18;
+    for (let i = 0; i < I.n; i++){ const d = I.nrm[2*i] * nx + I.nrm[2*i+1] * ny; if (d < md){ md = d; ie = i; } }
+    const ie2 = ie + 1 < I.n ? ie + 1 : 0, re2 = re + 1 < R.n ? re + 1 : 0;
+    let ax = I.v[2*ie], ay = I.v[2*ie+1], bx = I.v[2*ie2], by = I.v[2*ie2+1], ia = 0, ib = 1;
+    const v1x = R.v[2*re], v1y = R.v[2*re+1], v2x = R.v[2*re2], v2y = R.v[2*re2+1], tx = -ny, ty = nx;
+    let da = tx * (ax - v1x) + ty * (ay - v1y), db = tx * (bx - v1x) + ty * (by - v1y);
+    if (da < 0 && db < 0) return 0;
+    if (da < 0){ const s = da / (da - db); ax += (bx - ax) * s; ay += (by - ay) * s; ia = 2; } else if (db < 0){ const s = db / (db - da); bx += (ax - bx) * s; by += (ay - by) * s; ib = 3; }
+    da = tx * (ax - v2x) + ty * (ay - v2y); db = tx * (bx - v2x) + ty * (by - v2y);
+    if (da > 0 && db > 0) return 0;
+    if (da > 0){ const s = da / (da - db); ax += (bx - ax) * s; ay += (by - ay) * s; ia = 4; } else if (db > 0){ const s = db / (db - da); bx += (ax - bx) * s; by += (ay - by) * s; ib = 5; }
+    const sa = nx * (ax - v1x) + ny * (ay - v1y), sb = nx * (bx - v1x) + ny * (by - v1y), base = (flip << 14) | (re << 9) | (ie << 4);
+    cN = 0;
+    if (sa <= 0){ const q = cP[cN++]; q.x = ax - nx * sa * 0.5; q.y = ay - ny * sa * 0.5; q.pen = -sa; q.id = base | ia; }
+    if (sb <= 0){ const q = cP[cN++]; q.x = bx - nx * sb * 0.5; q.y = by - ny * sb * 0.5; q.pen = -sb; q.id = base | ib; }
+    if (flip){ cnx = -nx; cny = -ny; } else { cnx = nx; cny = ny; }
+    return cN;
+  }
+  /* нормаль — від багатокутника до кола */
+  function circlePoly(cx, cy, r, S){
+    const n = S.n, v = S.v, nr = S.nrm, sm = S.sm; let best = -1e18, bi = 0, bs2 = -1e18, bi2 = -1;
+    for (let i = 0; i < n; i++){ const d = nr[2*i] * (cx - v[2*i]) + nr[2*i+1] * (cy - v[2*i+1]); if (d > r) return 0; if (d > best){ best = d; bi = i; } if (d > bs2 && !(sm && sm[i])){ bs2 = d; bi2 = i; } }
+    const b2 = bi + 1 < n ? bi + 1 : 0, v1x = v[2*bi], v1y = v[2*bi+1], v2x = v[2*b2], v2y = v[2*b2+1], q = cP[0];
+    cN = 1;
+    if (best > 1e-6){
+      const u1 = (cx - v1x) * (v2x - v1x) + (cy - v1y) * (v2y - v1y), u2 = (cx - v2x) * (v1x - v2x) + (cy - v2y) * (v1y - v2y);
+      if (u1 <= 0 || u2 <= 0){
+        const px = u1 <= 0 ? v1x : v2x, py = u1 <= 0 ? v1y : v2y, dx = cx - px, dy = cy - py, d = Math.hypot(dx, dy);
+        if (d > r) return 0; if (d < 1e-9){ cnx = nr[2*bi]; cny = nr[2*bi+1]; } else { cnx = dx / d; cny = dy / d; }
+        q.x = px; q.y = py; q.pen = r - d; q.id = 64 + (u1 <= 0 ? bi : b2); return 1;
+      }
+      if (sm && sm[bi]) return 0;                       /* центр за швом: цю ділянку тримає сусідня трапеція */
+    } else if (sm && sm[bi] && bi2 >= 0){ bi = bi2; best = bs2; }   /* центр усередині: виштовхуємо через найближчу справжню грань */
+    q.id = bi;
+    cnx = nr[2*bi]; cny = nr[2*bi+1]; q.pen = r - best; q.x = cx - cnx * (r - q.pen * 0.5); q.y = cy - cny * (r - q.pen * 0.5);
+    return 1;
+  }
+  const mkPt = () => ({ x:0, y:0, pen:0, id:0, Pn:0, Pt:0, Pb:0, r1x:0, r1y:0, r2x:0, r2y:0, mN:0, mT:0, bias:0, rb:0 });
+  const mkMan = () => ({ a:null, b:null, nx:0, ny:0, n:0, key:0, on:false, p0:mkPt(), p1:mkPt() });
+
+  function makeWorld(p, wk, hk, seed0){
+    const wall = { id:0, ix:-1, x:0, y:0, a:0, vx:0, vy:0, w:0, pvx:0, pvy:0, pw:0, im:0, ii:0, st:true, asleep:true, touch:0 };
+    const pools = [[], []], cnt = [0, 0], maps = [new Map(), new Map()], fx = [];
+    let cur = 0, bodies = [], queue = [], qi = 0, seed = seed0, rng = rngOf(seed0), nextId = 16, t = 0, mj = null, opened = false, maxBr = 40, tOut = 1.2;
+    let thinMin = 1e9, hPrev = DT, warm = 1, subN = 1, fails = 0, spanT = 0;
+    let par = new Int32Array(512), minT = new Float64Array(512);
+    let gcs = 80, gw = 1, gh = 1, head = new Int32Array(64), nxt = new Int32Array(4096), nbi = new Int32Array(4096), nn = 0;
+
+    function addBody(def, s, x, y, a, st, ci, v){
+      const b = { id:nextId++, ix:0, def, s, x, y, a, vx:0, vy:0, w:0, pvx:0, pvy:0, pw:0, st:!!st, asleep:!!st, sleepT:0, touch:0, ci:ci | 0, v:v | 0, dead:false,
+        circ:def.circ ? def.r * s : 0, br:def.br * s, im:0, ii:0, sh:null, minx:0, miny:0, maxx:0, maxy:0, c0x:0, c0y:0, dirty:true, sv:0, sb:0, sp:null, spr:null, skin:null };
+      if (!st){ b.im = 1 / (def.area * s * s); b.ii = 1 / (def.inertia * s * s * s * s); }
+      const th = (def.thin || 1) * s; if (th < thinMin) thinMin = th;
+      if (!def.circ) b.sh = def.shapes.map(q => ({ n:q.n, v:new Float64Array(q.n * 2), nrm:new Float64Array(q.n * 2), sm:q.sm, minx:0, miny:0, maxx:0, maxy:0 }));
+      bodies.push(b); return b;
+    }
+    function geom(b){
+      if (b.circ){ b.minx = b.x - b.circ; b.maxx = b.x + b.circ; b.miny = b.y - b.circ; b.maxy = b.y + b.circ; return; }
+      const c = Math.cos(b.a), s = Math.sin(b.a), k = b.s, ds = b.def.shapes; let X0 = 1e18, Y0 = 1e18, X1 = -1e18, Y1 = -1e18;
+      for (let q = 0; q < ds.length; q++){
+        const d = ds[q], w = b.sh[q], n = d.n, dv = d.v, dn = d.nrm, wv = w.v, wn = w.nrm; let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18;
+        for (let i = 0; i < n; i++){
+          const lx = dv[2*i] * k, ly = dv[2*i+1] * k, x = b.x + c * lx - s * ly, y = b.y + s * lx + c * ly; wv[2*i] = x; wv[2*i+1] = y;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          const nx = dn[2*i], ny = dn[2*i+1]; wn[2*i] = c * nx - s * ny; wn[2*i+1] = s * nx + c * ny;
+        }
+        w.minx = x0; w.miny = y0; w.maxx = x1; w.maxy = y1;
+        if (x0 < X0) X0 = x0; if (y0 < Y0) Y0 = y0; if (x1 > X1) X1 = x1; if (y1 > Y1) Y1 = y1;
+      }
+      b.minx = X0; b.miny = Y0; b.maxx = X1; b.maxy = Y1;
+    }
+    /* контакт із нормаллю від a до b; накопичені імпульси переносяться з попереднього кроку за ознакою точки */
+    function addMan(a, b, key){
+      const pool = pools[cur]; let m = pool[cnt[cur]]; if (!m){ m = mkMan(); pool.push(m); } cnt[cur]++;
+      m.a = a; m.b = b; m.nx = cnx; m.ny = cny; m.n = cN; m.key = key;
+      const old = maps[1 - cur].get(key);
+      for (let i = 0; i < cN; i++){
+        const q = i ? m.p1 : m.p0, s = cP[i]; q.x = s.x; q.y = s.y; q.pen = s.pen; q.id = s.id; q.Pn = 0; q.Pt = 0; q.Pb = 0;
+        if (old){ if (old.p0.id === s.id){ q.Pn = old.p0.Pn * warm; q.Pt = old.p0.Pt * warm; } else if (old.n > 1 && old.p1.id === s.id){ q.Pn = old.p1.Pn * warm; q.Pt = old.p1.Pt * warm; } }
+      }
+      maps[cur].set(key, m); a.touch = 1; b.touch = 1;
+    }
+    function pair(a, b){
+      if (a.st && b.st) return; if (opened && (a.st || b.st)) return;
+      if (a.id > b.id){ const q = a; a = b; b = q; }
+      const key = (a.id * 16384 + b.id) * 1024;
+      if (a.circ){
+        if (b.circ){
+          const dx = b.x - a.x, dy = b.y - a.y, rs = a.circ + b.circ, d2 = dx * dx + dy * dy; if (d2 >= rs * rs) return;
+          const d = Math.sqrt(d2); if (d > 1e-6){ cnx = dx / d; cny = dy / d; } else { cnx = 0; cny = 1; }
+          const q = cP[0]; cN = 1; q.pen = rs - d; q.x = a.x + cnx * (a.circ - q.pen / 2); q.y = a.y + cny * (a.circ - q.pen / 2); q.id = 0; addMan(a, b, key); return;
+        }
+        for (let j = 0; j < b.sh.length; j++){ const S = b.sh[j]; if (a.maxx < S.minx || a.minx > S.maxx || a.maxy < S.miny || a.miny > S.maxy) continue;
+          if (circlePoly(a.x, a.y, a.circ, S)){ cnx = -cnx; cny = -cny; addMan(a, b, key + j); } }
+        return;
+      }
+      if (b.circ){
+        for (let i = 0; i < a.sh.length; i++){ const S = a.sh[i]; if (b.maxx < S.minx || b.minx > S.maxx || b.maxy < S.miny || b.miny > S.maxy) continue;
+          if (circlePoly(b.x, b.y, b.circ, S)) addMan(a, b, key + i * 32); }
+        return;
+      }
+      for (let i = 0; i < a.sh.length; i++){ const A = a.sh[i]; if (A.maxx < b.minx || A.minx > b.maxx || A.maxy < b.miny || A.miny > b.maxy) continue;
+        for (let j = 0; j < b.sh.length; j++){ const B = b.sh[j]; if (A.maxx < B.minx || A.minx > B.maxx || A.maxy < B.miny || A.miny > B.maxy) continue;
+          if (polyPoly(A, B)) addMan(a, b, key + i * 32 + j); } }
+    }
+    /* стіна — півплощина з точкою (px, py) і нормаллю всередину сцени: крізь неї не проскочити за жодної швидкості */
+    function wallHit(b, wi, px, py, nx, ny){
+      const key = (wi * 16384 + b.id) * 1024;
+      if (b.circ){
+        const d = (b.x - px) * nx + (b.y - py) * ny - b.circ; if (d >= 0) return;
+        const q = cP[0]; cN = 1; cnx = nx; cny = ny; q.pen = -d; q.x = b.x - nx * (b.circ + d / 2); q.y = b.y - ny * (b.circ + d / 2); q.id = 0; addMan(wall, b, key); return;
+      }
+      for (let j = 0; j < b.sh.length; j++){
+        const S = b.sh[j], v = S.v; let d0 = 0, i0 = -1, d1 = 0, i1 = -1;
+        for (let i = 0; i < S.n; i++){ const d = (v[2*i] - px) * nx + (v[2*i+1] - py) * ny; if (d < d0){ d1 = d0; i1 = i0; d0 = d; i0 = i; } else if (d < d1){ d1 = d; i1 = i; } }
+        if (i0 < 0) continue;
+        cN = 0; cnx = nx; cny = ny;
+        let q = cP[cN++]; q.x = v[2*i0] - nx * d0 / 2; q.y = v[2*i0+1] - ny * d0 / 2; q.pen = -d0; q.id = i0;
+        if (i1 >= 0){ q = cP[cN++]; q.x = v[2*i1] - nx * d1 / 2; q.y = v[2*i1+1] - ny * d1 / 2; q.pen = -d1; q.id = i1; }
+        addMan(wall, b, key + j);
+      }
+    }
+    /* широка фаза: рівномірна сітка; пара перевіряється лише в першій спільній клітинці */
+    function broad(){
+      const n = bodies.length, cs = gcs, X0 = -300, Y0 = -700; gw = Math.ceil((wk + 600) / cs); gh = Math.ceil((hk + 1000) / cs);
+      if (head.length < gw * gh) head = new Int32Array(gw * gh);
+      head.fill(-1, 0, gw * gh); nn = 0;
+      for (let i = 0; i < n; i++){
+        const b = bodies[i];
+        const c0x = clamp(Math.floor((b.minx - X0) / cs), 0, gw - 1), c1x = clamp(Math.floor((b.maxx - X0) / cs), 0, gw - 1), c0y = clamp(Math.floor((b.miny - Y0) / cs), 0, gh - 1), c1y = clamp(Math.floor((b.maxy - Y0) / cs), 0, gh - 1);
+        b.c0x = c0x; b.c0y = c0y;
+        for (let cy = c0y; cy <= c1y; cy++) for (let cx = c0x; cx <= c1x; cx++){
+          if (nn >= nxt.length){ const a = new Int32Array(nxt.length * 2); a.set(nxt); nxt = a; const c = new Int32Array(nbi.length * 2); c.set(nbi); nbi = c; }
+          const cell = cy * gw + cx; nbi[nn] = i; nxt[nn] = head[cell]; head[cell] = nn++;
+        }
+      }
+      for (let cy = 0; cy < gh; cy++) for (let cx = 0; cx < gw; cx++){
+        for (let e = head[cy * gw + cx]; e >= 0; e = nxt[e]){
+          const a = bodies[nbi[e]];
+          for (let f = nxt[e]; f >= 0; f = nxt[f]){
+            const b = bodies[nbi[f]];
+            if (a.maxx < b.minx || a.minx > b.maxx || a.maxy < b.miny || a.miny > b.maxy) continue;
+            if ((a.c0x > b.c0x ? a.c0x : b.c0x) !== cx || (a.c0y > b.c0y ? a.c0y : b.c0y) !== cy) continue;
+            pair(a, b);
+          }
+        }
+      }
+    }
+    const find = i => { while (par[i] !== i){ par[i] = par[par[i]]; i = par[i]; } return i; };
+
+    /* ---- поява предметів ---- */
+    function freeAt(x, y, r){
+      for (let i = 0; i < bodies.length; i++){ const b = bodies[i], dx = b.x - x, dy = b.y - y, q = (r + b.br) * 0.92; if (dx * dx + dy * dy < q * q) return false; }
+      return true;
+    }
+    function place(it){
+      const r = it.def.br * it.s; let x = 0, y = 0, vx = 0, vy = 0, ok = false;
+      if (p.spawn === "drop"){ x = it.x; y = it.y; ok = true; }
+      else if (p.spawn === "burst"){
+        /* предмет зʼявляється на малому кільці довкола центру і летить від нього; місце мусить бути вільним */
+        for (let k = 0; k < 8 && !ok; k++){
+          const ang = -Math.PI / 2 + (rng() * 2 - 1) * 2.5, sp = p.power * (0.55 + 0.45 * rng()), d = r + 24 + rng() * 22;
+          x = wk / 2 + Math.cos(ang) * d; y = hk * 0.52 + Math.sin(ang) * d; vx = Math.cos(ang) * sp; vy = Math.sin(ang) * sp;
+          ok = freeAt(x, y, r);
+        }
+      } else if (p.spawn === "cannon"){
+        const left = (it.n & 1) === 0, ang = (36 + rng() * 26) * Math.PI / 180, sp = p.power * (0.8 + 0.4 * rng());
+        x = left ? r + 6 : wk - r - 6; vx = (left ? 1 : -1) * Math.cos(ang) * sp; vy = -Math.sin(ang) * sp;
+        for (let k = 0; k < 9 && !ok; k++){ y = hk * 0.42 - k * r * 1.3; if (y < r + 4) break; ok = freeAt(x, y, r); }
+      } else {
+        /* дощ іде з боку, протилежного гравітації */
+        const ga = p.gAngle * Math.PI / 180, on = p.gravity > 0.01, dx = on ? Math.sin(ga) : 0, dy = on ? Math.cos(ga) : 1;
+        for (let k = 0; k < 8 && !ok; k++){
+          if (Math.abs(dy) >= Math.abs(dx)){ x = r + 4 + rng() * Math.max(1, wk - 2 * r - 8); y = dy > 0 ? (p.ceiling ? r + 3 : -r - 8) : (p.floor ? hk - r - 3 : hk + r + 8); vx = (rng() * 2 - 1) * 70; vy = dy > 0 ? 120 : -120; }
+          else { y = r + 4 + rng() * Math.max(1, hk - 2 * r - 8); x = dx > 0 ? (p.wallL ? r + 3 : -r - 8) : (p.wallR ? wk - r - 3 : wk + r + 8); vy = (rng() * 2 - 1) * 70; vx = dx > 0 ? 120 : -120; }
+          ok = freeAt(x, y, r);
+        }
+      }
+      /* місця немає: спробувати трохи згодом, а якщо сцена вже повна — предмет не зʼявляється (накладати не можна: літери зчепляться) */
+      if (!ok) return ++it.tries > (fails ? 3 : 20) ? -1 : 0;
+      const b = addBody(it.def, it.s, x, y, it.a0, false, it.ci, it.v); b.vx = vx; b.vy = vy; b.w = it.w0; geom(b); b.dirty = false;
+      return 1;
+    }
+    function spawnDue(){
+      if (t > spanT + 2.5){ qi = queue.length; return; }          /* кому не знайшлося місця за цей час — той не зʼявиться */
+      let guard = 0; const lim = p.spawn === "drop" ? 1000 : 40;
+      while (qi < queue.length && queue[qi].t <= t + 1e-9 && guard++ < lim){ const it = queue[qi], r = place(it); if (r === 0){ it.t = t + 0.035; break; } if (r > 0) fails = 0; else fails++; qi++; }
+    }
+    function layoutDrop(items){
+      const rows = []; let x = 0, rowH = 0, row = [];
+      for (const it of items){ const d = it.def.br * it.s * 2 + 6; if (x + d > wk - 8 && row.length){ rows.push({ row, w:x, h:rowH }); row = []; x = 0; rowH = 0; } it.x = x + d / 2; x += d; rowH = Math.max(rowH, d); row.push(it); }
+      if (row.length) rows.push({ row, w:x, h:rowH });
+      let y = p.ceiling ? 4 : -10;
+      for (const r of rows){ const off = (wk - r.w) / 2; for (const it of r.row){ it.x += off; it.y = p.ceiling ? y + r.h / 2 : y - r.h / 2; } y += p.ceiling ? r.h : -r.h; }
+    }
+    function restart(){
+      bodies = []; queue = []; qi = 0; t = 0; nextId = 16; rng = rngOf(seed); maps[0].clear(); maps[1].clear(); cnt[0] = cnt[1] = 0; mj = null; opened = false; fx.length = 0;
+      thinMin = 1e9; hPrev = DT; warm = 1; fails = 0;
+      const f = FONTS[p.font] ? p.font : "Helvetica";
+      if (p.title && String(p.titleText).trim()){
+        const ff = FONTS[f]; mctx.font = `${ff.w} 100px ${ff.css}`;
+        const full = graphemes(p.upper ? String(p.titleText).toUpperCase() : p.titleText, true).slice(0, 20), adv = full.map(ch => mctx.measureText(ch).width / 100), sum = adv.reduce((a, b) => a + b, 0) || 1;
+        const S = Math.min(p.titleSize, wk * 0.92 / sum), base = hk * p.titleY; let x = wk / 2 - sum * S / 2;
+        full.forEach((ch, i) => { if (ch.trim()){ const d = glyphDef(ch, f, 0, true); if (d){ const b = addBody(d, S, x + adv[i] * S / 2 - d.dx * S, base - d.dy * S, 0, true, 0, 0); geom(b); b.dirty = false; } } x += adv[i] * S; });
+      }
+      const items = [], vr = () => 1 + p.sizeVar * (rng() * 2 - 1);
+      const push = (def, s, a0, v) => { if (def) items.push({ def, s, ci:Math.floor(rng() * 5), v:v | 0, a0, w0:0, tries:0, t:0, x:0, y:0, n:0 }); };
+      if (p.nLetters > 0){ const ch = graphemes(p.upper ? String(p.text).toUpperCase() : p.text); if (ch.length) for (let i = 0; i < p.nLetters; i++) push(glyphDef(ch[i % ch.length], f, p.outline, p.exact), p.letterSize * vr(), (rng() * 2 - 1) * 0.5); }
+      if (p.nEmoji > 0){ const g = graphemes(p.emoji); if (g.length) for (let i = 0; i < p.nEmoji; i++) push(emojiDef(g[i % g.length], p.exact), p.size * 1.15 * vr(), (rng() * 2 - 1) * 0.6); }
+      for (let i = 0; i < p.nChips; i++) push(CHIP, p.size * vr(), rng() * TAU, Math.floor(rng() * CHIPS.length));
+      for (let i = 0; i < p.nCoins; i++) push(COIN, p.size * 0.9 * vr(), (rng() * 2 - 1) * 0.7);
+      for (let i = 0; i < p.nDice; i++) push(DICE, p.size * 0.85 * vr(), rng() * TAU, 1 + Math.floor(rng() * 6));
+      if (p.nTags > 0){ const ws = String(p.tags).split(/[,\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 40); if (ws.length) for (let i = 0; i < p.nTags; i++) push(pillDef(ws[i % ws.length].slice(0, 24), f), p.size * 0.72 * vr(), (rng() * 2 - 1) * 0.5); }
+      if (p.nImages > 0 && IMAGES.length) for (let i = 0; i < p.nImages; i++) push(imageDef(i % IMAGES.length, p.exact), p.size * 1.7 * vr(), (rng() * 2 - 1) * 0.5);
+      for (let i = items.length - 1; i > 0; i--){ const j = Math.floor(rng() * (i + 1)), q = items[i]; items[i] = items[j]; items[j] = q; }
+      if (items.length > 420) items.length = 420;
+      const N = items.length, span = p.spawn === "drop" ? 0 : p.spawn === "burst" ? p.spawnDur * 0.4 : p.spawnDur; let sum = 0; maxBr = 20;
+      items.forEach((it, i) => { it.n = i; it.w0 = (rng() * 2 - 1) * p.spin * 9; it.t = span * i / Math.max(1, N); const r = it.def.br * it.s; sum += r; if (r > maxBr) maxBr = r; });
+      gcs = clamp(N ? 2.4 * sum / N : 80, 36, 220); spanT = span;
+      if (p.spawn === "drop") layoutDrop(items);
+      queue = items;
+    }
+    function wakeAll(){ for (const b of bodies) if (!b.st){ b.asleep = false; b.sleepT = 0; } }
+
+    /* ---- мишачий «джойнт»: мʼяка пружина до курсора (6.5 Гц, гасіння 0.8) ---- */
+    function mousePre(h){
+      const b = mj.b; if (b.dead){ mj = null; return; }
+      const c = Math.cos(b.a), s = Math.sin(b.a); mj.rx = c * mj.lx - s * mj.ly; mj.ry = s * mj.lx + c * mj.ly;
+      const m = 1 / b.im, om = TAU * 6.5, d = 2 * m * 0.8 * om, k = m * om * om; mj.gamma = 1 / (h * (d + h * k)); const beta = h * k * mj.gamma;
+      const K11 = b.im + b.ii * mj.ry * mj.ry + mj.gamma, K12 = -b.ii * mj.rx * mj.ry, K22 = b.im + b.ii * mj.rx * mj.rx + mj.gamma, det = K11 * K22 - K12 * K12;
+      mj.i11 = K22 / det; mj.i12 = -K12 / det; mj.i22 = K11 / det;
+      mj.cx = (b.x + mj.rx - mj.tx) * beta; mj.cy = (b.y + mj.ry - mj.ty) * beta; mj.max = m * G0 * 45 * h;
+      b.w *= 1 - 1.8 * h; mj.Px *= 0.98 * warm; mj.Py *= 0.98 * warm;
+      b.vx += b.im * mj.Px; b.vy += b.im * mj.Py; b.w += b.ii * (mj.rx * mj.Py - mj.ry * mj.Px);
+    }
+    function mouseIt(){
+      const b = mj.b, cdx = b.vx - b.w * mj.ry + mj.cx + mj.gamma * mj.Px, cdy = b.vy + b.w * mj.rx + mj.cy + mj.gamma * mj.Py;
+      let ix = -(mj.i11 * cdx + mj.i12 * cdy), iy = -(mj.i12 * cdx + mj.i22 * cdy); const ox = mj.Px, oy = mj.Py;
+      mj.Px += ix; mj.Py += iy; const l = Math.hypot(mj.Px, mj.Py); if (l > mj.max){ mj.Px *= mj.max / l; mj.Py *= mj.max / l; }
+      ix = mj.Px - ox; iy = mj.Py - oy; b.vx += b.im * ix; b.vy += b.im * iy; b.w += b.ii * (mj.rx * iy - mj.ry * ix);
+    }
+
+    function step(){
+      if (p.loop && t >= p.dur - 1e-9) restart();
+      /* луп: наприкінці стіни зникають, і все випадає з кадру до точки склейки */
+      const ga = p.gAngle * Math.PI / 180, g = G0 * p.gravity; let gx = Math.sin(ga) * g, gy = Math.cos(ga) * g;
+      if (p.loop){
+        const ge = Math.max(G0 * 0.9, g), D = Math.abs(Math.sin(ga)) * wk + Math.abs(Math.cos(ga)) * hk + 2.4 * maxBr + 40;
+        tOut = Math.min(p.dur * 0.6, (Math.sqrt(2 * D / ge) * 1.12 + 0.14) * (1 + p.drag * 0.6));
+      }
+      const was = opened; opened = !!(p.loop && t >= p.dur - tOut); if (opened && !was) wakeAll();
+      if (opened){ const m = Math.hypot(gx, gy), need = G0 * 0.9; if (m < need){ if (m < 1){ gx = 0; gy = need; } else { gx *= need / m; gy *= need / m; } } }
+      if (!opened) spawnDue();
+      /* швидкі тіла рахуються дрібнішими кроками, щоб тонка риска літери не проскочила крізь іншу */
+      let vm = 0;
+      for (let i = 0; i < bodies.length; i++){ const b = bodies[i]; if (b.st || b.asleep) continue; const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy) + Math.abs(b.w) * b.br; if (sp > vm) vm = sp; }
+      subN = clamp(Math.ceil((vm + Math.hypot(gx, gy) * DT) * DT / (0.45 * thinMin)), 1, 8);
+      for (let k = 0; k < subN; k++) sub(DT / subN, gx, gy);
+      for (let i = fx.length - 1; i >= 0; i--){ fx[i].age += DT; if (fx[i].age > 0.5) fx.splice(i, 1); }
+      t += DT;
+    }
+    function sub(h, gx, gy){
+      warm = h / hPrev; hPrev = h;
+      const n = bodies.length, lin = 1 / (1 + p.drag * h);
+      for (let i = 0; i < n; i++){
+        const b = bodies[i]; b.ix = i; if (b.st || b.asleep) continue;
+        b.vx = (b.vx + gx * h) * lin; b.vy = (b.vy + gy * h) * lin; b.w *= 1 / (1 + (0.06 + (b.touch ? (b.circ ? 1.8 : 0.45) : 0)) * h); b.touch = 0;
+      }
+      for (let i = 0; i < n; i++){ const b = bodies[i]; if (!b.asleep || b.dirty){ geom(b); b.dirty = false; } }
+      cur = 1 - cur; cnt[cur] = 0; maps[cur].clear();
+      broad();
+      const fl = p.floor && !opened, wl = p.wallL && !opened, wr = p.wallR && !opened, ce = p.ceiling && !opened;
+      for (let i = 0; i < n; i++){
+        const b = bodies[i]; if (b.st) continue;
+        if (fl && b.maxy > hk) wallHit(b, 1, 0, hk, 0, -1);
+        if (ce && b.miny < 0) wallHit(b, 2, 0, 0, 0, 1);
+        if (wl && b.minx < 0) wallHit(b, 3, 0, 0, 1, 0);
+        if (wr && b.maxx > wk) wallHit(b, 4, wk, 0, -1, 0);
+      }
+      /* острови контактів і сон */
+      if (par.length < n){ par = new Int32Array(n * 2); minT = new Float64Array(n * 2); }
+      for (let i = 0; i < n; i++){ par[i] = i; minT[i] = 1e9; }
+      const M = pools[cur], mc = cnt[cur];
+      for (let k = 0; k < mc; k++){ const m = M[k]; if (m.a.ix >= 0 && !m.a.st && !m.b.st){ const ra = find(m.a.ix), rb = find(m.b.ix); if (ra !== rb) par[ra] = rb; } }
+      if (mj) mj.b.sleepT = 0;
+      for (let i = 0; i < n; i++){ const b = bodies[i]; if (b.st) continue; const r = find(i); if (b.sleepT < minT[r]) minT[r] = b.sleepT; }
+      for (let i = 0; i < n; i++){
+        const b = bodies[i]; if (b.st) continue;
+        if (minT[find(i)] >= SLEEP_T){ if (!b.asleep){ b.asleep = true; b.vx = 0; b.vy = 0; b.w = 0; } } else if (b.asleep){ b.asleep = false; b.sleepT = 0; }
+      }
+      /* підготовка контактів */
+      const thr = Math.max(8, 4.5 * Math.hypot(gx, gy) * h), mu = p.friction, re = p.bounce;
+      for (let k = 0; k < mc; k++){
+        const m = M[k], a = m.a, b = m.b; m.on = !((a.st || a.asleep) && (b.st || b.asleep)); if (!m.on) continue;
+        const nx = m.nx, ny = m.ny, tx = ny, ty = -nx;
+        for (let i = 0; i < m.n; i++){
+          const c = i ? m.p1 : m.p0, r1x = c.x - a.x, r1y = c.y - a.y, r2x = c.x - b.x, r2y = c.y - b.y; c.r1x = r1x; c.r1y = r1y; c.r2x = r2x; c.r2y = r2y;
+          let q1 = r1x * ny - r1y * nx, q2 = r2x * ny - r2y * nx; c.mN = 1 / (a.im + b.im + a.ii * q1 * q1 + b.ii * q2 * q2);
+          q1 = r1x * ty - r1y * tx; q2 = r2x * ty - r2y * tx; c.mT = 1 / (a.im + b.im + a.ii * q1 * q1 + b.ii * q2 * q2);
+          const pe = c.pen - SLOP; c.bias = pe > 0 ? Math.min(MAXPUSH, BETA / h * pe) : 0;
+          const vn = (b.vx - b.w * r2y - a.vx + a.w * r1y) * nx + (b.vy + b.w * r2x - a.vy - a.w * r1x) * ny; c.rb = vn < -thr ? -re * vn : 0;
+        }
+      }
+      for (let k = 0; k < mc; k++){
+        const m = M[k]; if (!m.on) continue; const a = m.a, b = m.b, nx = m.nx, ny = m.ny, tx = ny, ty = -nx;
+        for (let i = 0; i < m.n; i++){ const c = i ? m.p1 : m.p0, Px = c.Pn * nx + c.Pt * tx, Py = c.Pn * ny + c.Pt * ty;
+          a.vx -= a.im * Px; a.vy -= a.im * Py; a.w -= a.ii * (c.r1x * Py - c.r1y * Px); b.vx += b.im * Px; b.vy += b.im * Py; b.w += b.ii * (c.r2x * Py - c.r2y * Px); }
+      }
+      if (mj) mousePre(h);
+      for (let it = 0; it < ITER; it++){
+        if (mj) mouseIt();
+        for (let k = 0; k < mc; k++){
+          const m = M[k]; if (!m.on) continue; const a = m.a, b = m.b, nx = m.nx, ny = m.ny, tx = ny, ty = -nx;
+          for (let i = 0; i < m.n; i++){
+            const c = i ? m.p1 : m.p0, r1x = c.r1x, r1y = c.r1y, r2x = c.r2x, r2y = c.r2y;
+            let dvx = b.vx - b.w * r2y - a.vx + a.w * r1y, dvy = b.vy + b.w * r2x - a.vy - a.w * r1x;
+            let dP = c.mN * (c.rb - (dvx * nx + dvy * ny)), P0 = c.Pn; c.Pn = P0 + dP > 0 ? P0 + dP : 0; dP = c.Pn - P0;
+            let Px = dP * nx, Py = dP * ny;
+            a.vx -= a.im * Px; a.vy -= a.im * Py; a.w -= a.ii * (r1x * Py - r1y * Px); b.vx += b.im * Px; b.vy += b.im * Py; b.w += b.ii * (r2x * Py - r2y * Px);
+            dvx = b.vx - b.w * r2y - a.vx + a.w * r1y; dvy = b.vy + b.w * r2x - a.vy - a.w * r1x;
+            dP = -c.mT * (dvx * tx + dvy * ty); const mx = mu * c.Pn; P0 = c.Pt; c.Pt = clamp(P0 + dP, -mx, mx); dP = c.Pt - P0; Px = dP * tx; Py = dP * ty;
+            a.vx -= a.im * Px; a.vy -= a.im * Py; a.w -= a.ii * (r1x * Py - r1y * Px); b.vx += b.im * Px; b.vy += b.im * Py; b.w += b.ii * (r2x * Py - r2y * Px);
+            if (c.bias > 0 || c.Pb > 0){
+              dvx = b.pvx - b.pw * r2y - a.pvx + a.pw * r1y; dvy = b.pvy + b.pw * r2x - a.pvy - a.pw * r1x;
+              dP = c.mN * (c.bias - (dvx * nx + dvy * ny)); P0 = c.Pb; c.Pb = P0 + dP > 0 ? P0 + dP : 0; dP = c.Pb - P0; Px = dP * nx; Py = dP * ny;
+              a.pvx -= a.im * Px; a.pvy -= a.im * Py; a.pw -= a.ii * (r1x * Py - r1y * Px); b.pvx += b.im * Px; b.pvy += b.im * Py; b.pw += b.ii * (r2x * Py - r2y * Px);
+            }
+          }
+        }
+      }
+      /* інтегрування, таймери сну, прибирання тих, хто вилетів далеко за кадр */
+      let dead = 0;
+      for (let i = 0; i < n; i++){
+        const b = bodies[i]; if (b.st || b.asleep) continue;
+        const v2 = b.vx * b.vx + b.vy * b.vy; if (v2 > MAXV * MAXV){ const k = MAXV / Math.sqrt(v2); b.vx *= k; b.vy *= k; }
+        if (b.w > MAXW) b.w = MAXW; else if (b.w < -MAXW) b.w = -MAXW;
+        b.x += (b.vx + b.pvx) * h; b.y += (b.vy + b.pvy) * h; b.a += (b.w + b.pw) * h;
+        /* поки тіло ще виштовхується з проникнення, воно не засинає — інакше купа застигне з накладанням */
+        if (v2 < SLEEP_V2 && b.w * b.w < SLEEP_W2 && b.pvx * b.pvx + b.pvy * b.pvy < 36) b.sleepT += h; else b.sleepT = 0;
+        b.pvx = 0; b.pvy = 0; b.pw = 0;
+        if (!(b.x > -900 && b.x < wk + 900 && b.y < hk + 900 && b.y > -5000)){ b.dead = true; dead++; }
+      }
+      if (dead) bodies = bodies.filter(b => !b.dead);
+    }
+
+    /* ---- взаємодія ---- */
+    function pick(x, y, tol){
+      for (let i = bodies.length - 1; i >= 0; i--){
+        const b = bodies[i]; if (b.st || x < b.minx - tol || x > b.maxx + tol || y < b.miny - tol || y > b.maxy + tol) continue;
+        if (b.circ){ if (Math.hypot(x - b.x, y - b.y) <= b.circ + tol) return b; continue; }
+        for (const S of b.sh){ let inside = true; for (let k = 0; k < S.n; k++) if (S.nrm[2*k] * (x - S.v[2*k]) + S.nrm[2*k+1] * (y - S.v[2*k+1]) > tol){ inside = false; break; } if (inside) return b; }
+      }
+      return null;
+    }
+    function grab(x, y){
+      const b = pick(x, y, 2) || pick(x, y, 10); if (!b) return false;
+      const c = Math.cos(b.a), s = Math.sin(b.a), dx = x - b.x, dy = y - b.y;
+      mj = { b, lx:c * dx + s * dy, ly:-s * dx + c * dy, tx:x, ty:y, Px:0, Py:0, rx:0, ry:0, gamma:0, i11:0, i12:0, i22:0, cx:0, cy:0, max:0 };
+      b.asleep = false; b.sleepT = 0; return true;
+    }
+    function shock(x, y){
+      const R = 320;
+      for (const b of bodies){ if (b.st) continue; const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy); if (d > R) continue; const f = 1 - d / R, k = 1500 * f / (d || 1);
+        b.vx += dx * k; b.vy += dy * k - 260 * f; b.w += (dx > 0 ? 1 : -1) * f * 4; b.asleep = false; b.sleepT = 0; }
+      fx.push({ x, y, age:0 });
+    }
+    function stats(){
+      let dyn = 0, st = 0, awake = 0, ke = 0, ms = 0, nan = 0, outN = 0, maxPen = 0;
+      for (const b of bodies){
+        if (b.st){ st++; continue; } dyn++; if (!b.asleep) awake++;
+        const m = 1 / b.im; ms += m; ke += 0.5 * m * (b.vx * b.vx + b.vy * b.vy) + 0.5 * b.w * b.w / b.ii;
+        if (!(isFinite(b.x) && isFinite(b.y) && isFinite(b.a) && isFinite(b.vx) && isFinite(b.vy) && isFinite(b.w))) nan++;
+        if (!opened && ((p.floor && b.maxy > hk + 4) || (p.ceiling && b.miny < -4) || (p.wallL && b.minx < -4) || (p.wallR && b.maxx > wk + 4))) outN++;
+      }
+      const M = pools[cur]; for (let k = 0; k < cnt[cur]; k++){ const m = M[k]; if (m.p0.pen > maxPen) maxPen = m.p0.pen; if (m.n > 1 && m.p1.pen > maxPen) maxPen = m.p1.pen; }
+      let vis = 0; for (const b of bodies) if (!b.st && b.maxx > 0 && b.minx < wk && b.maxy > 0 && b.miny < hk) vis++;
+      return { bodies:dyn, statics:st, awake, maxPen:+maxPen.toFixed(2), ke:+(ms ? ke / ms : 0).toFixed(3), nan, out:outN, visible:vis, contacts:cnt[cur], queued:queue.length - qi, t:+t.toFixed(3), opened, sub:subN };
+    }
+    restart();
+    return { p, WK:wk, HK:hk, fx, step, restart, wakeAll, grab, shock, stats, pick,
+      get bodies(){ return bodies; }, get t(){ return t; }, get grabbed(){ return mj ? mj.b : null; }, get queued(){ return queue.length - qi; },
+      setSeed(s){ seed = s; }, moveGrab(x, y){ if (mj){ mj.tx = x; mj.ty = y; } }, release(){ mj = null; } };
+  }
+
+  /* ================= малювання ================= */
+  function drawWorld(c, w, h, Wd, bg, p, live){
+    const K = w / Wd.WK, bodies = Wd.bodies, shA = p.shadow, sd = p.shadowDist * K;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.imageSmoothingQuality = "high";
+    if (bg){ c.fillStyle = p.bg; c.fillRect(0, 0, w, h); } else c.clearRect(0, 0, w, h);
+    for (let i = 0; i < bodies.length; i++){
+      const b = bodies[i], m = b.br + 60; if (b.x < -m || b.x > Wd.WK + m || b.y < -m || b.y > Wd.HK + m) continue;
+      const ppu = b.s * K, sp = spriteFor(b, p, ppu), cs = Math.cos(b.a), sn = Math.sin(b.a);
+      if (shA > 0.01){ const sh = shadowFor(b, p, ppu), k = ppu / sh.b; c.globalAlpha = shA; c.setTransform(cs * k, sn * k, -sn * k, cs * k, b.x * K + sd * 0.45, b.y * K + sd); c.drawImage(sh.cv, -sh.ox, -sh.oy); c.globalAlpha = 1; }
+      const k = ppu / sp.b; c.setTransform(cs * k, sn * k, -sn * k, cs * k, b.x * K, b.y * K); c.drawImage(sp.cv, -sp.ox, -sp.oy);
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (live) for (const f of Wd.fx){ const u = f.age / 0.5, e = 1 - (1 - u) * (1 - u); c.globalAlpha = 0.5 * (1 - u); c.strokeStyle = onCol(p.bg); c.lineWidth = Math.max(1, (1 - u) * 9 * K); c.beginPath(); c.arc(f.x * K, f.y * K, (20 + 300 * e) * K, 0, TAU); c.stroke(); c.globalAlpha = 1; }
+  }
+
+  /* ================= кадр і взаємодія ================= */
+  let world = null, playing = true, busy = false, acc = 0, lastTs = performance.now(), frameN = 0, kickT = 0;
+  function newWorld(){ world = makeWorld(P, WK, HK, P.seed); acc = 0; }
+  function restartWorld(){ if (!world) return; world.setSeed(P.seed); world.restart(); acc = 0; }
+  function kick(){ clearTimeout(kickT); kickT = setTimeout(restartWorld, 140); }
+  function redraw(){ drawWorld(ctx, W, H, world, true, P, true); }
+  function tick(){
+    requestAnimationFrame(tick);
+    const ts = performance.now(), dt = Math.min(0.05, (ts - lastTs) / 1000); lastTs = ts;
+    if (busy) return;
+    if (playing){ acc += dt; let n = 0; while (acc >= DT && n < 6){ world.step(); acc -= DT; n++; } if (acc > DT * 3) acc = 0; }
+    redraw();
+    if (frameN++ % 12 === 0) $("cnt").textContent = String(world.bodies.length);
+  }
+  const toWorld = e => { const r = out.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * WK, (e.clientY - r.top) / r.height * HK]; };
+  let dragId = null;
+  out.addEventListener("pointerdown", e => {
+    if (busy || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const [x, y] = toWorld(e); e.preventDefault(); if (!playing) setPlaying(true);
+    if (world.grab(x, y)){ dragId = e.pointerId; try { out.setPointerCapture(e.pointerId); } catch (err) {} out.style.cursor = "grabbing"; }
+    else world.shock(x, y);
+  });
+  out.addEventListener("pointermove", e => {
+    const [x, y] = toWorld(e);
+    if (dragId !== null && e.pointerId === dragId) world.moveGrab(x, y);
+    else if (!busy) out.style.cursor = world.pick(x, y, 3) ? "grab" : "crosshair";
+  });
+  const endDrag = e => { if (dragId !== null && e.pointerId === dragId){ dragId = null; world.release(); out.style.cursor = "grab"; } };
+  out.addEventListener("pointerup", endDrag); out.addEventListener("pointercancel", endDrag);
+  function setPlaying(v){ playing = v; $("icoPlay").classList.toggle("hide", v); $("icoPause").classList.toggle("hide", !v); lastTs = performance.now(); }
+  $("playBtn").addEventListener("click", () => setPlaying(!playing));
+
+  /* ================= UI ================= */
+  const CTRL = {}, GROUPS = {};
+  const R = (key, label, min, max, step, dec) => ({ t:"range", key, label, min, max, step, dec:dec || 0 });
+  const SW = (key, label) => ({ t:"switch", key, label });
+  const COL = keys => ({ t:"colors", keys });
+  const CUSTOM = id => ({ t:"custom", id });
+  const PANES = {
+    mix:[
+      { h:"Предмети", items:[ R("nLetters", "Літери", 0, 160, 1), R("nEmoji", "Емодзі", 0, 160, 1), R("nChips", "Фішки", 0, 200, 1), R("nCoins", "Монети", 0, 240, 1),
+          R("nDice", "Кубики", 0, 160, 1), R("nTags", "Теги", 0, 80, 1), R("nImages", "Свої зображення", 0, 80, 1), CUSTOM("images") ],
+        note:"Кожен повзунок — скільки таких предметів упаде. Свої PNG, SVG чи WebP з прозорістю додаються кнопкою, перетягуванням на полотно або з буфера (⌘V) і лишаються у браузері." },
+      { id:"gText", h:"Текст для літер", items:[ CUSTOM("text"), SW("upper", "Великі літери"), R("letterSize", "Розмір літер", 40, 320, 2) ] },
+      { id:"gFont", h:"Шрифт", items:[ CUSTOM("fonts"), CUSTOM("fontBtn") ] },
+      { id:"gEmoji", h:"Емодзі та символи", items:[ CUSTOM("emoji") ] },
+      { id:"gTags", h:"Слова на тегах", items:[ CUSTOM("tags") ] },
+      { id:"gCoin", h:"Монети, фішки, кубики", items:[ CUSTOM("coinSym"), CUSTOM("metal"), SW("themed", "Фішки й кубики в кольорах теми") ] },
+      { h:"Статичний напис", items:[ SW("title", "Напис-перешкода"), CUSTOM("titleText"), R("titleSize", "Розмір напису", 60, 420, 2), R("titleY", "Висота напису", 0.15, 0.9, 0.01, 2) ],
+        note:"Літери напису стоять на місці, а все інше падає на них і складається зверху." },
+    ],
+    phys:[
+      { h:"Поява", items:[ CUSTOM("spawn"), R("spawnDur", "Тривалість появи (с)", 0.5, 12, 0.1, 1), R("power", "Сила пострілу", 300, 2600, 20), R("spin", "Початкове обертання", 0, 1, 0.01, 2) ] },
+      { h:"Сили", items:[ R("gravity", "Гравітація", 0, 3, 0.05, 2), R("gAngle", "Кут гравітації (°)", -180, 180, 5), R("bounce", "Пружність", 0, 1, 0.01, 2), R("friction", "Тертя", 0, 1.2, 0.01, 2), R("drag", "Опір повітря", 0, 3, 0.05, 2) ] },
+      { h:"Стіни", items:[ SW("floor", "Підлога"), SW("wallL", "Ліва стіна"), SW("wallR", "Права стіна"), SW("ceiling", "Стеля") ] },
+      { h:"Розмір", items:[ R("size", "Розмір предметів", 20, 160, 1), R("sizeVar", "Різнобій розмірів", 0, 0.6, 0.01, 2), SW("exact", "Точна форма літер") ],
+        note:"З точною формою літери чіпляються одна за одну виїмками. Без неї кожна стикається своїм опуклим контуром: рахувати легше, але між літерами лишаються проміжки." },
+      { h:"Запуск", items:[ CUSTOM("run") ],
+        note:"Тягніть предмети мишею і кидайте їх. Клік по порожньому місцю дає поштовх. Пробіл — пауза, R — заново." },
+    ],
+    look:[
+      { h:"Тема", items:[ CUSTOM("themes"), COL([["bg","Фон"],["titleCol","Напис"]]) ] },
+      { id:"gPal", h:"Кольори предметів", items:[ COL([["c1","Колір 1"],["c2","Колір 2"],["c3","Колір 3"]]), COL([["c4","Колір 4"],["c5","Колір 5"]]) ],
+        note:"Пʼять кольорів розходяться по предметах випадково: по літерах, тегах, а з перемикачем теми — і по фішках та кубиках." },
+      { h:"Тінь", items:[ R("shadow", "Сила тіні", 0, 1, 0.01, 2), R("shadowBlur", "Мʼякість тіні", 0, 0.4, 0.01, 2), R("shadowDist", "Зсув тіні", 0, 40, 1) ] },
+      { id:"gOutline", h:"Обводка", items:[ R("outline", "Товщина обводки", 0, 0.12, 0.005, 3), COL([["outlineCol","Колір обводки"]]) ] },
+      { h:"Полотно", items:[ CUSTOM("ratios"), R("res", "Роздільність (превʼю)", 600, 2000, 50) ] },
+    ],
+    export:[
+      { h:"Статика", items:[ SW("transparent", "Прозорий фон"), CUSTOM("still"), R("exScale", "Масштаб експорту", 1, 3, 1) ],
+        note:"Статичний кадр — це поточна мить: поставте паузу, коли купа виглядає як треба." },
+      { h:"Відео", items:[ CUSTOM("video") ] },
+      { items:[ CUSTOM("reset") ] },
+    ],
+  };
+  const REBUILD = new Set(["nLetters","nEmoji","nChips","nCoins","nDice","nTags","nImages","text","upper","letterSize","emoji","tags","title","titleText","titleSize","titleY","spawn","spawnDur","power","spin","size","sizeVar","exact","outline"]);
+  const FORCES = new Set(["gravity","gAngle","floor","wallL","wallR","ceiling","bounce","friction","drag","loop","dur"]);
+  const COLORS = ["bg","c1","c2","c3","c4","c5","titleCol","outlineCol"];
+  function onParam(key){
+    skinVer++;
+    if (key === "res" || key === "exScale") resize();
+    if (COLORS.includes(key)){ P.theme = ""; CTRL.theme.sync(); }
+    if (REBUILD.has(key)){ scene = ""; CTRL.scene.sync(); kick(); }
+    if (FORCES.has(key) && world) world.wakeAll();
+    syncRows();
+  }
+  function mkRange(it){
+    const w = document.createElement("div"); w.className = "prm"; w.dataset.key = it.key;
+    w.innerHTML = `<div class="row"><label class="lbl">${it.label}</label><span class="val"></span></div><input type="range" min="${it.min}" max="${it.max}" step="${it.step}">`;
+    const inp = w.querySelector("input"), val = w.querySelector(".val");
+    const fmt = it.key === "exScale" ? (x => x + "×") : (x => Number(x).toFixed(it.dec));
+    inp.addEventListener("input", () => { P[it.key] = parseFloat(inp.value); val.textContent = fmt(P[it.key]); onParam(it.key); });
+    CTRL[it.key] = { el:w, sync(){ inp.value = P[it.key]; val.textContent = fmt(P[it.key]); } };
+    return w;
+  }
+  function mkSwitch(it){
+    const w = document.createElement("div"); w.className = "switch-row";
+    w.innerHTML = `<span class="lbl">${it.label}</span><label class="switch"><input type="checkbox"><span class="track"></span></label>`;
+    const cb = w.querySelector("input");
+    cb.addEventListener("change", () => { P[it.key] = cb.checked; onParam(it.key); });
+    CTRL[it.key] = { el:w, sync(){ cb.checked = !!P[it.key]; } };
+    return w;
+  }
+  function mkColors(it){
+    const g = document.createElement("div"); g.className = "colors" + (it.keys.length > 2 ? " c3" : "");
+    it.keys.forEach(([key, label]) => {
+      const f = document.createElement("div"); f.className = "color-field";
+      f.innerHTML = `<span>${label}</span><div class="color-wrap"><input type="color"><span class="hex"></span></div>`;
+      const inp = f.querySelector("input"), hx = f.querySelector(".hex");
+      inp.addEventListener("input", () => { P[key] = inp.value; hx.textContent = inp.value.toUpperCase(); onParam(key); });
+      CTRL[key] = { el:f, sync(){ inp.value = P[key]; hx.textContent = P[key].toUpperCase(); } };
+      g.appendChild(f);
+    });
+    return g;
+  }
+  function tiles(cls, list, key, onPick, render){
+    const box = document.createElement("div"); box.className = cls;
+    list.forEach(([id, label]) => {
+      const b = document.createElement("div"); b.className = "preset"; b.dataset.id = id;
+      if (render) render(b, id, label); else b.textContent = label;
+      b.addEventListener("click", () => onPick(id));
+      box.appendChild(b);
+    });
+    CTRL[key] = { el:box, sync(){ box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.id === String(P[key]))); } };
+    return box;
+  }
+  function field(tag, key, cls, attrs){
+    const el = document.createElement(tag); el.className = cls; el.id = key; el.spellcheck = false; Object.assign(el, attrs || {});
+    el.addEventListener("input", () => { P[key] = el.value; onParam(key); });
+    CTRL[key] = { el, sync(){ if (el.value !== P[key]) el.value = P[key]; } };
+    return el;
+  }
+  const CUSTOMS = {
+    text(){ return field("textarea", "text", "ta", { rows:2, maxLength:120 }); },
+    emoji(){ return field("input", "emoji", "inp", { type:"text", maxLength:80 }); },
+    tags(){ return field("textarea", "tags", "ta", { rows:3, maxLength:400, placeholder:"Слова через кому" }); },
+    titleText(){ const el = field("input", "titleText", "inp", { type:"text", maxLength:16 }); el.style.marginTop = "12px"; return el; },
+    fonts(){
+      const box = tiles("presets c2 fonts", Object.keys(FONTS).map(k => [k, k === "Archivo Black" ? "Archivo" : k === "Playfair Display" ? "Playfair" : k]), "font", setFont,
+        (b, id, label) => { b.textContent = label; b.style.fontFamily = FONTS[id].css; b.style.fontWeight = FONTS[id].w; });
+      box.id = "fonts"; return box;
+    },
+    fontBtn(){ const w = document.createElement("div"); w.className = "btns-grid"; w.style.marginTop = "10px"; w.innerHTML = `<button class="btn full" id="btnFont">Завантажити шрифт</button>`; return w; },
+    images(){
+      const w = document.createElement("div"); w.className = "btns-grid"; w.style.marginTop = "12px";
+      w.innerHTML = `<button class="btn" id="imgAdd">Додати зображення</button><button class="btn" id="imgClear">Прибрати зображення</button>`;
+      return w;
+    },
+    coinSym(){ return tiles("presets c4 syms", ["$","€","₴","₿","¥","★","7","K"].map(s => [s, s]), "coinSym", s => { P.coinSym = s; CTRL.coinSym.sync(); onParam("coinSym"); }); },
+    metal(){ return tiles("presets c3", [["gold","Золото"],["silver","Срібло"],["copper","Мідь"]], "coinMetal", s => { P.coinMetal = s; CTRL.coinMetal.sync(); onParam("coinMetal"); }); },
+    spawn(){ return tiles("presets c4", SPAWNS, "spawn", id => { P.spawn = id; CTRL.spawn.sync(); onParam("spawn"); }); },
+    run(){
+      const w = document.createElement("div"); w.className = "btns-grid";
+      w.innerHTML = `<button class="btn" id="runRestart">Заново</button><button class="btn" id="runShuffle">Перемішати</button>`;
+      return w;
+    },
+    themes(){
+      return tiles("presets c3 themes", Object.entries(THEMES).map(([k, v]) => [k, v.name]), "theme", id => { applyTheme(id); skinVer++; syncUI(); },
+        (b, id, label) => { const t = THEMES[id]; b.innerHTML = `<span class="sw" style="background:${t.bg}"><b style="background:${t.pal[0]}"></b><b style="background:${t.pal[1]}"></b><b style="background:${t.pal[2]}"></b><b style="background:${t.pal[3]}"></b></span><span></span>`; b.lastChild.textContent = label; });
+    },
+    ratios(){ return tiles("presets c4", ["16:9","4:5","1:1","9:16","3:4","4:3","3:2","21:9"].map(r => [r, r]), "ratio", r => { P.ratio = r; CTRL.ratio.sync(); resize(); }); },
+    still(){
+      const w = document.createElement("div"); w.className = "btns-grid c3"; w.style.marginTop = "12px";
+      w.innerHTML = `<button class="btn primary" id="exPng">PNG</button><button class="btn" id="exJpg">JPG</button><button class="btn" id="exWebp">WEBP</button>`;
+      return w;
+    },
+    video(){
+      const w = document.createElement("div");
+      w.innerHTML = `<div class="row"><label class="lbl">FPS</label></div><select id="fps"><option>24</option><option>30</option><option>60</option></select>`;
+      [R("dur", "Тривалість (с)", 4, 30, 0.5, 1), R("bitrate", "Бітрейт (Мбіт/с)", 2, 40, 1, 0)].forEach(it => w.appendChild(mkRange(it)));
+      w.appendChild(mkSwitch(SW("loop", "Луп: наприкінці підлога зникає")));
+      const b = document.createElement("div"); b.className = "btns-grid"; b.style.marginTop = "12px";
+      b.innerHTML = `<button class="btn rec full" id="exMp4"><span id="mp4Label">MP4 з початку</span></button><button class="btn full" id="exLive"><span id="liveLabel">Запис наживо</span></button>`;
+      w.appendChild(b);
+      const n = document.createElement("div"); n.className = "note";
+      n.textContent = "«MP4 з початку» заново прораховує сцену з нуля покадрово, тож ролик щоразу однаковий. З лупом сцена починається порожньою, а наприкінці стіни зникають і все випадає з кадру: кінець збігається з початком. «Запис наживо» знімає те, що відбувається на полотні, разом із вашими кидками. Усе кодується локально (WebCodecs).";
+      w.appendChild(n);
+      const fps = w.querySelector("#fps");
+      fps.addEventListener("change", () => { P.fps = parseInt(fps.value, 10); });
+      CTRL.fps = { sync(){ fps.value = String(P.fps); } };
+      return w;
+    },
+    reset(){ const w = document.createElement("div"); w.className = "btns-grid"; w.innerHTML = `<button class="btn full" id="reset">Скинути всі налаштування</button>`; return w; },
+  };
+  const MK = { range:mkRange, switch:mkSwitch, colors:mkColors };
+  function buildPanes(){
+    Object.entries(PANES).forEach(([pane, gs]) => {
+      const host = document.querySelector(`[data-pane="${pane}"]`);
+      gs.forEach(g => {
+        const grp = document.createElement("div"); grp.className = "group"; if (g.id) GROUPS[g.id] = grp;
+        if (g.h){ const h = document.createElement("h2"); h.textContent = g.h; grp.appendChild(h); }
+        g.items.forEach(it => grp.appendChild(it.t === "custom" ? CUSTOMS[it.id]() : MK[it.t](it)));
+        if (g.note){ const n = document.createElement("div"); n.className = "note"; n.textContent = g.note; grp.appendChild(n); }
+        host.appendChild(grp);
+      });
+    });
+    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll("[data-pane]").forEach(x => x.classList.remove("active"));
+      t.classList.add("active"); document.querySelector(`[data-pane="${t.dataset.tab}"]`).classList.add("active");
+    }));
+  }
+  /* видно лише ті рядки й розділи, які поточний склад справді читає */
+  function syncRows(){
+    const off = (el, v) => el && el.classList.toggle("off", !!v);
+    off(GROUPS.gText, P.nLetters < 1); off(GROUPS.gFont, P.nLetters < 1 && P.nTags < 1 && !P.title); off(GROUPS.gEmoji, P.nEmoji < 1); off(GROUPS.gTags, P.nTags < 1);
+    off(GROUPS.gCoin, P.nCoins < 1 && P.nChips < 1 && P.nDice < 1);
+    off(CTRL.coinSym.el, P.nCoins < 1); off(CTRL.coinMetal.el, P.nCoins < 1); off(CTRL.themed.el, P.nChips < 1 && P.nDice < 1);
+    off(CTRL.nImages.el, !IMAGES.length); off($("imgClear"), !IMAGES.length); $("imgAdd").classList.toggle("full", !IMAGES.length);
+    ["titleText","titleSize","titleY"].forEach(k => off(CTRL[k].el, !P.title)); off(CTRL.titleCol.el, !P.title);
+    off(CTRL.spawnDur.el, P.spawn === "drop"); off(CTRL.power.el, P.spawn === "rain" || P.spawn === "drop");
+    off(CTRL.exact.el, P.nLetters < 1 && P.nEmoji < 1 && !(P.nImages > 0 && IMAGES.length));
+    off(CTRL.shadowBlur.el, P.shadow <= 0); off(CTRL.shadowDist.el, P.shadow <= 0);
+    off(CTRL.outlineCol.el.parentElement, P.outline <= 0);
+    off(GROUPS.gOutline, P.nLetters < 1 && P.nTags < 1);
+    off(GROUPS.gPal, P.nLetters < 1 && P.nTags < 1 && !(P.themed && (P.nChips > 0 || P.nDice > 0)));
+    off(CTRL.size.el, P.nEmoji < 1 && P.nChips < 1 && P.nCoins < 1 && P.nDice < 1 && P.nTags < 1 && !(P.nImages > 0 && IMAGES.length));
+  }
+  function syncUI(){ Object.values(CTRL).forEach(c => c.sync()); syncRows(); }
+  function applyTheme(id){ const t = THEMES[id]; if (!t) return; P.theme = id; P.bg = t.bg; P.titleCol = t.title; P.outlineCol = t.ol; t.pal.forEach((c, i) => { P["c" + (i + 1)] = c; }); }
+  let scene = "";
+  function applyScene(id){
+    const s = SCENES[id]; if (!s) return;
+    Object.assign(P, SCENE_BASE, s.p); if (!IMAGES.length) P.nImages = 0; applyTheme(s.p.theme); scene = id; skinVer++; syncUI(); clearTimeout(kickT); restartWorld(); setPlaying(true);
+  }
+  let fontT = 0;
+  function fontsChanged(){
+    clearTimeout(fontT);
+    fontT = setTimeout(() => { for (const k of Array.from(defs.keys())) if (k[0] === "g" || k[0] === "p") defs.delete(k); sprites.clear(); shadows.clear(); skinVer++; if (P.nLetters > 0 || P.nTags > 0 || P.title) restartWorld(); drawThumbs(); }, 120);
+  }
+  async function setFont(id){
+    if (!FONTS[id]) return;
+    P.font = id; CTRL.font.sync(); const f = FONTS[id];
+    try { await document.fonts.load(`${f.w} 100px ${f.css}`, (P.text || "A") + (P.titleText || "")); } catch (e) {}
+    scene = ""; CTRL.scene.sync(); fontsChanged();
+  }
+
+  /* ================= свої шрифти й зображення ================= */
+  async function loadFont(f){
+    if (!f) return;
+    try {
+      const face = new FontFace("GravityCustom", await f.arrayBuffer()); await face.load(); document.fonts.add(face);
+      const name = f.name.replace(/\.[^.]+$/, "").slice(0, 18) || "Custom";
+      FONTS.custom = { css:'"GravityCustom", sans-serif', w:400 };
+      let b = document.querySelector('#fonts .preset[data-id="custom"]');
+      if (!b){ b = document.createElement("div"); b.className = "preset"; b.dataset.id = "custom"; b.addEventListener("click", () => setFont("custom")); $("fonts").appendChild(b); }
+      b.textContent = name; b.style.fontFamily = FONTS.custom.css;
+      setFont("custom");
+    } catch (e) { alert("Не вдалося відкрити шрифт."); }
+  }
+  async function addImages(files){
+    let added = 0;
+    for (const f of Array.from(files || [])){
+      if (!/^image\//.test(f.type) && !/\.(svg|png|webp|jpe?g|gif)$/i.test(f.name || "")) continue;
+      try {
+        const url = URL.createObjectURL(f), img = new Image(); img.src = url; await img.decode();
+        const w = img.naturalWidth || 512, h = img.naturalHeight || 512, k = Math.min(1, 640 / Math.max(w, h)), cv = mkCanvas(Math.round(w * k), Math.round(h * k));
+        cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+        if (IMAGES.length >= 24) IMAGES.shift();
+        IMAGES.push({ cv, id:++imgSeq }); added++;
+      } catch (e) { alert("Не вдалося відкрити зображення."); }
+    }
+    if (added){ if (P.nImages < 1) P.nImages = 14; scene = ""; skinVer++; syncUI(); clearTimeout(kickT); restartWorld(); }
+  }
+  const isFont = f => /\.(ttf|otf|woff2?)$/i.test(f.name || "") || /^font\//.test(f.type || "");
+  const stage = $("stage");
+  ["dragenter","dragover"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add("dragging"); }));
+  ["dragleave","drop"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove("dragging"); }));
+  stage.addEventListener("drop", e => { const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []); const fn = fs.find(isFont); if (fn) loadFont(fn); addImages(fs.filter(f => !isFont(f))); });
+  document.addEventListener("paste", e => { const fs = Array.from((e.clipboardData && e.clipboardData.files) || []).filter(f => /^image\//.test(f.type)); if (fs.length){ e.preventDefault(); addImages(fs); } });
+  $("file").addEventListener("change", e => { loadFont(e.target.files[0]); e.target.value = ""; });
+  $("fileImg").addEventListener("change", e => { addImages(e.target.files); e.target.value = ""; });
+  $("btnImg").addEventListener("click", () => $("fileImg").click());
+  function shuffle(){ P.seed = 1 + Math.floor(Math.random() * 99990); clearTimeout(kickT); restartWorld(); setPlaying(true); }
+  $("btnShuffle").addEventListener("click", shuffle);
+  $("btnRestart").addEventListener("click", () => { clearTimeout(kickT); restartWorld(); setPlaying(true); });
+  window.addEventListener("keydown", e => {
+    if (e.target && /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) && e.target.type !== "range") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.code === "Space"){ e.preventDefault(); setPlaying(!playing); }
+    else if (e.code === "KeyR"){ e.preventDefault(); clearTimeout(kickT); restartWorld(); setPlaying(true); }
+  });
+
+  /* ================= експорт ================= */
+  function status(m, r, num){ $("statusTxt").textContent = m || "Готово"; $("statusNum").textContent = num ? " " + num : ""; $("statusDot").classList.toggle("rec", !!r); }
+  function downloadBlob(b, n){ const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  function exportStill(type, ext, q){
+    const [ew, eh] = sizeFor(exportLong()), cv = mkCanvas(ew, eh);
+    drawWorld(cv.getContext("2d"), ew, eh, world, !(P.transparent && type !== "image/jpeg"), P, false);
+    cv.toBlob(b => { if (b) downloadBlob(b, "gravity." + ext); }, type, q);
+  }
+  const canEncode = () => ("VideoEncoder" in window) && typeof Mp4Muxer !== "undefined";
+  function mkEncoder(ew, eh, fps){
+    const st = { err:null };
+    st.muxer = new Mp4Muxer.Muxer({ target:new Mp4Muxer.ArrayBufferTarget(), video:{ codec:"avc", width:ew, height:eh }, fastStart:"in-memory" });
+    st.enc = new VideoEncoder({ output:(c, m) => st.muxer.addVideoChunk(c, m), error:e => { st.err = e; } });
+    st.enc.configure({ codec:ew * eh > 1500000 ? "avc1.640033" : "avc1.640028", width:ew, height:eh, bitrate:P.bitrate * 1e6, framerate:fps });
+    return st;
+  }
+  async function finishEncoder(st, name){
+    status("Кодування…", true);
+    await Promise.race([st.enc.flush(), sleep(20000)]); st.muxer.finalize();
+    downloadBlob(new Blob([st.muxer.target.buffer], { type:"video/mp4" }), name);
+  }
+  function bindExports(){
+    $("exPng").addEventListener("click", () => exportStill("image/png", "png"));
+    $("exJpg").addEventListener("click", () => exportStill("image/jpeg", "jpg", 0.92));
+    $("exWebp").addEventListener("click", () => exportStill("image/webp", "webp", 0.95));
+    /* (а) з початку: окремий світ із тим самим зерном прораховується покадрово */
+    let mp4Busy = false;
+    $("exMp4").addEventListener("click", async () => {
+      if (mp4Busy){ mp4Busy = false; return; }
+      if (live) return;
+      if (!canEncode()){ alert("Цей браузер не підтримує локальне H.264-кодування (WebCodecs)."); return; }
+      mp4Busy = true; busy = true; $("mp4Label").textContent = "Скасувати";
+      try {
+        const [ew, eh] = sizeFor(exportLong()), cv = mkCanvas(ew, eh), cx = cv.getContext("2d");
+        const fps = P.fps, total = Math.max(2, Math.round(P.dur * fps)), sub = Math.round(HZ / fps), st = mkEncoder(ew, eh, fps), Wx = makeWorld(P, WK, HK, P.seed);
+        for (let f = 0; f < total; f++){
+          if (!mp4Busy || st.err) break;
+          drawWorld(cx, ew, eh, Wx, true, P, false);
+          const frm = new VideoFrame(cv, { timestamp:Math.round(f * 1e6 / fps), duration:Math.round(1e6 / fps) });
+          st.enc.encode(frm, { keyFrame:f % (fps * 2) === 0 }); frm.close();
+          for (let s = 0; s < sub; s++) Wx.step();
+          if (st.enc.encodeQueueSize > 4) await sleep(12);
+          if (f % 3 === 0){ status(`Рендер ${Math.round((f + 1) / total * 100)}%`, true); await sleep(0); }
+        }
+        if (mp4Busy && !st.err) await finishEncoder(st, "gravity.mp4");
+        try { st.enc.close(); } catch (e) {}
+        if (st.err) alert("Помилка кодування MP4: " + (st.err.message || st.err));
+      } finally { busy = false; mp4Busy = false; status(""); $("mp4Label").textContent = "MP4 з початку"; lastTs = performance.now(); }
+    });
+    /* (б) наживо: кадри беруться з полотна за таймером (не rAF); мітка часу — номер кадру за годинником, перша рівно 0 */
+    let live = null;
+    async function stopLive(){
+      const L = live; if (!L) return; live = null; clearInterval(L.timer);
+      try { if (!L.st.err && L.n > 1) await finishEncoder(L.st, "gravity-live.mp4"); try { L.st.enc.close(); } catch (e) {} if (L.st.err) alert("Помилка кодування MP4: " + (L.st.err.message || L.st.err)); }
+      finally { status(""); $("liveLabel").textContent = "Запис наживо"; $("exLive").classList.remove("rec"); }
+    }
+    $("exLive").addEventListener("click", () => {
+      if (live){ stopLive(); return; }
+      if (mp4Busy) return;
+      if (!canEncode()){ alert("Цей браузер не підтримує локальне H.264-кодування (WebCodecs)."); return; }
+      const k = Math.min(1, 1280 / Math.max(W, H)), ew = Math.max(2, Math.round(W * k / 2) * 2), eh = Math.max(2, Math.round(H * k / 2) * 2), cv = mkCanvas(ew, eh), cx = cv.getContext("2d"), fps = P.fps;
+      const L = live = { st:mkEncoder(ew, eh, fps), n:0, timer:0, t0:-1, last:-1 };
+      $("liveLabel").textContent = "Зупинити запис"; $("exLive").classList.add("rec"); setPlaying(true);
+      L.timer = setInterval(() => {
+        if (live !== L) return;
+        const now = performance.now(); if (L.t0 < 0) L.t0 = now;
+        const idx = Math.round((now - L.t0) * fps / 1000);
+        if (L.st.err || idx >= fps * 90){ stopLive(); return; }
+        if (idx <= L.last || L.st.enc.encodeQueueSize > 6) return;
+        cx.drawImage(out, 0, 0, ew, eh);
+        const frm = new VideoFrame(cv, { timestamp:Math.round(idx * 1e6 / fps), duration:Math.round(1e6 / fps) });
+        L.st.enc.encode(frm, { keyFrame:L.n === 0 || idx - L.key >= fps * 2 }); frm.close(); if (L.n === 0 || idx - L.key >= fps * 2) L.key = idx; L.last = idx; L.n++;
+        if (L.n % 6 === 0) status("Запис", true, `${(idx / fps).toFixed(1)} с`);
+      }, 1000 / fps);
+    });
+    $("reset").addEventListener("click", () => { Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS))); applyScene("letters"); resize(); setFont(P.font); });
+    $("btnFont").addEventListener("click", () => $("file").click());
+    $("imgAdd").addEventListener("click", () => $("fileImg").click());
+    $("imgClear").addEventListener("click", () => { IMAGES.length = 0; P.nImages = 0; skinVer++; syncUI(); clearTimeout(kickT); restartWorld(); });
+    $("runRestart").addEventListener("click", () => { clearTimeout(kickT); restartWorld(); setPlaying(true); });
+    $("runShuffle").addEventListener("click", shuffle);
+  }
+
+  /* ================= сцени з мініатюрами =================
+     Мініатюра — справжня симуляція тієї ж сцени: кілька секунд рушія і один кадр. */
+  const thumbs = {}; let thumbRun = 0;
+  function buildScenes(){
+    const box = $("scenes");
+    Object.entries(SCENES).forEach(([id, s]) => {
+      const b = document.createElement("div"); b.className = "preset"; b.dataset.id = id;
+      const cv = mkCanvas(248, 156); thumbs[id] = cv;
+      const nm = document.createElement("span"); nm.textContent = s.name;
+      b.appendChild(cv); b.appendChild(nm);
+      b.addEventListener("click", () => applyScene(id));
+      box.appendChild(b);
+    });
+    CTRL.scene = { el:box, sync(){ box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.id === scene)); } };
+  }
+  function thumbParams(id){
+    const s = SCENES[id], t = THEMES[s.p.theme], p = Object.assign({}, DEFAULTS, s.p, { font:FONTS[P.font] ? P.font : "Helvetica", loop:false, bg:t.bg, titleCol:t.title, outlineCol:t.ol });
+    t.pal.forEach((c, i) => { p["c" + (i + 1)] = c; });
+    p.spawnDur = Math.min(p.spawnDur, 1.8); p.nImages = 0;
+    return p;
+  }
+  function drawThumb(id){
+    const cv = thumbs[id]; if (!cv) return;
+    const p = thumbParams(id), Wt = makeWorld(p, 1000, 1000 * cv.height / cv.width, p.seed), n = id === "zero" ? 200 : 440;
+    for (let i = 0; i < n; i++) Wt.step();
+    drawWorld(cv.getContext("2d"), cv.width, cv.height, Wt, true, p, false);
+  }
+  function drawThumbs(){
+    const run = ++thumbRun, ids = Object.keys(SCENES); let i = 0;
+    (function next(){ if (run !== thumbRun || i >= ids.length) return; try { drawThumb(ids[i]); } catch (e) {} i++; setTimeout(next, 30); })();
+  }
+
+  /* ================= стан: автозбереження ================= */
+  const LS = "gravityStudioV1";
+  function restore(){
+    try {
+      const s = JSON.parse(localStorage.getItem(LS) || "null"); if (!s) return false;
+      Object.keys(DEFAULTS).forEach(k => { if (k in s && typeof s[k] === typeof DEFAULTS[k]) P[k] = s[k]; });
+      if (!FONTS[P.font]) P.font = "Helvetica";
+      if (!SPAWNS.some(m => m[0] === P.spawn)) P.spawn = "rain";
+      if (!METALS[P.coinMetal]) P.coinMetal = "gold";
+      if (!/^\d+:\d+$/.test(P.ratio)) P.ratio = "16:9";
+      if (![24, 30, 60].includes(P.fps)) P.fps = 30;
+      P.nImages = 0;
+      scene = typeof s.scene === "string" && SCENES[s.scene] ? s.scene : "";
+      return true;
+    } catch (e) { return false; }
+  }
+  let lastSaved = "";
+  setInterval(() => { const s = JSON.stringify(Object.assign({ scene }, P)); if (s !== lastSaved){ lastSaved = s; try { localStorage.setItem(LS, s); } catch (e) {} } }, 1200);
+
+  /* ================= boot ================= */
+  const fromHash = () => (location.hash || "").slice(1);
+  const hashed = !!SCENES[fromHash()];
+  if (hashed || !restore()){ Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS)), SCENES.letters.p); applyTheme("lime"); scene = "letters"; }
+  buildScenes(); buildPanes(); bindExports(); resize();
+  if (hashed) applyScene(fromHash()); else syncUI();
+  CTRL.scene.sync();
+  drawThumbs();
+  if (document.fonts){
+    document.fonts.ready.then(fontsChanged);
+    document.fonts.addEventListener("loadingdone", fontsChanged);
+    Object.keys(FONTS).forEach(k => document.fonts.load(`${FONTS[k].w} 20px ${FONTS[k].css}`, "Aa").catch(() => {}));
+  }
+  lastSaved = JSON.stringify(Object.assign({ scene }, P));
+  window.addEventListener("hashchange", () => { if (SCENES[fromHash()]) applyScene(fromHash()); });
+  /* для тестів */
+  window.GRAVITY = { P, SCENES, THEMES, IMAGES, defs, applyScene, setPlaying, addImages, makeWorld, drawWorld,
+    get world(){ return world; }, get size(){ return [W, H, WK, HK]; },
+    step(n){ for (let i = 0; i < (n || 1); i++) world.step(); redraw(); return world.stats(); },
+    restart(){ clearTimeout(kickT); restartWorld(); redraw(); return world.stats(); },
+    stats(){ return world.stats(); },
+    bench(n){ n = n || 240; const t0 = performance.now(); for (let i = 0; i < n; i++) world.step(); const t1 = performance.now(); for (let i = 0; i < 30; i++) redraw(); const t2 = performance.now(); return { stepMs:+((t1 - t0) / n).toFixed(3), drawMs:+((t2 - t1) / 30).toFixed(3), bodies:world.bodies.length }; } };
+  requestAnimationFrame(tick);
+})();
+</script>
+<script src="postfx.js"></script>
+<script src="i18n.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

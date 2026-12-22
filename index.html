@@ -599,6 +599,38 @@
   .prev-stretch svg:nth-child(4){animation-delay:-1.3s}
   @keyframes stretchw{0%,50%,100%{flex-grow:var(--g)}12%,26%{flex-grow:calc(var(--g)*6)}}
   @media (prefers-reduced-motion:reduce){.prev-stretch svg{animation:none}}
+  /* preview art: banknote (engraved oval where the lines crawl through the bust, guilloche band and rosettes) */
+  .prev-banknote{position:absolute;inset:0;background:#0f1713;overflow:hidden}
+  .prev-banknote svg{position:absolute;inset:0;width:100%;height:100%}
+  .prev-banknote .crawl{animation:bncrawl 1.8s linear infinite}
+  .prev-banknote .ros{animation:bnspin 40s linear infinite}
+  .prev-banknote .ros.r2{animation-direction:reverse}
+  @keyframes bncrawl{to{transform:translateY(4px)}}
+  @keyframes bnspin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.prev-banknote .crawl,.prev-banknote .ros{animation:none}}
+  /* preview art: gravity (letters, coins and chips drop one by one and stack into a pile; --gt is the loop clock) */
+  @property --gt{syntax:"<number>";inherits:true;initial-value:.8}
+  .prev-gravity{position:absolute;inset:0;background:#0c0d11;overflow:hidden}
+  .prev-gravity svg{position:absolute;inset:0;width:100%;height:100%;animation:gravclock 6.4s linear infinite}
+  .prev-gravity .pile{opacity:calc((.975 - var(--gt)) * 30)}
+  .prev-gravity .it{--a:min(.09,max(0,calc(var(--ti) - var(--gt))));transform:translateY(calc(var(--a) * (.18 - var(--a)) * -30000px)) rotate(calc(var(--a) * 1500deg))}
+  @keyframes gravclock{from{--gt:0}to{--gt:1}}
+  @media (prefers-reduced-motion:reduce){.prev-gravity svg{animation:none}}
+  /* preview art: sticker (die-cut white edge, holographic foil that shifts hue, a corner that peels up and lies back) */
+  .prev-sticker{position:absolute;inset:0;background:#17181d;overflow:hidden}
+  .prev-sticker svg{position:absolute;inset:0;width:100%;height:100%}
+  .prev-sticker .holo{animation:stkhue 5s linear infinite}
+  .prev-sticker .sheen{animation:stksheen 3.4s ease-in-out infinite}
+  .card-defs{position:absolute;width:0;height:0;overflow:hidden}
+  .card-defs .pk{transform:rotate(45deg);animation:stkpeel 3.4s ease-in-out infinite}
+  .prev-sticker .pf{transform:rotate(45deg);animation:stkflap 3.4s ease-in-out infinite}
+  .prev-sticker .flap{filter:drop-shadow(-3px -3px 4px rgba(0,0,0,.4))}
+  .prev-sticker .sh{filter:blur(7px)}
+  @keyframes stkhue{to{filter:hue-rotate(360deg)}}
+  @keyframes stksheen{0%,15%{transform:skewX(-18deg) translateX(-70px)}70%,100%{transform:skewX(-18deg) translateX(110px)}}
+  @keyframes stkpeel{0%,100%{transform:rotate(45deg) translateX(0)}50%{transform:rotate(45deg) translateX(-8px)}}
+  @keyframes stkflap{0%,100%{transform:rotate(45deg) translateX(0)}50%{transform:rotate(45deg) translateX(-16px)}}
+  @media (prefers-reduced-motion:reduce){.prev-sticker .holo,.prev-sticker .sheen,.card-defs .pk,.prev-sticker .pf{animation:none}}
   /* preview art: abrasion (liquid neon contours + glitch hits) */
   .prev-abrasion{position:absolute;inset:0;background:#000;overflow:hidden}
   .prev-abrasion svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 3px #ff6a3d)}
@@ -656,12 +688,32 @@
 </header>
 
 <!-- ==================== HOME ==================== -->
+<!-- спільні SVG-defs для превʼю карток: лежать поза #home, бо меню категорій клонує превʼю, коли #home сховано (display:none ламає url(#id)) -->
+<svg class="card-defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id="bnBand" width="10" height="9" patternUnits="userSpaceOnUse"><path d="M0 4.5Q2.5 0 5 4.5T10 4.5M0 4.5Q2.5 9 5 4.5T10 4.5" fill="none" stroke="#3f7a55" stroke-width=".7"/></pattern>
+    <pattern id="bnBandV" width="9" height="10" patternUnits="userSpaceOnUse"><path d="M4.5 0Q0 2.5 4.5 5T4.5 10M4.5 0Q9 2.5 4.5 5T4.5 10" fill="none" stroke="#3f7a55" stroke-width=".7"/></pattern>
+    <pattern id="bnNet" width="16" height="8" patternUnits="userSpaceOnUse"><path d="M0 4Q4 0 8 4T16 4M0 4Q4 8 8 4T16 4" fill="none" stroke="#3f7a55" stroke-opacity=".3" stroke-width=".5"/></pattern>
+    <pattern id="bnThin" width="12" height="4" patternUnits="userSpaceOnUse"><path d="M0 2Q3 .7 6 2T12 2" fill="none" stroke="#1d3b2a" stroke-width=".55"/></pattern>
+    <pattern id="bnThick" width="12" height="4" patternUnits="userSpaceOnUse"><path d="M0 2Q3 .7 6 2T12 2" fill="none" stroke="#1d3b2a" stroke-width="2.5"/></pattern>
+    <clipPath id="bnOval"><ellipse cx="190" cy="95" rx="42" ry="56"/></clipPath>
+    <clipPath id="bnBust"><path d="M174 78a16 19 0 1 0 32 0a16 19 0 1 0-32 0ZM181 92V108C162 112 150 126 148 153H232C230 126 218 112 199 108V92Z"/></clipPath>
+    <ellipse id="bnPetal" rx="30" ry="10" fill="none" stroke="#3f7a55" stroke-width=".6"/>
+    <linearGradient id="stHolo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ad9"/><stop offset=".2" stop-color="#ffd86b"/><stop offset=".4" stop-color="#8dffb0"/><stop offset=".6" stop-color="#6fd3ff"/><stop offset=".8" stop-color="#b79bff"/><stop offset="1" stop-color="#ff7ad9"/></linearGradient>
+    <linearGradient id="stSheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="stBack" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".62" stop-color="#e9e9ee"/><stop offset="1" stop-color="#b9bac4"/></linearGradient>
+    <pattern id="stDots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#ffffff" fill-opacity=".07"/></pattern>
+    <clipPath id="stKeep"><rect class="pk" x="-300" y="-300" width="347" height="600"/></clipPath>
+    <clipPath id="stFoil"><circle r="55"/></clipPath>
+  </defs>
+</svg>
+
 <div id="home">
   <div class="hero">
     <div class="glow"></div>
     <div class="tagline"><span class="pulse"></span> <span data-i18n="tagline">In-house studio tools</span></div>
     <h1 data-i18n-html="heroTitle">Creative tools by <span class="green">Klik</span> — right in your browser.</h1>
-    <p class="lede" data-i18n="lede">Thirty-three studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.</p>
+    <p class="lede" data-i18n="lede">Thirty-six studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.</p>
   </div>
 
   <div class="cats" id="cats"></div>
@@ -1068,6 +1120,90 @@
         <span class="open"><span data-i18n="open">Open studio</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
       </div>
     </div>
+    <div class="card" data-tool="banknote">
+      <div class="preview">
+        <div class="prev-banknote"><svg viewBox="-16 -13 412 216" aria-hidden="true">
+          <rect x="0" y="0" width="380" height="190" rx="3" fill="#ece6d2"/>
+          <rect x="20" y="20" width="340" height="150" fill="url(#bnNet)"/>
+          <rect x="10" y="10" width="360" height="9" fill="url(#bnBand)"/><rect x="10" y="171" width="360" height="9" fill="url(#bnBand)"/>
+          <rect x="10" y="19" width="9" height="152" fill="url(#bnBandV)"/><rect x="361" y="19" width="9" height="152" fill="url(#bnBandV)"/>
+          <rect x="9.5" y="9.5" width="361" height="171" rx="2" fill="none" stroke="#1d3b2a"/><rect x="19.5" y="19.5" width="341" height="151" fill="none" stroke="#1d3b2a" stroke-width=".7"/>
+          <g font-family="Georgia,'Times New Roman',serif" font-weight="700" fill="#1d3b2a">
+            <circle cx="82" cy="95" r="33" fill="#ece6d2"/><circle cx="298" cy="95" r="33" fill="#ece6d2"/>
+            <g transform="translate(82 95)"><g class="ros"><use href="#bnPetal" transform="rotate(0)"/><use href="#bnPetal" transform="rotate(15)"/><use href="#bnPetal" transform="rotate(30)"/><use href="#bnPetal" transform="rotate(45)"/><use href="#bnPetal" transform="rotate(60)"/><use href="#bnPetal" transform="rotate(75)"/><use href="#bnPetal" transform="rotate(90)"/><use href="#bnPetal" transform="rotate(105)"/><use href="#bnPetal" transform="rotate(120)"/><use href="#bnPetal" transform="rotate(135)"/><use href="#bnPetal" transform="rotate(150)"/><use href="#bnPetal" transform="rotate(165)"/></g><circle r="31.5" fill="none" stroke="#1d3b2a" stroke-width=".8"/><circle r="12.5" fill="#ece6d2" stroke="#1d3b2a" stroke-width=".7"/><text y="4.2" text-anchor="middle" font-size="11.5">100</text></g>
+            <g transform="translate(298 95)"><g class="ros r2"><use href="#bnPetal" transform="rotate(0)"/><use href="#bnPetal" transform="rotate(15)"/><use href="#bnPetal" transform="rotate(30)"/><use href="#bnPetal" transform="rotate(45)"/><use href="#bnPetal" transform="rotate(60)"/><use href="#bnPetal" transform="rotate(75)"/><use href="#bnPetal" transform="rotate(90)"/><use href="#bnPetal" transform="rotate(105)"/><use href="#bnPetal" transform="rotate(120)"/><use href="#bnPetal" transform="rotate(135)"/><use href="#bnPetal" transform="rotate(150)"/><use href="#bnPetal" transform="rotate(165)"/></g><circle r="31.5" fill="none" stroke="#1d3b2a" stroke-width=".8"/><circle r="12.5" fill="#ece6d2" stroke="#1d3b2a" stroke-width=".7"/><text y="4.2" text-anchor="middle" font-size="11.5">100</text></g>
+            <text x="27" y="37" font-size="12">100</text><text x="353" y="165" text-anchor="end" font-size="12">100</text>
+            <text x="190" y="31" text-anchor="middle" font-size="6.2" letter-spacing="2.2">KLIK RESERVE NOTE</text>
+          </g>
+          <ellipse cx="190" cy="95" rx="46" ry="60" fill="#ece6d2" stroke="#1d3b2a" stroke-width=".6"/>
+          <g clip-path="url(#bnOval)">
+            <g class="crawl"><rect x="140" y="30" width="100" height="134" fill="url(#bnThin)"/></g>
+            <g clip-path="url(#bnBust)"><g class="crawl"><rect x="140" y="30" width="100" height="134" fill="url(#bnThick)"/></g></g>
+          </g>
+          <ellipse cx="190" cy="95" rx="42" ry="56" fill="none" stroke="#1d3b2a" stroke-width="1.2"/>
+        </svg></div>
+      </div>
+      <div class="body">
+        <h3><span class="idx">34</span> Banknote Studio</h3>
+        <p data-i18n="banknoteDesc">A photo becomes a banknote engraving: every line swells in the shadows and thins out in the light, with cross-hatching in the darks and dashes in the highlights. Lines run as waves, straights, circles or a spiral and bend along the relief of the face. Around the portrait — a guilloche frame, rosettes, a security mesh, lettering and iris printing; four layouts and eight inks. Start from the built-in bust, a word or your own photo. PNG, a true vector SVG and a seamless MP4 loop.</p>
+        <span class="open"><span data-i18n="open">Open studio</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </div>
+    </div>
+    <div class="card" data-tool="gravity">
+      <div class="preview">
+        <div class="prev-gravity"><svg viewBox="0 0 380 190" aria-hidden="true">
+          <rect x="-500" y="178" width="1380" height="12" fill="#1b1c22"/><rect x="-500" y="177.5" width="1380" height="1" fill="#34363f"/>
+          <g class="pile" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" fill="#bbff32">
+            <g transform="translate(199 162)"><g class="it" style="--ti:0.090"><g transform="rotate(6)"><circle r="15" fill="#f2c230"/><circle r="10.5" fill="none" stroke="#a97a08" stroke-width="1.6"/><path d="M-3 -5.5V5.5M-3 0L3.5 -5.5M-.6 -1.9L3.8 5.5" fill="none" stroke="#a97a08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+            <g transform="translate(133 162)"><g class="it" style="--ti:0.122"><g transform="rotate(-8)"><text y="13" text-anchor="middle" font-size="38">K</text></g></g></g>
+            <g transform="translate(265 162)"><g class="it" style="--ti:0.154"><g transform="rotate(7)"><text y="13" text-anchor="middle" font-size="38">L</text></g></g></g>
+            <g transform="translate(166 162)"><g class="it" style="--ti:0.186"><g transform="rotate(20)"><circle r="15" fill="#e5484d"/><circle r="12.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-dasharray="6.5 6.5"/><circle r="7.6" fill="#fff"/><circle r="4.6" fill="#e5484d"/></g></g></g>
+            <g transform="translate(52 163)"><g class="it" style="--ti:0.218"><g transform="rotate(-30)"><circle r="15" fill="#f2c230"/><circle r="10.5" fill="none" stroke="#a97a08" stroke-width="1.6"/><path d="M-3 -5.5V5.5M-3 0L3.5 -5.5M-.6 -1.9L3.8 5.5" fill="none" stroke="#a97a08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+            <g transform="translate(232 162)"><g class="it" style="--ti:0.250"><g transform="rotate(-24)"><circle r="15" fill="#3d63dd"/><circle r="12.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-dasharray="6.5 6.5"/><circle r="7.6" fill="#fff"/><circle r="4.6" fill="#3d63dd"/></g></g></g>
+            <g transform="translate(100 162)"><g class="it" style="--ti:0.282"><g transform="rotate(-14)"><circle r="15" fill="#f2c230"/><circle r="10.5" fill="none" stroke="#a97a08" stroke-width="1.6"/><path d="M-3 -5.5V5.5M-3 0L3.5 -5.5M-.6 -1.9L3.8 5.5" fill="none" stroke="#a97a08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+            <g transform="translate(298 162)"><g class="it" style="--ti:0.314"><g transform="rotate(12)"><circle r="15" fill="#f2c230"/><circle r="10.5" fill="none" stroke="#a97a08" stroke-width="1.6"/><path d="M-3 -5.5V5.5M-3 0L3.5 -5.5M-.6 -1.9L3.8 5.5" fill="none" stroke="#a97a08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+            <g transform="translate(183 135)"><g class="it" style="--ti:0.346"><g transform="rotate(18)"><circle r="15" fill="#f2c230"/><circle r="10.5" fill="none" stroke="#a97a08" stroke-width="1.6"/><path d="M-3 -5.5V5.5M-3 0L3.5 -5.5M-.6 -1.9L3.8 5.5" fill="none" stroke="#a97a08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+            <g transform="translate(346 163)"><g class="it" style="--ti:0.378"><g transform="rotate(40)"><circle r="15" fill="#e5484d"/><circle r="12.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-dasharray="6.5 6.5"/><circle r="7.6" fill="#fff"/><circle r="4.6" fill="#e5484d"/></g></g></g>
+            <g transform="translate(216 135)"><g class="it" style="--ti:0.410"><g transform="rotate(9)"><text y="13" text-anchor="middle" font-size="38">K</text></g></g></g>
+            <g transform="translate(150 135)"><g class="it" style="--ti:0.442"><g transform="rotate(12)"><circle r="15" fill="#3d63dd"/><circle r="12.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-dasharray="6.5 6.5"/><circle r="7.6" fill="#fff"/><circle r="4.6" fill="#3d63dd"/></g></g></g>
+            <g transform="translate(249 135)"><g class="it" style="--ti:0.474"><g transform="rotate(-16)"><circle r="15" fill="#e5484d"/><circle r="12.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-dasharray="6.5 6.5"/><circle r="7.6" fill="#fff"/><circle r="4.6" fill="#e5484d"/></g></g></g>
+            <g transform="translate(200 108)"><g class="it" style="--ti:0.506"><g transform="rotate(10)"><circle r="15" fill="#e5484d"/><circle r="12.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-dasharray="6.5 6.5"/><circle r="7.6" fill="#fff"/><circle r="4.6" fill="#e5484d"/></g></g></g>
+            <g transform="translate(167 108)"><g class="it" style="--ti:0.538"><g transform="rotate(-20)"><circle r="15" fill="#f2c230"/><circle r="10.5" fill="none" stroke="#a97a08" stroke-width="1.6"/><path d="M-3 -5.5V5.5M-3 0L3.5 -5.5M-.6 -1.9L3.8 5.5" fill="none" stroke="#a97a08" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>
+            <g transform="translate(234 108)"><g class="it" style="--ti:0.570"><g transform="rotate(-12)"><text y="13" text-anchor="middle" font-size="38">I</text></g></g></g>
+            <g transform="translate(201 81)"><g class="it" style="--ti:0.602"><g transform="rotate(24)"><circle r="15" fill="#3d63dd"/><circle r="12.4" fill="none" stroke="#fff" stroke-width="4.4" stroke-dasharray="6.5 6.5"/><circle r="7.6" fill="#fff"/><circle r="4.6" fill="#3d63dd"/></g></g></g>
+          </g>
+        </svg></div>
+      </div>
+      <div class="body">
+        <h3><span class="idx">35</span> Gravity Studio</h3>
+        <p data-i18n="gravityDesc">Letters, casino chips, coins, dice, emoji, tags or your own PNGs rain down, collide and settle into a pile — a custom rigid-body engine where letters collide by their real outlines. Grab anything with the mouse and throw it, click empty space for a shock wave, or place a static title for the pile to bury. Rain, drop, burst and cannons, gravity at any angle, nine themes. Seamless loop: the walls vanish at the end and the pile falls away. PNG and MP4, re-simulated from the first frame or recorded live with your throws.</p>
+        <span class="open"><span data-i18n="open">Open studio</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </div>
+    </div>
+    <div class="card" data-tool="sticker">
+      <div class="preview">
+        <div class="prev-sticker"><svg viewBox="0 0 380 190" aria-hidden="true">
+          <rect x="-504" width="1386" height="190" fill="url(#stDots)"/>
+          <g transform="translate(190 95) rotate(-9)">
+            <ellipse class="sh" cx="3" cy="7" rx="66" ry="64" fill="#000" fill-opacity=".5"/>
+            <g clip-path="url(#stKeep)">
+              <circle r="67" fill="#fff"/>
+              <g clip-path="url(#stFoil)">
+                <rect class="holo" x="-60" y="-60" width="120" height="120" fill="url(#stHolo)"/>
+                <rect class="sheen" x="-30" y="-90" width="34" height="180" fill="url(#stSheen)"/>
+              </g>
+              <text y="13" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-weight="900" font-size="36" letter-spacing="-1" fill="#101014">KLIK</text>
+            </g>
+            <g class="flap"><g clip-path="url(#stKeep)"><circle class="pf" r="67" cx="94" cy="0" fill="url(#stBack)"/></g></g>
+          </g>
+        </svg></div>
+      </div>
+      <div class="body">
+        <h3><span class="idx">36</span> Sticker Studio</h3>
+        <p data-i18n="stickerDesc">Turns any logo into a die-cut sticker: a clean contour, holographic foil that shifts with the light, and a corner you peel off with the mouse. Start from text, your own PNG / SVG or eight built-in shapes; seven foil patterns plus chrome and gold, vinyl of any colour, a white, silver or kraft backing and a real curl that casts a shadow. Tilt and light follow the pointer. Transparent PNG, JPG and a seamless MP4 loop.</p>
+        <span class="open"><span data-i18n="open">Open studio</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </div>
+    </div>
   </div>
 
   <div class="strip">
@@ -1107,7 +1243,7 @@
       title: "Klik Tools — Creative Studio Toolkit",
       tagline: "In-house studio tools",
       heroTitle: 'Creative tools by <span class="green">Klik</span> — right in your browser.',
-      lede: "Thirty-three studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.",
+      lede: "Thirty-six studios for generating visuals, in six groups: 3D objects and materials, type effects, gradients and light, glitch and retro, raster and pixel, simulations and computer-vision tracking. No installs, no server — everything runs locally.",
       lumaDesc: "CellMap · PixelSynth · ASCII · Dither. Photos and videos → luminance grids, a Script Slayer-style glyph library (48 sets: braille, cards, fraktur, runes…) with depth, offset, injected characters and palettes, 3D models (GLB/glTF/OBJ/STL/PLY) as a source for every effect, retro dithering, glow/glitch post-FX stack.",
       sphereDesc: "A 3D glowing-sphere generator on WebGL: noise, glow, orbiting particles, presets and MP4 recording — all in real time.",
       xrayDesc: "Photo → x-ray: Canny contour detection, thin 1px lines, Wireframe / Blueprint / Neon styles and export to PNG or vector SVG.",
@@ -1140,6 +1276,9 @@
       heatmapDesc: "Heat-map look from the Rerun artwork visualizer: the brightness of a photo, video or built-in 3D scene becomes heat and runs through a five-colour gradient that loops back to its first colour. A radial wave of blur travels across the frame, so sharp detail and soft thermal halos trade places, while noise shifts the colours and bends the image. Every control of the reference panel with its values — blur strength, wave speed, length and stretch, radial centre, five colour stops, displacement scale, noise, speed, amount, scale, octaves, mode — plus nine presets (Rerun, Thermal, Colorama, Lilac, Night, Mint, Ember, Iron, Bloom), three animated 3D demos, petals and text. The Layout tab turns the map into a poster: an inset frame, windows with zoomed fragments and labels, grid lines and a centre block with a title. Grain with adjustable size, PNG and seamless MP4 loops.",
       brushDesc: "Paint with materials instead of paint: a stroke turns into a height map and gets lit as chrome metal, sand, moss, stone, glazed ceramic, embossing, paste, foam, beads, stipple, lichen, barbed wire, thorns, laurel, clay, a branch or refracting glass over your photo or video. Speed and pen pressure shape the width, neighbouring strokes fuse into one mass, mirror axes multiply the drawing, and every stroke stays an editable layer. Export a transparent PNG or an MP4 that replays the drawing.",
       stretchDesc: "Stretch type from a kinetic-typography experiment: a word always fills its block edge to edge while a wave makes some letters wide and squeezes the rest. Six motions — wave, pendulum, pulse, accordion, chaos and cursor — with a hold that turns the wave into letter-by-letter steps; rows stretch in height too. Drag and resize the block right on the canvas, load your own font, pick a theme, add motion blur. Transparent PNG and a seamless MP4 loop.",
+      banknoteDesc: "A photo becomes a banknote engraving: every line swells in the shadows and thins out in the light, with cross-hatching in the darks and dashes in the highlights. Lines run as waves, straights, circles or a spiral and bend along the relief of the face. Around the portrait — a guilloche frame, rosettes, a security mesh, lettering and iris printing; four layouts and eight inks. Start from the built-in bust, a word or your own photo. PNG, a true vector SVG and a seamless MP4 loop.",
+      gravityDesc: "Letters, casino chips, coins, dice, emoji, tags or your own PNGs rain down, collide and settle into a pile — a custom rigid-body engine where letters collide by their real outlines. Grab anything with the mouse and throw it, click empty space for a shock wave, or place a static title for the pile to bury. Rain, drop, burst and cannons, gravity at any angle, nine themes. Seamless loop: the walls vanish at the end and the pile falls away. PNG and MP4, re-simulated from the first frame or recorded live with your throws.",
+      stickerDesc: "Turns any logo into a die-cut sticker: a clean contour, holographic foil that shifts with the light, and a corner you peel off with the mouse. Start from text, your own PNG / SVG or eight built-in shapes; seven foil patterns plus chrome and gold, vinyl of any colour, a white, silver or kraft backing and a real curl that casts a shadow. Tilt and light follow the pointer. Transparent PNG, JPG and a seamless MP4 loop.",
       abrasionDesc: "Liquid neon contours torn by glitch hits: domain-warped fluid (or rings, your text or your photo / video) is cut into glowing isolines and solid fills, smeared in viscous layers along its own flow, then hit on the beat — row and column stretch, band shifts, wavy scan lines, white pixel-sort drips, scanner rows, blackouts and zoom jolts, with hard cuts every N beats. 8 palettes, glow, grain, transparent background, 12 presets, seamless loops, PNG / JPG / MP4 / WebM export.",
       open: "Open studio",
       navRefs: "Similar sites",
@@ -1164,7 +1303,7 @@
       title: "Klik Tools — внутренние студии",
       tagline: "Внутренние инструменты студии",
       heroTitle: 'Креативные тулы <span class="green">Klik</span> — прямо в браузере.',
-      lede: "Тридцать три студии для генерации визуала в шести группах: 3D-объекты и материалы, эффекты для текста, градиенты и свет, глитч и ретро, растр и пиксели, симуляции и CV-трекинг. Без установок и сервера — всё локально.",
+      lede: "Тридцать шесть студий для генерации визуала в шести группах: 3D-объекты и материалы, эффекты для текста, градиенты и свет, глитч и ретро, растр и пиксели, симуляции и CV-трекинг. Без установок и сервера — всё локально.",
       lumaDesc: "CellMap · PixelSynth · ASCII · Dither. Фото и видео → сетки по яркости, библиотека глифов в духе Script Slayer (48 наборов: брайль, карты, фрактура, руны…) с глубиной, сдвигом, вставкой символов и палитрами, 3D-модели (GLB/glTF/OBJ/STL/PLY) как источник для любого эффекта, ретро-дизеринг, стек glow/glitch пост-эффектов.",
       sphereDesc: "3D генератор световых сфер на WebGL: шум, свечение, орбитальные частицы, пресеты и запись в MP4 — всё в реальном времени.",
       xrayDesc: "Фото → рентген: детекция контуров Canny, тонкие 1px-линии, стили Wireframe / Blueprint / Neon и экспорт в PNG или вектор SVG.",
@@ -1197,6 +1336,9 @@
       heatmapDesc: "Тепловая карта как в Rerun artwork visualizer: яркость фото, видео или встроенной 3D-сцены становится теплом и проходит через градиент из пяти цветов, замкнутый на первый. По кадру идёт радиальная волна размытия, поэтому резкие детали и мягкие тепловые ореолы меняются местами, а шум сдвигает цвета и гнёт изображение. Все контролы панели из референса с их значениями — сила размытия, скорость, длина и растяжение волны, центр радиуса, пять стопов цвета, масштаб смещения, шум, скорость, сила, масштаб, октавы, режим — плюс девять пресетов (Rerun, Thermal, Colorama, Lilac, Night, Mint, Ember, Iron, Bloom), три анимированные 3D-демо, лепестки и текст. Вкладка «Макет» превращает карту в постер: кадр с полями, окна с увеличенными фрагментами и подписями, линии сетки и центральный блок с заголовком. Зерно с настраиваемым размером, PNG и бесшовные MP4-лупы.",
       brushDesc: "Рисуй материалами вместо краски: мазок превращается в карту высот и освещается как хромированный металл, песок, мох, камень, глазурованная керамика, тиснение, паста, пена, бусы, точки, лишайник, колючая проволока, шипы, лавр, глина, ветка или стекло, которое преломляет твоё фото или видео. Скорость и нажим пера задают толщину, соседние мазки сливаются в одну массу, оси симметрии умножают рисунок, а каждый мазок остаётся редактируемым слоем. Экспорт — прозрачный PNG или MP4, который повторяет рисование.",
       stretchDesc: "Stretch type из эксперимента с кинетической типографикой: слово всегда заполняет блок от края до края, а волна делает одни буквы широкими и сжимает остальные. Шесть движений — волна, маятник, пульс, гармошка, хаос и курсор — с паузой, которая превращает волну в шаги от буквы к букве; ряды растягиваются и по высоте. Блок двигается и меняет размер прямо на холсте, можно загрузить свой шрифт, выбрать тему, добавить размытие движения. Прозрачный PNG и бесшовный MP4-луп.",
+      banknoteDesc: "Фото становится гравюрой с купюры: каждая линия утолщается в тенях и истончается на свету, в тёмных местах появляется перекрёстный штрих, в светлых — пунктир. Линии идут волнами, прямыми, кругами или спиралью и изгибаются по рельефу лица. Вокруг портрета — гильошная рамка, розетки, защитная сетка, надписи и ирисовая печать; четыре макета и восемь красок. Источник — встроенный бюст, слово или своё фото. PNG, настоящий векторный SVG и бесшовный MP4-луп.",
+      gravityDesc: "Буквы, фишки, монеты, кубики, эмодзи, теги или свои PNG сыплются сверху, сталкиваются и складываются в кучу — собственный физический движок, в котором буквы сталкиваются по настоящему контуру. Любой предмет можно схватить мышкой и бросить, клик по пустому месту даёт ударную волну, а статичный заголовок засыпает кучей. Дождь, сброс, взрыв и пушки, гравитация под любым углом, девять тем. Бесшовный луп: в конце стены исчезают и куча осыпается. PNG и MP4 — пересчитанный с первого кадра или записанный вживую с вашими бросками.",
+      stickerDesc: "Любой логотип становится наклейкой с вырубкой: ровный контур, голографическая фольга, которая переливается на свету, и уголок, который отклеивается мышкой. Источник — текст, свой PNG / SVG или восемь встроенных фигур; семь узоров фольги, хром и золото, винил любого цвета, белая, серебряная или крафтовая подложка и настоящий завиток с тенью. Наклон и свет следуют за курсором. Прозрачный PNG, JPG и бесшовный MP4-луп.",
       abrasionDesc: "Жидкие неоновые контуры, которые рвут удары глитча: жидкость на domain-warp (или кольца, твой текст, фото / видео) режется на светящиеся изолинии и сплошные заливки, тянется вязкими слоями вдоль собственного течения и получает удары в ритм — тяга строк и колонок, сдвиг полос, волнистые линии, белые подтёки как пиксель-сортинг, сканер, блэкаут и рывки зума, плюс жёсткая нарезка каждые N ударов. 8 палитр, свечение, зерно, прозрачный фон, 12 пресетов, бесшовные лупы, экспорт PNG / JPG / MP4 / WebM.",
       open: "Открыть студию",
       navRefs: "Похожие сайты",
@@ -1221,7 +1363,7 @@
       title: "Klik Tools — внутрішні студії",
       tagline: "Внутрішні інструменти студії",
       heroTitle: 'Креативні тули <span class="green">Klik</span> — прямо у браузері.',
-      lede: "Тридцять три студії для генерації візуалу в шести групах: 3D-обʼєкти й матеріали, ефекти для тексту, градієнти й світло, глітч і ретро, растр і пікселі, симуляції та CV-трекінг. Без інсталяцій, без сервера — все локально.",
+      lede: "Тридцять шість студій для генерації візуалу в шести групах: 3D-обʼєкти й матеріали, ефекти для тексту, градієнти й світло, глітч і ретро, растр і пікселі, симуляції та CV-трекінг. Без інсталяцій, без сервера — все локально.",
       lumaDesc: "CellMap · PixelSynth · ASCII · Dither. Фото й відео → сітки за яскравістю, бібліотека гліфів у дусі Script Slayer (48 наборів: брайль, карти, фрактура, руни…) з глибиною, зсувом, вставкою символів і палітрами, 3D-моделі (GLB/glTF/OBJ/STL/PLY) як джерело для будь-якого ефекту, ретро-дизеринг, стек glow/glitch пост-ефектів.",
       sphereDesc: "3D генератор світлових сфер на WebGL: шум, ґлоу, орбітальні частинки, пресети та запис у MP4 — все в реальному часі.",
       xrayDesc: "Фото → рентген: детекція контурів Canny, тонкі 1px-лінії, стилі Wireframe / Blueprint / Neon і експорт у PNG або вектор SVG.",
@@ -1254,6 +1396,9 @@
       heatmapDesc: "Теплова карта як у Rerun artwork visualizer: яскравість фото, відео чи вбудованої 3D-сцени стає теплом і проходить крізь градієнт із пʼяти кольорів, замкнений на перший. Кадром іде радіальна хвиля розмиття, тож різкі деталі й мʼякі теплові ореоли міняються місцями, а шум зсуває кольори й гне зображення. Усі контроли панелі з референсу з їхніми значеннями — сила розмиття, швидкість, довжина й розтяг хвилі, центр радіуса, пʼять стопів кольору, масштаб зміщення, шум, швидкість, сила, масштаб, октави, режим — плюс девʼять пресетів (Rerun, Thermal, Colorama, Lilac, Night, Mint, Ember, Iron, Bloom), три анімовані 3D-демо, пелюстки й текст. Вкладка «Макет» перетворює карту на постер: кадр із полями, вікна зі збільшеними фрагментами й підписами, лінії сітки та центральний блок із заголовком. Зерно з регульованим розміром, PNG і безшовні MP4-лупи.",
       brushDesc: "Малюй матеріалами замість фарби: мазок перетворюється на карту висот і освітлюється як хромований метал, пісок, мох, камінь, глазурована кераміка, тиснення, паста, піна, намисто, крапки, лишайник, колючий дріт, шипи, лавр, глина, гілка або скло, що заломлює твоє фото чи відео. Швидкість і натиск пера задають товщину, сусідні мазки зливаються в одну масу, осі симетрії множать малюнок, а кожен мазок лишається шаром, який можна правити. Експорт — прозорий PNG або MP4, що повторює малювання.",
       stretchDesc: "Stretch type з експерименту з кінетичною типографікою: слово завжди заповнює блок від краю до краю, а хвиля робить одні літери широкими й стискає решту. Шість рухів — хвиля, маятник, пульс, гармошка, хаос і курсор — із паузою, яка перетворює хвилю на кроки від літери до літери; ряди розтягуються й по висоті. Блок рухається і змінює розмір просто на полотні, можна завантажити свій шрифт, обрати тему, додати розмиття руху. Прозорий PNG і безшовний MP4-луп.",
+      banknoteDesc: "Фото стає гравюрою з купюри: кожна лінія товщає в тінях і тоншає на світлі, у темних місцях зʼявляється перехресний штрих, у світлих — пунктир. Лінії йдуть хвилями, прямими, колами або спіраллю й вигинаються за рельєфом обличчя. Навколо портрета — гільйошна рамка, розетки, захисна сітка, написи та ірисовий друк; чотири макети й вісім фарб. Джерело — вбудований бюст, слово або своє фото. PNG, справжній векторний SVG і безшовний MP4-луп.",
+      gravityDesc: "Літери, фішки, монети, кубики, емодзі, теги або свої PNG сипляться згори, стукаються і складаються в купу — власний фізичний рушій, у якому літери стикаються за справжнім контуром. Будь-який предмет можна схопити мишкою і кинути, клік по порожньому місцю дає ударну хвилю, а статичний заголовок засипає купою. Дощ, скидання, вибух і гармати, гравітація під будь-яким кутом, девʼять тем. Безшовний луп: наприкінці стіни зникають і купа осипається. PNG і MP4 — перерахований із першого кадру або записаний наживо з вашими кидками.",
+      stickerDesc: "Будь-яке лого стає наліпкою з вирубкою: рівний контур, голографічна фольга, що переливається на світлі, і кутик, який відклеюється мишкою. Джерело — текст, свій PNG / SVG або вісім вбудованих фігур; сім візерунків фольги, хром і золото, вініл будь-якого кольору, біла, срібна чи крафтова підкладка і справжній завиток із тінню. Нахил і світло йдуть за курсором. Прозорий PNG, JPG і безшовний MP4-луп.",
       abrasionDesc: "Рідкі неонові контури, які рвуть удари глітчу: рідина на domain-warp (або кільця, твій текст, фото / відео) ріжеться на сяйні ізолінії та суцільні заливки, тягнеться вʼязкими шарами вздовж власної течії й отримує удари в ритм — тяга рядків і колонок, зсув смуг, хвилясті лінії, білі патьоки як піксель-сортинг, сканер, блекаут і ривки зуму, плюс жорстка нарізка кожні N ударів. 8 палітр, світіння, зерно, прозорий фон, 12 пресетів, безшовні лупи, експорт PNG / JPG / MP4 / WebM.",
       open: "Відкрити студію",
       navRefs: "Схожі сайти",
@@ -1334,6 +1479,9 @@
     heatmap:  { src: "tools/heatmap-studio.html",   title: "Heatmap Studio" },
     brush:    { src: "tools/brush-studio.html",     title: "Brush Studio" },
     stretch:  { src: "tools/stretch-studio.html",   title: "Stretch Studio" },
+    banknote: { src: "tools/banknote-studio.html",  title: "Banknote Studio" },
+    gravity:  { src: "tools/gravity-studio.html",   title: "Gravity Studio" },
+    sticker:  { src: "tools/sticker-studio.html",   title: "Sticker Studio" },
   };
 
   /* ---------------- similar sites ----------------
@@ -1426,12 +1574,12 @@
 
   /* ---------------- categories ---------------- */
   const CATS = [
-    { id:"3d",     key:"cat3d",     tools:["volume", "glass", "sphere", "ember", "scan", "orbit", "brush"] },
+    { id:"3d",     key:"cat3d",     tools:["volume", "glass", "sphere", "ember", "scan", "orbit", "brush", "sticker"] },
     { id:"type",   key:"catType",   tools:["thermo", "echo", "sweep", "halo", "root", "stretch"] },
     { id:"grad",   key:"catGrad",   tools:["flux", "shaders", "cascade", "morph", "flare", "heatmap"] },
     { id:"glitch", key:"catGlitch", tools:["glitch", "crt", "displace", "press", "abrasion"] },
-    { id:"raster", key:"catRaster", tools:["luma", "dotmatrix", "halftone", "xray", "trace", "weld"] },
-    { id:"sim",    key:"catSim",    tools:["grow", "particles", "tracker"] },
+    { id:"raster", key:"catRaster", tools:["luma", "dotmatrix", "halftone", "xray", "trace", "weld", "banknote"] },
+    { id:"sim",    key:"catSim",    tools:["grow", "particles", "tracker", "gravity"] },
   ];
   const catOf = t => (CATS.find(c => c.tools.includes(t)) || {}).id || null;
   const catMenu = document.getElementById("catMenu");

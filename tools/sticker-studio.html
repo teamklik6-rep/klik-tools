@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sticker Studio — лого стає наліпкою з голографічною фольгою</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Inter:wght@900&family=Onest:wght@900&family=Playfair+Display:wght@900&family=Rubik:wght@900&family=Unbounded:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio.css">
+<style>
+  #out{touch-action:none}
+  .switch-row.off,.color-field.off,.prm.off,.group.off,.presets.off,.btns-grid.off,.colors.off,.ta.off,.gap.off{display:none!important}
+  .tabs{grid-template-columns:repeat(5,1fr)}
+  .tabs .tab{padding-left:3px;padding-right:3px;font-size:11.5px}
+  .ta{width:100%;min-height:64px;resize:vertical;background:hsl(var(--input));border:1px solid hsl(var(--border));color:hsl(var(--foreground));
+    border-radius:8px;padding:8px 10px;font-size:15px;font-weight:700;line-height:1.3;font-family:inherit;outline:none;box-sizing:border-box}
+  .ta:focus{border-color:hsl(0 0% 98%/.45)}
+  .scenes{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+  .scenes .preset{padding:5px 5px 7px;font-size:11px;line-height:1.25}
+  .scenes canvas{display:block;width:100%;aspect-ratio:1/1;border-radius:5px;margin-bottom:6px;background:#111}
+  .shapes .preset{padding:7px}
+  .shapes canvas{display:block;width:100%;aspect-ratio:1/1}
+  .fonts .preset{font-size:14px;padding:9px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .corners .preset{padding:8px 4px}
+  .corners svg{width:22px;height:22px;display:block;margin:0 auto}
+  .gap{margin-top:12px}
+  .stage{padding-bottom:72px}   /* квадратне полотно не ховається під нижню смугу */
+  .stage.dragging{outline:2px dashed hsl(0 0% 98%/.6);outline-offset:-8px}
+  .colors + .prm,.colors + .switch-row{margin-top:14px}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6l-7 7H7a3 3 0 0 1-3-3z"/><path d="M20 13h-4a3 3 0 0 0-3 3v4"/></svg>
+      </div>
+      <div><h1>Sticker Studio</h1><p>лого стає наліпкою: білий контур, голографічна фольга, кутик відклеюється</p></div>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="btnRand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+        Випадкова наліпка
+      </button>
+      <button class="btn primary" id="btnOpen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+        Відкрити лого
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="card panel">
+      <div class="group"><h2>Сцени</h2><div class="scenes" id="scenes"></div></div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="source">Джерело</div>
+        <div class="tab" data-tab="sticker">Наліпка</div>
+        <div class="tab" data-tab="peel">Кутик</div>
+        <div class="tab" data-tab="scene">Сцена</div>
+        <div class="tab" data-tab="export">Експорт</div>
+      </div>
+
+      <div data-pane="source" class="active"></div>
+      <div data-pane="sticker"></div>
+      <div data-pane="peel"></div>
+      <div data-pane="scene"></div>
+      <div data-pane="export"></div>
+    </aside>
+
+    <section class="workspace">
+      <div class="card stage" id="stage">
+        <canvas id="out"></canvas>
+        <div class="stage-bar">
+          <div class="iconbtn" id="playBtn" title="Пауза / відтворення (пробіл)">
+            <svg id="icoPlay" class="hide" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icoPause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>
+          </div>
+          <span class="badge"><span class="dot" id="statusDot"></span> <span id="statusTxt">Готово</span></span>
+          <span class="spacer"></span><span class="dims" id="dims"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>один файл, WebGL2 у браузері: із силуету будується поле відстаней, з нього — виріз із контуром; фольга рахується як дифракційна решітка, кутик загинається по циліндру</footer>
+</div>
+<input type="file" id="file" accept=".png,.webp,.svg,.jpg,.jpeg,.gif,image/*" class="hide">
+<input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/*" class="hide">
+<input type="file" id="bgFile" accept="image/*" class="hide">
+<script src="mp4-muxer.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const PI = Math.PI, TAU = PI * 2, D2R = PI / 180;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const ERR = window.__errs || (window.__errs = []);
+  const fail = m => { ERR.push(m); console.error(m); };
+  const out = $("out");
+  const gl = out.getContext("webgl2", { alpha:true, premultipliedAlpha:true, preserveDrawingBuffer:true, antialias:false, powerPreference:"high-performance" });
+  function status(m, r){ $("statusTxt").textContent = m || "Готово"; $("statusDot").classList.toggle("rec", !!r); }
+  if (!gl){ status("Потрібен WebGL2"); fail("no webgl2"); return; }
+
+  /* ================= параметри =================
+     Усі «піксельні» величини (контур, згладжування, радіус загину, тінь) — у проміле сторони наліпки,
+     тож експорт у будь-якому масштабі виглядає так само, як превʼю. */
+  const SCENE_BASE = {
+    src:"shape", shape:"k", text:"KLIK", upper:true, font:"Unbounded",
+    cutWhite:false, tol:0.12,
+    fillA:"#ffffff", fillB:"#7fd4ff", grad:false, gradAng:90,
+    size:1.04, roll:-6,
+    border:44, smooth:16, holes:0,
+    bmat:"vinyl", bcol:"#ffffff",
+    foil:"holo", artFoil:1, pat:"plain", patScale:60, patAmt:0.6, patAng:30, freq:2.6, sat:0.85, hue:0,
+    coat:0.7, bevel:0.6, emboss:0.5,
+    peel:0.34, peelDir:-45, curl:60, lift:0.25, back:"white", grid:true, ghost:0.35, peelSh:0.75,
+    tilt:10, sweep:0.45, shadow:0.5, shBlur:16, shDist:9,
+    aPeel:0.55, aShim:0.6, aWob:0.4, aSweep:true,
+    bgMode:"dark", bgA:"#15161a", bgB:"#3b2a63", bgAng:135,
+  };
+  const DEFAULTS = Object.assign({}, SCENE_BASE, { ratio:"1:1", res:1100, exScale:2, fps:30, dur:5, bitrate:14 });
+  const P = JSON.parse(JSON.stringify(DEFAULTS));
+
+  const FONTS = {
+    "Unbounded":        { css:'Unbounded, sans-serif', w:900 },
+    "Archivo Black":    { css:'"Archivo Black", sans-serif', w:400 },
+    "Anton":            { css:'Anton, sans-serif', w:400 },
+    "Inter":            { css:'Inter, sans-serif', w:900 },
+    "Onest":            { css:'Onest, sans-serif', w:900 },
+    "Rubik":            { css:'Rubik, sans-serif', w:900 },
+    "Playfair Display": { css:'"Playfair Display", serif', w:900 },
+    "Helvetica":        { css:'"Helvetica Neue", Helvetica, Arial, sans-serif', w:700 },
+  };
+  const SRCS = [["shape","Фігура"],["text","Текст"],["file","Файл"]];
+  const BMATS = [["vinyl","Вініл"],["holo","Голограма"],["chrome","Хром"],["gold","Золото"]];
+  const FOILS = [["holo","Голограма"],["chrome","Хром"],["gold","Золото"]];
+  const PATS = [["plain","Гладка"],["lines","Лінії"],["dots","Крапки"],["stars","Зірки"],["ice","Лід"],["prism","Призма"],["glitter","Гліттер"]];
+  const BACKS = [["white","Біла"],["silver","Срібна"],["kraft","Крафт"]];
+  const BGS = [["color","Колір"],["grad","Градієнт"],["dark","Темне"],["paper","Папір"],["metal","Метал"],["photo","Фото"],["none","Прозоре"]];
+  const MAT_ID = { vinyl:0, holo:1, chrome:2, gold:3 };
+  const PAT_ID = { plain:0, lines:1, dots:2, stars:3, ice:4, prism:5, glitter:6 };
+  const BACK_ID = { white:0, silver:1, kraft:2 };
+  const BG_ID = { color:0, grad:1, dark:2, paper:3, metal:4, photo:5, none:6 };
+  const CORNERS = { tl:-135, tr:-45, bl:135, br:45 };
+  const SCENES = {
+    holo:    { name:"Голо",    p:{ shape:"k" } },
+    ice:     { name:"Лід",     p:{ src:"text", text:"KLIK", pat:"ice", patScale:64, freq:3.2, peelDir:-150, peel:0.13, curl:38, bgMode:"grad", bgA:"#1b1038", bgB:"#0a3a5e" } },
+    chrome:  { name:"Хром",    p:{ shape:"bolt", foil:"chrome", bcol:"#101114", emboss:0.9, peelDir:-60, peel:0.3, back:"silver", bgMode:"grad", bgA:"#ebe6f8", bgB:"#b6d6f3" } },
+    gold:    { name:"Золото",  p:{ shape:"crown", foil:"gold", emboss:0.85, peel:0.3, peelDir:-135, bgMode:"color", bgA:"#0f3d2e" } },
+    glitter: { name:"Гліттер", p:{ shape:"heart", fillA:"#ff4f9a", artFoil:0.7, pat:"glitter", patScale:120, sat:0.95, bmat:"holo", peelDir:135, back:"kraft", bgMode:"paper" } },
+    prism:   { name:"Призма",  p:{ shape:"badge", pat:"prism", patScale:46, bmat:"holo", border:30, holes:1, peel:0.3, bgMode:"metal" } },
+    lime:    { name:"KLIK",    p:{ src:"text", text:"KLIK", font:"Archivo Black", fillA:"#c6ff3d", artFoil:0, bcol:"#0c0c0c", coat:0.9, emboss:0.25, peel:0.14, curl:38, peelDir:30, bgMode:"metal" } },
+    matte:   { name:"Мат",     p:{ shape:"smile", fillA:"#ffd400", artFoil:0, coat:0.1, emboss:0.2, peel:0.36, peelDir:135, back:"kraft", bgMode:"paper" } },
+  };
+
+  /* ================= фігури (коробка 100 × 100) ================= */
+  function poly(pts){ const p = new Path2D(); pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); return p; }
+  function starPts(cx, cy, R, r, n, rot){ const a = []; for (let i = 0; i < n * 2; i++){ const t = rot + i * PI / n, q = i % 2 ? r : R; a.push([cx + q * Math.sin(t), cy - q * Math.cos(t)]); } return a; }
+  const SHAPES = {
+    k:     { name:"K",          paths:() => [new Path2D("M14 10H38V42L62 10H91L60 48L93 90H64L44 62L38 69V90H14Z")] },
+    star:  { name:"Зірка",      round:7, paths:() => [poly(starPts(50, 53, 43, 18.5, 5, 0))] },
+    heart: { name:"Серце",      paths:() => [new Path2D("M50 90C20 68 6 48 6 31C6 17 17 8 28 8C38 8 46 14 50 22C54 14 62 8 72 8C83 8 94 17 94 31C94 48 80 68 50 90Z")] },
+    bolt:  { name:"Блискавка",  round:4, paths:() => [new Path2D("M60 5L17 58H45L38 95L83 41H55L67 5Z")] },
+    badge: { name:"Бейдж",      rule:"evenodd", paths:() => {
+      const p = new Path2D();
+      for (let i = 0; i <= 240; i++){ const t = i / 240 * TAU, r = 42 + 3.6 * Math.cos(14 * t), x = 50 + r * Math.cos(t), y = 50 + r * Math.sin(t); i ? p.lineTo(x, y) : p.moveTo(x, y); }
+      p.closePath(); p.addPath(poly(starPts(50, 51.5, 24, 10.5, 5, 0)));
+      return [p];
+    } },
+    smile: { name:"Смайл",      rule:"evenodd", paths:() => {
+      const p = new Path2D(); p.arc(50, 50, 44, 0, TAU); p.closePath();
+      p.ellipse(35, 38, 6.2, 9.5, 0, 0, TAU); p.closePath(); p.moveTo(71.2, 38); p.ellipse(65, 38, 6.2, 9.5, 0, 0, TAU); p.closePath();
+      p.moveTo(24, 57); p.quadraticCurveTo(50, 92, 76, 57); p.quadraticCurveTo(50, 73, 24, 57); p.closePath();
+      return [p];
+    } },
+    crown: { name:"Корона",     round:3, paths:() => {
+      const dots = [[9, 29], [50, 13], [91, 29]].map(c => { const p = new Path2D(); p.arc(c[0], c[1], 7, 0, TAU); return p; });
+      return [new Path2D("M9 30L31 54L50 14L69 54L91 30L85 85H15Z")].concat(dots);
+    } },
+    spade: { name:"Піка",       paths:() => [new Path2D("M50 7C80 30 94 48 94 62C94 76 84 84 73 84C64 84 57 80 53 73C54 82 58 90 65 94H35C42 90 46 82 47 73C43 80 36 84 27 84C16 84 6 76 6 62C6 48 20 30 50 7Z")] },
+  };
+  function drawShape(c, id, n, fit){
+    const s = SHAPES[id] || SHAPES.k, k = fit * n / 100;
+    c.save(); c.setTransform(k, 0, 0, k, n / 2 - 50 * k, n / 2 - 50 * k);
+    c.fillStyle = "#fff"; c.strokeStyle = "#fff"; c.lineJoin = "round";
+    s.paths().forEach(p => { c.fill(p, s.rule || "nonzero"); if (s.round){ c.lineWidth = s.round; c.stroke(p); } });
+    c.restore();
+  }
+
+  /* ================= силует → поле відстаней ================= */
+  const FIT = 0.70;            /* малюнок вписується у 70 % квадрата наліпки: решта — запас під контур */
+  const FIELD = 1024, THUMB_FIELD = 256;
+  const INF = 1e20;
+  function edt2(seed, n){          /* Felzenszwalb: відстань (px) до найближчого seed-пікселя */
+    const g = new Float64Array(n * n), f = new Float64Array(n), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+    const pass = () => {
+      let k = -1;
+      for (let q = 0; q < n; q++){
+        if (f[q] >= INF) continue;
+        if (k < 0){ k = 0; v[0] = q; z[0] = -INF; z[1] = INF; continue; }
+        let p = v[k], s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p);
+        while (s <= z[k]){ k--; p = v[k]; s = ((f[q] + q * q) - (f[p] + p * p)) / (2 * q - 2 * p); }
+        k++; v[k] = q; z[k] = s; z[k + 1] = INF;
+      }
+      if (k < 0){ d.fill(INF); return; }
+      let j = 0;
+      for (let q = 0; q < n; q++){ while (z[j + 1] < q) j++; const p = v[j]; d[q] = (q - p) * (q - p) + f[p]; }
+    };
+    for (let y = 0; y < n; y++){ const o = y * n; for (let x = 0; x < n; x++) f[x] = seed[o + x] ? 0 : INF; pass(); for (let x = 0; x < n; x++) g[o + x] = d[x]; }
+    const res = new Float32Array(n * n), cap = 4 * n * n;
+    for (let x = 0; x < n; x++){
+      for (let y = 0; y < n; y++) f[y] = g[y * n + x];
+      pass();
+      for (let y = 0; y < n; y++) res[y * n + x] = Math.sqrt(Math.min(d[y], cap));
+    }
+    return res;
+  }
+  function signedDist(mask, n){    /* < 0 всередині, межа посередині між пікселями */
+    const N = n * n, inv = new Uint8Array(N); let any = 0;
+    for (let i = 0; i < N; i++){ inv[i] = mask[i] ? 0 : 1; any |= mask[i]; }
+    const sd = new Float32Array(N);
+    if (!any){ sd.fill(n); return sd; }
+    const dOut = edt2(mask, n), dIn = edt2(inv, n);
+    for (let i = 0; i < N; i++) sd[i] = mask[i] ? 0.5 - dIn[i] : dOut[i] - 0.5;
+    return sd;
+  }
+  function fillHoles(m, n, amt){
+    const N = n * n, lab = new Uint8Array(N), q = new Int32Array(N);
+    let tail = 0;
+    const seed = i => { if (!m[i] && !lab[i]){ lab[i] = 1; q[tail++] = i; } };
+    const grow = from => {
+      for (let head = from; head < tail; head++){
+        const i = q[head], x = i % n;
+        if (x > 0) seed(i - 1); if (x < n - 1) seed(i + 1);
+        if (i >= n) seed(i - n); if (i < N - n) seed(i + n);
+      }
+    };
+    for (let x = 0; x < n; x++){ seed(x); seed(N - n + x); }
+    for (let y = 0; y < n; y++){ seed(y * n); seed(y * n + n - 1); }
+    grow(0);
+    const maxArea = amt >= 0.995 ? Infinity : amt * amt * 0.08 * N;
+    for (let i = 0; i < N; i++){
+      if (m[i] || lab[i]) continue;
+      const from = tail; seed(i); grow(from);
+      if (tail - from <= maxArea) for (let k = from; k < tail; k++) m[q[k]] = 1;
+    }
+  }
+  function boxBlur(a, n, r, passes){   /* три проходи коробки ≈ гаус; поле для нормалей має бути гладким */
+    const t = new Float32Array(n), w = 2 * r + 1;
+    for (let p = 0; p < passes; p++){
+      for (let y = 0; y < n; y++){
+        const o = y * n; let s = 0;
+        for (let x = -r; x <= r; x++) s += a[o + (x < 0 ? 0 : x > n - 1 ? n - 1 : x)];
+        for (let x = 0; x < n; x++){ t[x] = s / w; s += a[o + (x + r + 1 > n - 1 ? n - 1 : x + r + 1)] - a[o + (x - r < 0 ? 0 : x - r)]; }
+        for (let x = 0; x < n; x++) a[o + x] = t[x];
+      }
+      for (let x = 0; x < n; x++){
+        let s = 0;
+        for (let y = -r; y <= r; y++) s += a[(y < 0 ? 0 : y > n - 1 ? n - 1 : y) * n + x];
+        for (let y = 0; y < n; y++){ t[y] = s / w; s += a[(y + r + 1 > n - 1 ? n - 1 : y + r + 1) * n + x] - a[(y - r < 0 ? 0 : y - r) * n + x]; }
+        for (let y = 0; y < n; y++) a[y * n + x] = t[y];
+      }
+    }
+  }
+  function blur3(a, n, ch, st){     /* [1 2 1] / 4 по обох осях, для одного каналу з кроком st */
+    const t = new Float32Array(n);
+    for (let y = 0; y < n; y++){
+      const o = y * n * st + ch;
+      for (let x = 0; x < n; x++) t[x] = a[o + x * st];
+      for (let x = 0; x < n; x++) a[o + x * st] = (t[x > 0 ? x - 1 : 0] + 2 * t[x] + t[x < n - 1 ? x + 1 : n - 1]) * 0.25;
+    }
+    for (let x = 0; x < n; x++){
+      const o = x * st + ch;
+      for (let y = 0; y < n; y++) t[y] = a[o + y * n * st];
+      for (let y = 0; y < n; y++) a[o + y * n * st] = (t[y > 0 ? y - 1 : 0] + 2 * t[y] + t[y < n - 1 ? y + 1 : n - 1]) * 0.25;
+    }
+  }
+
+  /* ---- растр малюнка ---- */
+  const wc = document.createElement("canvas"), wx = wc.getContext("2d", { willReadFrequently:true });
+  const fontStr = (p, px) => { const f = FONTS[p.font] || FONTS.Unbounded; return `${f.w} ${px}px ${f.css}`; };
+  function drawText(c, p, n){
+    const fs = 200; c.font = fontStr(p, fs); c.textBaseline = "alphabetic"; c.textAlign = "left";
+    let lines = String(p.text).split(/\r?\n/).map(s => s.trim()).filter(s => s.length).slice(0, 4);
+    if (!lines.length) lines = ["?"];
+    if (p.upper) lines = lines.map(s => s.toUpperCase());
+    const ms = lines.map(s => { const m = c.measureText(s); return { s, l:m.actualBoundingBoxLeft, r:m.actualBoundingBoxRight, a:m.actualBoundingBoxAscent, d:m.actualBoundingBoxDescent }; });
+    const gap = fs * 0.14, w = Math.max(1, ...ms.map(m => m.l + m.r)), h = Math.max(1, ms.reduce((s, m) => s + m.a + m.d, 0) + gap * (ms.length - 1));
+    const k = Math.min(FIT * n / w, FIT * n / h); let y = n / 2 - h * k / 2;
+    c.fillStyle = "#fff";
+    ms.forEach(m => { c.setTransform(k, 0, 0, k, n / 2 - (m.r - m.l) / 2 * k, y + m.a * k); c.fillText(m.s, 0, 0); y += (m.a + m.d + gap) * k; });
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  /* свій файл: робочий канвас із прибраним фоном і межами непрозорої частини */
+  let user = null;               /* { cv, key, box:[x0,y0,x1,y1] } */
+  let userSrc = null;            /* зображення користувача (Image / ImageBitmap) */
+  function prepUser(p){
+    if (!userSrc) return null;
+    const key = (p.cutWhite ? "c" + p.tol.toFixed(2) : "n");
+    if (user && user.key === key && user.src === userSrc) return user;
+    const sw = userSrc.naturalWidth || userSrc.width, sh = userSrc.naturalHeight || userSrc.height;
+    const k = Math.min(1, 2048 / Math.max(sw, sh)), w = Math.max(2, Math.round(sw * k)), h = Math.max(2, Math.round(sh * k));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const c = cv.getContext("2d", { willReadFrequently:true }); c.drawImage(userSrc, 0, 0, w, h);
+    const img = c.getImageData(0, 0, w, h), d = img.data;
+    if (p.cutWhite){              /* заливка від країв по пікселях, схожих на колір кутів */
+      const cs = [0, w - 1, (h - 1) * w, h * w - 1].map(i => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+      const ref = [0, 1, 2].map(j => (cs[0][j] + cs[1][j] + cs[2][j] + cs[3][j]) / 4), thr = p.tol * 441, thr2 = thr * thr;
+      const seen = new Uint8Array(w * h), q = new Int32Array(w * h); let tail = 0;
+      const near = i => { const a = d[i * 4] - ref[0], b = d[i * 4 + 1] - ref[1], e = d[i * 4 + 2] - ref[2]; return a * a + b * b + e * e <= thr2 || d[i * 4 + 3] < 8; };
+      const seed = i => { if (!seen[i] && near(i)){ seen[i] = 1; q[tail++] = i; } };
+      for (let x = 0; x < w; x++){ seed(x); seed((h - 1) * w + x); }
+      for (let y = 0; y < h; y++){ seed(y * w); seed(y * w + w - 1); }
+      for (let head = 0; head < tail; head++){ const i = q[head], x = i % w; if (x > 0) seed(i - 1); if (x < w - 1) seed(i + 1); if (i >= w) seed(i - w); if (i < w * h - w) seed(i + w); }
+      for (let i = 0; i < w * h; i++) if (seen[i]) d[i * 4 + 3] = 0;
+      c.putImageData(img, 0, 0);
+    }
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 10){ if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0){ x0 = 0; y0 = 0; x1 = w - 1; y1 = h - 1; }
+    user = { cv, key, src:userSrc, box:[x0, y0, x1 + 1, y1 + 1] };
+    return user;
+  }
+  /* повертає { n, data:Float32Array(RGBA), mode, art:canvas|null, pts:Float32Array } */
+  function buildField(p, n){
+    wc.width = n; wc.height = n; wx.setTransform(1, 0, 0, 1, 0, 0); wx.clearRect(0, 0, n, n);
+    let mode = 0, art = null;
+    const u = p.src === "file" ? prepUser(p) : null;
+    if (u){
+      mode = 1;
+      const bw = u.box[2] - u.box[0], bh = u.box[3] - u.box[1], as = n <= 512 ? n : (Math.max(bw, bh) > 900 ? 2048 : 1024);
+      art = document.createElement("canvas"); art.width = as; art.height = as;
+      const k = Math.min(FIT * as / bw, FIT * as / bh), ac = art.getContext("2d");
+      ac.imageSmoothingQuality = "high";
+      ac.drawImage(u.cv, u.box[0], u.box[1], bw, bh, as / 2 - bw * k / 2, as / 2 - bh * k / 2, bw * k, bh * k);
+      wx.imageSmoothingQuality = "high"; wx.drawImage(art, 0, 0, n, n);
+    } else if (p.src === "text") drawText(wx, p, n);
+    else drawShape(wx, p.shape, n, FIT);
+    const px = wx.getImageData(0, 0, n, n).data, N = n * n, mask = new Uint8Array(N);
+    for (let i = 0; i < N; i++) mask[i] = px[i * 4 + 3] > 127 ? 1 : 0;
+    const sdA = signedDist(mask, n);
+    const lim = (0.5 - FIT / 2) * n - 3, sm = Math.min(p.smooth / 1000 * n, lim * 0.4), dil = Math.min(p.border / 1000 * n + sm, lim);
+    const m2 = new Uint8Array(N);
+    for (let i = 0; i < N; i++) m2[i] = sdA[i] <= dil ? 1 : 0;
+    if (p.holes > 0.001) fillHoles(m2, n, p.holes);
+    const sd2 = signedDist(m2, n), data = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++){ sd2[i] = (sd2[i] + sm) / n; sdA[i] /= n; data[i * 4] = sd2[i]; data[i * 4 + 1] = sdA[i]; }
+    blur3(data, n, 0, 4); blur3(data, n, 1, 4);
+    if (n >= 512) blur3(data, n, 0, 4);
+    /* b, a — ті самі поля, але розмиті: з них береться лише нахил (фаска, тиснення), інакше на глянці видно сходинки растру */
+    const br = Math.max(1, Math.round(3 * n / 1024));
+    boxBlur(sd2, n, br, 3); boxBlur(sdA, n, br, 3);
+    for (let i = 0; i < N; i++){ data[i * 4 + 2] = sd2[i]; data[i * 4 + 3] = sdA[i]; }
+    /* точки контуру: за ними рахується, де в цьому напрямі починається й закінчується наліпка */
+    const pts = [], st = n >= 512 ? 2 : 1;
+    for (let y = st; y < n - st; y += st) for (let x = st; x < n - st; x += st){
+      const i = y * n + x;
+      if (data[i * 4] <= 0 && (data[(i - st) * 4] > 0 || data[(i + st) * 4] > 0 || data[(i - st * n) * 4] > 0 || data[(i + st * n) * 4] > 0)) pts.push((x + 0.5) / n - 0.5, (y + 0.5) / n - 0.5);
+    }
+    if (!pts.length) pts.push(-0.3, -0.3, 0.3, 0.3);
+    return { n, data, mode, art, pts:new Float32Array(pts) };
+  }
+
+  /* ================= WebGL ================= */
+  const VS = `#version 300 es
+void main(){ vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+  const FS = `#version 300 es
+precision highp float;
+precision highp int;
+out vec4 fragColor;
+uniform vec2 uRes;
+uniform sampler2D tSdf;
+uniform sampler2D tArt;
+uniform sampler2D tBg;
+uniform int uArtMode;
+uniform float uArtLod;
+uniform mat3 uRot;
+uniform vec3 uPos;
+uniform float uSize;
+uniform vec3 uLight;
+uniform float uPx, uFd;
+uniform vec3 uFillA, uFillB;
+uniform vec2 uFillDir;
+uniform int uBMat;
+uniform vec3 uBCol;
+uniform int uFoil;
+uniform float uArtFoil;
+uniform int uPat;
+uniform float uPatScale, uPatAmt, uPatAng;
+uniform float uHoloFreq, uHoloSat, uHue;
+uniform float uCoat, uBevel, uEmboss;
+uniform float uSweep, uSweepPos;
+uniform float uPeelOn;
+uniform vec2 uD;
+uniform float uC, uR, uThM;
+uniform int uBack;
+uniform float uBackGrid, uGhost;
+uniform float uShadow, uShDist, uShBlur, uPeelSh;
+uniform int uBg;
+uniform vec3 uBgA, uBgB;
+uniform float uBgAng;
+uniform vec2 uBgFit;
+const float PI = 3.14159265;
+const float EYE = 2.6;
+vec2 A2;
+
+float h11(float p){ p = fract(p * .1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+vec2 h22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++){ s += a * vnoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+vec3 spectrum(float t){ return 0.5 + 0.5 * cos(6.2831853 * (t + vec3(0.0, 0.33, 0.67))); }
+
+/* r — відстань до лінії вирізу, g — до краю малюнка (в частках сторони наліпки) */
+vec2 sdf2(vec2 uv){
+  vec2 c = clamp(uv, 0.0, 1.0);
+  return textureLod(tSdf, c, 0.0).rg + length(uv - c);
+}
+vec2 sdfSoft(vec2 uv){ return textureLod(tSdf, clamp(uv, 0.0, 1.0), 0.0).ba; }
+
+/* фальшиве оточення для дзеркальних матеріалів: світле «небо», темна «земля», смуга софтбокса */
+float envL(vec3 R){
+  float y = R.y * 1.9 + 0.16 * sin(R.x * 4.0 + 0.8) + 0.04;
+  float up = smoothstep(0.05, -0.05, y);
+  float sky = 1.0 - 0.6 * smoothstep(0.0, 0.8, -y);
+  float gnd = 0.07 + 0.45 * smoothstep(0.0, 0.85, y);
+  float e = mix(gnd, sky, up);
+  e += 0.36 * smoothstep(0.10, 0.0, abs(R.x * 1.25 - R.y * 0.5 + 0.34));
+  return e;
+}
+
+/* візерунок фольги: x — кут решітки, y — випадкове число клітинки, z — «особлива» ділянка, w — шов */
+vec4 pattern(vec2 q){
+  vec2 u = (q - 0.5) * uPatScale;
+  float a0 = uPatAng;
+  if (uPat == 0) return vec4(a0, 0.0, 0.0, 0.0);
+  if (uPat == 1){
+    vec2 dr = vec2(cos(a0), sin(a0)); float v = dot(u, dr) * 0.42, id = floor(v), f = fract(v);
+    return vec4(a0 + mod(id, 2.0) * 1.5708, h11(id + 7.3), 0.0, smoothstep(0.05, 0.0, min(f, 1.0 - f)));
+  }
+  if (uPat == 2){
+    vec2 s = vec2(1.0, 1.7320508), uu = u * 0.42;
+    vec2 a = mod(uu, s) - s * 0.5, b = mod(uu - s * 0.5, s) - s * 0.5;
+    vec2 g = dot(a, a) < dot(b, b) ? a : b; vec2 id = floor((uu - g) * 2.0 + 0.5);
+    float m = smoothstep(0.37, 0.34, length(g));
+    return vec4(a0 + m * (1.0 + h21(id) * 2.2), h21(id + 3.7) * m, m, 0.0);
+  }
+  if (uPat == 3){
+    vec2 uu = u * 0.3; vec2 id = floor(uu), f = fract(uu) - 0.5;
+    vec2 o = (h22(id) - 0.5) * 0.44; float sz = 0.15 + 0.27 * h21(id + 9.1);
+    vec2 p = abs(f - o); float e = pow(sz, 0.55), d = pow(p.x, 0.55) + pow(p.y, 0.55);
+    float m = smoothstep(e, e * 0.84, d) * step(0.3, h21(id + 1.7));
+    return vec4(a0 + m * 0.9, h21(id) * m, m, 0.0);
+  }
+  if (uPat == 4 || uPat == 6){
+    vec2 uu = u * (uPat == 4 ? 0.2 : 1.5); vec2 ip = floor(uu), fp = fract(uu);
+    float d1 = 9.0, d2 = 9.0; vec2 cid = vec2(0.0);
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++){
+      vec2 gg = vec2(float(i), float(j)), r = gg + h22(ip + gg) - fp; float d = dot(r, r);
+      if (d < d1){ d2 = d1; d1 = d; cid = ip + gg; } else if (d < d2) d2 = d;
+    }
+    float rnd = h21(cid + 5.3);
+    if (uPat == 4) return vec4(h21(cid) * 6.2831, rnd, 0.0, smoothstep(0.06, 0.0, sqrt(d2) - sqrt(d1)) * 0.7);
+    return vec4(h21(cid) * 6.2831, rnd, 0.0, 0.0);
+  }
+  vec2 uu = u * 0.28; vec2 id = floor(uu), f = fract(uu) - 0.5;
+  float kq = abs(f.x) > abs(f.y) ? (f.x > 0.0 ? 0.0 : 2.0) : (f.y > 0.0 ? 1.0 : 3.0);
+  float ed = min(abs(abs(f.x) - abs(f.y)) * 0.7071, 0.5 - max(abs(f.x), abs(f.y)));
+  return vec4(a0 + kq * 0.7854 + mod(id.x + id.y, 2.0) * 0.39, kq * 0.25, 0.0, smoothstep(0.035, 0.0, ed) * 0.55);
+}
+
+/* type: 1 — голограма, 2 — хром, 3 — золото. T, B — осі паперу в 3D (уздовж загину й уздовж осі циліндра) */
+vec3 foilColor(int type, vec2 q, vec3 n, vec3 T, vec3 B, vec3 V, vec3 L){
+  vec3 H = normalize(L + V);
+  float ndh = max(dot(n, H), 0.0);
+  vec3 Rv = reflect(-V, n);
+  float env = envL(Rv);
+  if (type == 1){
+    vec4 pt = pattern(q);
+    vec2 g2 = vec2(cos(pt.x), sin(pt.x));
+    vec3 g3 = T * dot(g2, uD) + B * dot(g2, A2);
+    float u = dot(L + V, g3);
+    float warp = (fbm((q - 0.5) * 2.4 + 4.0) - 0.5) * 0.6;          /* плавні «масляні» розводи */
+    float ph = u * uHoloFreq + warp + pt.y * uPatAmt * 1.3 + uHue;
+    vec3 rb = 0.08 + 1.0 * spectrum(ph);
+    float zero = exp(-pow(u * uHoloFreq * 3.6 + warp * 0.8, 2.0));     /* нульовий порядок решітки: біле дзеркало */
+    vec3 col = mix(vec3(0.80, 0.83, 0.88), rb, uHoloSat) * (0.38 + 0.50 * env);   /* запас до білого: відблиск має бути плямою, а не заливкою */
+    col = mix(col, vec3(1.0), zero * 0.30);
+    col *= 0.95 + 0.10 * h21(floor(q * 1500.0));
+    col = mix(col, col * 1.2 + 0.14, pt.z * uPatAmt);
+    col *= 1.0 - pt.w * (0.25 + 0.3 * uPatAmt);
+    if (uPat == 6){
+      vec3 nm = normalize(n + g3 * (pt.y - 0.35) * 0.95);
+      col *= 0.62 + 0.62 * pt.y;
+      col += (0.4 + 0.6 * rb) * pow(max(dot(nm, H), 0.0), 160.0) * 3.2 * uPatAmt;
+    }
+    col += pow(ndh, 320.0) * 0.6;
+    return col;
+  }
+  if (type == 2){
+    vec3 c = mix(vec3(0.05, 0.06, 0.08), vec3(0.93, 0.95, 1.0), clamp(env, 0.0, 1.0));
+    c += max(env - 1.0, 0.0) * 0.6;
+    return c + pow(ndh, 130.0) * 0.7;
+  }
+  vec3 g = mix(vec3(0.27, 0.13, 0.02), vec3(1.0, 0.79, 0.34), smoothstep(0.0, 0.8, env));
+  g = mix(g, vec3(1.0, 0.97, 0.80), smoothstep(0.78, 1.25, env));
+  return g + vec3(1.0, 0.95, 0.8) * pow(ndh, 130.0) * 0.7;
+}
+
+/* лицьовий бік: контур + малюнок + фольга + глянець. Повертає колір і покриття вирізом */
+vec4 shadeFront(vec2 q, vec3 P, vec3 n, vec3 T, vec3 B, vec3 V, vec3 L){
+  vec2 s0 = sdf2(q);
+  float aCut = smoothstep(uPx * 0.75, -uPx * 0.75, s0.x);
+  if (aCut <= 0.0) return vec4(0.0);
+  vec2 b0 = sdfSoft(q), sx = sdfSoft(q + vec2(uFd, 0.0)), sy = sdfSoft(q + vec2(0.0, uFd));
+  vec2 gc = vec2(sx.x - b0.x, sy.x - b0.x) / uFd, ga = vec2(sx.y - b0.y, sy.y - b0.y) / uFd;
+  vec4 art;
+  if (uArtMode == 0){
+    float aa = smoothstep(uPx * 0.75, -uPx * 0.75, s0.y);
+    art = vec4(mix(uFillA, uFillB, clamp(dot(q - 0.5, uFillDir) + 0.5, 0.0, 1.0)) * aa, aa);
+  } else {
+    art = textureLod(tArt, clamp(q, 0.0, 1.0), uArtLod);
+  }
+  float tb = clamp(-s0.x / 0.016, 0.0, 1.0), te = clamp(-s0.y / 0.03, 0.0, 1.0);
+  vec2 slope = gc * (uBevel * 1.5) * (1.0 - tb) * (1.0 - tb) + ga * (uEmboss * 1.25) * (1.0 - te) * (1.0 - te) * art.a;
+  vec3 nn = normalize(n + T * dot(slope, uD) + B * dot(slope, A2));
+  vec3 H = normalize(L + V);
+  float ndh = max(dot(nn, H), 0.0);
+  float fall = 1.0 - 0.07 * dot(P.xy - L.xy * 0.4, P.xy - L.xy * 0.4);
+  float dif = (1.0 + 0.62 * (dot(nn, L) - dot(n, L))) * fall;
+  vec3 base;
+  if (uBMat == 0) base = uBCol * dif;
+  else base = foilColor(uBMat, q, nn, T, B, V, L);
+  vec3 col = base;
+  if (art.a > 0.003){
+    vec3 ac = art.rgb / art.a, ink = ac * dif;
+    if (uArtFoil > 0.003){
+      vec3 f = (uBMat == uFoil) ? base : foilColor(uFoil, q, nn, T, B, V, L);
+      ink = mix(ink, f, uArtFoil);
+    }
+    col = mix(base, ink, art.a);
+  }
+  float sw = exp(-pow((dot(q - 0.5, vec2(0.9285, -0.3714)) - uSweepPos) / 0.11, 2.0)) * uSweep;
+  col += (pow(ndh, 240.0) * 0.55 + pow(ndh, 14.0) * 0.05 + sw * 0.5) * uCoat;
+  col *= 1.0 - (1.0 - uCoat) * 0.05 * (h21(floor(q * 1400.0)) - 0.5);
+  return vec4(col, aCut);
+}
+
+/* зворот: підкладка, затінена по циліндру */
+vec4 shadeBack(vec2 q, vec3 n, vec3 V, vec3 L){
+  float a = smoothstep(uPx * 0.75, -uPx * 0.75, sdf2(q).x);
+  if (a <= 0.0) return vec4(0.0);
+  vec3 base = uBack == 0 ? vec3(0.955, 0.955, 0.94) : (uBack == 1 ? vec3(0.72, 0.74, 0.78) : vec3(0.78, 0.63, 0.45));
+  if (uBack == 2) base *= 0.90 + 0.2 * fbm(q * vec2(260.0, 70.0));
+  vec2 g = abs(fract((q - 0.5) * 16.0) - 0.5);
+  base *= 1.0 - 0.11 * uBackGrid * smoothstep(0.455, 0.485, max(g.x, g.y));
+  vec3 H = normalize(L + V);
+  float ndl = max(dot(n, L), 0.0), ndh = max(dot(n, H), 0.0);
+  vec3 col = base * (0.42 + 0.66 * ndl);
+  col += pow(ndh, uBack == 1 ? 34.0 : 20.0) * (uBack == 1 ? 0.55 : 0.10);
+  return vec4(col, a);
+}
+
+float occAt(float sArc, float Y, float pen, float extra){
+  vec2 q = uD * (uC + sArc) + A2 * Y + 0.5;
+  return 1.0 - smoothstep(-0.6 * pen, 1.4 * pen, max(sdf2(q).x, extra));
+}
+/* скільки світла до точки P закриває піднятий кутик (промінь до лампи проти дуги й пелюстки) */
+float liftShadow(vec3 P, vec3 e3, float soft, float far){
+  float X0 = dot(P.xy, uD) - uC, Xd = dot(e3.xy, uD), Y0 = dot(P.xy, A2), Yd = dot(e3.xy, A2);
+  vec2 o2 = vec2(X0, P.z + 1e-4), e2 = vec2(Xd, e3.z);
+  float occ = 0.0;
+  vec2 Pm = vec2(uR * sin(uThM), uR * (1.0 - cos(uThM))), Tm = vec2(cos(uThM), sin(uThM));
+  float den = e2.x * Tm.y - e2.y * Tm.x;
+  if (abs(den) > 1e-6){
+    vec2 w = Pm - o2;
+    float t = (w.x * Tm.y - w.y * Tm.x) / den, l = (w.x * e2.y - w.y * e2.x) / den;
+    if (t > 1e-3 && l > 0.0) occ = occAt(uR * uThM + l, Y0 + t * Yd, min(soft * t, 0.05) + uPx * 1.5, 0.0) * (1.0 - smoothstep(0.3 * far, far, t));
+  }
+  /* дуга: лише справжні перетини, край силуету мʼякшає всередину — без «найближчої точки», вона дає смуги-привиди */
+  float qa = dot(e2, e2);
+  vec2 oc = o2 - vec2(0.0, uR);
+  float qb = dot(oc, e2), disc = qb * qb - qa * (dot(oc, oc) - uR * uR);
+  if (disc > 0.0 && qa > 1e-6){
+    float sq = sqrt(disc), deep = uR - sqrt(max(uR * uR - disc / qa, 0.0));
+    for (int k = 0; k < 2; k++){
+      float t = (-qb + (k == 0 ? -sq : sq)) / qa;
+      vec2 x = oc + e2 * t;
+      if (t > 1e-3 && x.x > 0.0){
+        float th = atan(x.x, -x.y), pen = min(soft * t, 0.05) + uPx * 1.5;
+        if (th <= uThM) occ = max(occ, occAt(uR * th, Y0 + t * Yd, pen, 0.0) * smoothstep(0.0, pen, deep) * (1.0 - smoothstep(0.3 * far, far, t)));
+      }
+    }
+  }
+  return occ;
+}
+
+/* тінь від кутика: довга — у бік від лампи, і широка мʼяка просто під ним */
+float peelShade(vec3 P, vec3 Ll){
+  vec3 Lv = normalize(Ll - P);
+  float a = liftShadow(P, normalize(vec3(Lv.xy * 1.4, Lv.z)), 0.28, 0.42);   /* далека тінь розчиняється, інакше від кінчика тягнеться «шабля» */
+  float b = liftShadow(P, vec3(0.0, 0.0, 1.0), 0.9, 9.0);
+  return 1.0 - (1.0 - 0.60 * a) * (1.0 - 0.52 * b);
+}
+
+vec4 backdrop(vec2 uv, vec2 s){
+  if (uBg == 6) return vec4(0.0);
+  vec3 c = uBgA;
+  if (uBg == 1){
+    vec2 dr = vec2(cos(uBgAng), sin(uBgAng));
+    c = mix(uBgA, uBgB, smoothstep(0.0, 1.0, dot(s, dr) * 0.9 + 0.5));
+  } else if (uBg == 2){
+    float sp = 1.0 - 0.75 * smoothstep(0.15, 1.15, length(s - uLight.xy * 0.5));
+    c = vec3(0.105, 0.11, 0.125) * (0.55 + 0.75 * sp) + (h21(floor(s * 900.0)) - 0.5) * 0.022;
+  } else if (uBg == 3){
+    float f = fbm(s * vec2(9.0, 7.0)) * 0.5 + fbm(s * vec2(240.0, 60.0) + 7.0) * 0.5;
+    c = vec3(0.93, 0.905, 0.86) * (0.9 + 0.16 * f) * (1.0 - 0.10 * dot(s, s));
+  } else if (uBg == 4){
+    float br = fbm(vec2(s.x * 3.0, s.y * 380.0)) * 0.6 + fbm(vec2(s.x * 14.0 + 3.0, s.y * 900.0)) * 0.4;
+    float band = 0.5 + 0.5 * cos((s.x - uLight.x * 0.6) * 2.6 + 0.4);
+    c = vec3(0.50, 0.52, 0.56) * (0.62 + 0.3 * br + 0.42 * band * band);
+  } else if (uBg == 5){
+    c = texture(tBg, (uv - 0.5) * uBgFit + 0.5).rgb;
+  }
+  return vec4(c, 1.0);
+}
+
+void main(){
+  vec2 fc = gl_FragCoord.xy;
+  float mn = min(uRes.x, uRes.y);
+  vec2 s = vec2(fc.x - 0.5 * uRes.x, 0.5 * uRes.y - fc.y) / mn;
+  A2 = vec2(-uD.y, uD.x);
+  vec3 B3 = vec3(A2, 0.0);
+  mat3 RT = transpose(uRot);
+  vec3 eyeW = vec3(0.0, 0.0, EYE);
+  vec3 ro = RT * (eyeW - uPos) / uSize;
+  vec3 rd = RT * normalize(vec3(s, 0.0) - eyeW);
+  vec3 Ll = RT * (uLight - uPos) / uSize;
+  float tC = -ro.z / rd.z;
+  vec3 P0 = ro + tC * rd;
+
+  /* кандидати: 0 — пласка частина, 1 і 2 — дуга циліндра, 3 — пелюстка після загину */
+  float ct[4]; vec3 cv[4]; float ca[4];
+  for (int k = 0; k < 4; k++){ ct[k] = 1e9; cv[k] = vec3(0.0); ca[k] = 1.0; }
+  float X0 = dot(ro.xy, uD) - uC, Xd = dot(rd.xy, uD), Y0 = dot(ro.xy, A2), Yd = dot(rd.xy, A2);
+  if (uPeelOn < 0.5){ ct[0] = tC; cv[0] = vec3(X0 + tC * Xd, Y0 + tC * Yd, 0.0); }
+  else {
+    float Xb = X0 + tC * Xd;
+    if (Xb <= 0.0){ ct[0] = tC; cv[0] = vec3(Xb, Y0 + tC * Yd, 0.0); }
+    float Zc = ro.z - uR;
+    float qa = Xd * Xd + rd.z * rd.z, qb = X0 * Xd + Zc * rd.z, qc = X0 * X0 + Zc * Zc - uR * uR;
+    float disc = qb * qb - qa * qc;
+    if (disc > 0.0 && qa > 1e-9){
+      float sq = sqrt(disc), edge = clamp(disc / (2.0 * qa * uR * uPx), 0.0, 1.0);
+      for (int k = 0; k < 2; k++){
+        float t = (-qb + (k == 0 ? -sq : sq)) / qa;
+        float X = X0 + t * Xd, Z = ro.z + t * rd.z, th = atan(X, uR - Z);
+        if (t > 0.0 && X >= 0.0 && th >= 0.0 && th <= uThM){ ct[1 + k] = t; cv[1 + k] = vec3(uR * th, Y0 + t * Yd, th); ca[1 + k] = edge; }
+      }
+    }
+    vec2 Pm = vec2(uR * sin(uThM), uR * (1.0 - cos(uThM))), Tm = vec2(cos(uThM), sin(uThM));
+    vec2 o2 = vec2(X0, ro.z), e2 = vec2(Xd, rd.z);
+    float den = e2.x * Tm.y - e2.y * Tm.x;
+    if (abs(den) > 1e-7){
+      vec2 w = Pm - o2;
+      float t = (w.x * Tm.y - w.y * Tm.x) / den, l = (w.x * e2.y - w.y * e2.x) / den;
+      if (t > 0.0 && l >= 0.0){ ct[3] = t; cv[3] = vec3(uR * uThM + l, Y0 + t * Yd, uThM); }
+    }
+  }
+
+  vec3 C = vec3(0.0); float A = 0.0;
+  for (int it = 0; it < 4; it++){
+    int bi = -1; float bt = 1e8;
+    for (int k = 0; k < 4; k++) if (ct[k] < bt){ bt = ct[k]; bi = k; }
+    if (bi < 0) break;
+    ct[bi] = 1e9;
+    vec3 v = cv[bi];
+    vec2 q = uD * (uC + v.x) + A2 * v.y + 0.5;
+    if (q.x < -0.01 || q.y < -0.01 || q.x > 1.01 || q.y > 1.01) continue;
+    float th = v.z;
+    /* пелюстка пласка, але світло на ній міняється до кінчика — так вона читається вигнутою */
+    if (bi == 3) th = mix(th, PI, 0.55 * (1.0 - exp(-(v.x - uR * uThM) / (3.0 * uR))));
+    vec3 nOut = vec3(uD * sin(th), -cos(th));
+    vec3 T = vec3(uD * cos(th), sin(th));
+    vec3 P = ro + bt * rd;
+    vec3 V = -rd, L = normalize(Ll - P);
+    vec4 sc;
+    if (dot(rd, nOut) < 0.0) sc = shadeBack(q, nOut, V, L);
+    else {
+      sc = shadeFront(q, P, -nOut, T, B3, V, L);
+      if (bi == 0){ if (uPeelOn > 0.5 && sc.a > 0.0) sc.rgb *= 1.0 - uPeelSh * peelShade(P, Ll); }
+      else sc.rgb *= 0.5 + 0.5 * cos(th) * cos(th);   /* лице, що йде вгору по дузі: плавно темнішає від лінії загину */
+    }
+    sc.a *= ca[bi];
+    C += (1.0 - A) * sc.rgb * sc.a; A += (1.0 - A) * sc.a;
+    if (A > 0.995) break;
+  }
+
+  if (A < 0.995){
+    vec2 uv = vec2(fc.x / uRes.x, 1.0 - fc.y / uRes.y);
+    vec4 bg = backdrop(uv, s);
+    vec3 L0 = normalize(Ll - P0);
+    vec2 po = P0.xy + L0.xy / max(L0.z, 0.3) * uShDist;
+    float sd = sdf2(po + 0.5).x;
+    float sh = (1.0 - smoothstep(-uShBlur, uShBlur, sd)) * uShadow;
+    if (uPeelOn > 0.5){
+      sh *= 1.0 - smoothstep(-uShBlur, uR * 0.6 + uShBlur, dot(po, uD) - uC);   /* під піднятим кутиком пласка тінь плавно сходить нанівець */
+      float ls = peelShade(P0, Ll) * uPeelSh;
+      sh = 1.0 - (1.0 - sh) * (1.0 - ls);
+      float inC = smoothstep(uPx, -uPx, sdf2(P0.xy + 0.5).x) * step(0.0, dot(P0.xy, uD) - uC);
+      float lum = dot(bg.rgb, vec3(0.3, 0.55, 0.15));
+      bg.rgb += (lum < 0.5 ? 0.045 : -0.05) * uGhost * inC * bg.a;
+    }
+    bg.rgb *= 1.0 - sh; bg.a += (1.0 - bg.a) * sh;
+    C += (1.0 - A) * bg.rgb; A += (1.0 - A) * bg.a;
+  }
+  fragColor = vec4(C, A);
+}`;
+  function compile(type, src){
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) fail("shader: " + gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)){ fail("link: " + gl.getProgramInfoLog(prog)); status("Помилка WebGL: шейдер"); }
+  gl.useProgram(prog);
+  gl.bindVertexArray(gl.createVertexArray());
+  const UL = {};
+  const loc = n => (n in UL ? UL[n] : (UL[n] = gl.getUniformLocation(prog, n)));
+  const u1f = (n, v) => gl.uniform1f(loc(n), v), u1i = (n, v) => gl.uniform1i(loc(n), v);
+  const u2f = (n, a, b) => gl.uniform2f(loc(n), a, b), u3f = (n, v) => gl.uniform3f(loc(n), v[0], v[1], v[2]);
+  const hex3 = c => { const n = parseInt(String(c).slice(1), 16) || 0; return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+
+  function mkTex(){ const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; }
+  const TEX = { main:{ sdf:mkTex(), art:mkTex(), artN:1 }, thumb:{ sdf:mkTex(), art:mkTex(), artN:1 } };
+  const texBg = mkTex(); let bgAspect = 1;
+  gl.bindTexture(gl.TEXTURE_2D, texBg); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([60, 60, 66, 255]));
+  function uploadField(f, set){
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.bindTexture(gl.TEXTURE_2D, set.sdf);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, f.n, f.n, 0, gl.RGBA, gl.FLOAT, f.data);
+    gl.bindTexture(gl.TEXTURE_2D, set.art);
+    if (f.art){
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, f.art);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      set.artN = f.art.width;
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 0]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      set.artN = 1;
+    }
+    set.field = f;
+  }
+
+  /* ================= кадр ================= */
+  const EYE = 2.6;
+  const mmul = (a, b) => { const r = new Array(9); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j]; return r; };
+  const rotX = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; };
+  const rotY = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
+  const rotZ = a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };
+  function span(f, d){ let mx = -1e9, mn = 1e9; const a = f.pts; for (let i = 0; i < a.length; i += 2){ const h = a[i] * d[0] + a[i + 1] * d[1]; if (h > mx) mx = h; if (h < mn) mn = h; } return [mn, mx]; }
+  /* усе, що залежить від часу: нахил, лампа, лінія загину. Кожен рух — ціле число періодів за цикл, тож луп безшовний */
+  function frameState(p, t, o){
+    const ph = ((t / p.dur) % 1 + 1) % 1, a = TAU * ph, pt = o.ptr, k = pt ? pt.k : 0, px = pt ? pt.x : 0, py = pt ? pt.y : 0;
+    const tl = p.tilt * D2R;
+    const ay = px * tl * k + p.aWob * 0.14 * Math.sin(a), ax = -py * tl * k + p.aWob * 0.10 * Math.cos(a);
+    const R = mmul(rotZ(p.roll * D2R + p.aWob * 0.03 * Math.sin(a + 1.1)), mmul(rotX(ax), rotY(ay)));
+    const pos = [0, p.aWob * 0.012 * Math.sin(a), 0];
+    const light = [(-0.34) * (1 - k) + px * 0.62 * k + p.aShim * 0.42 * Math.cos(a), (-0.44) * (1 - k) + py * 0.62 * k + p.aShim * 0.42 * Math.sin(a), 1.25];
+    const ang = p.peelDir * D2R, d = [Math.cos(ang), Math.sin(ang)], sp = span(o.field, d), sl = Math.max(1e-4, sp[1] - sp[0]);
+    const pe = o.rawPeel ? p.peel : p.peel * (1 - p.aPeel * (0.5 - 0.5 * Math.cos(a)));   /* на початку циклу кутик відклеєний рівно як на повзунку */
+    const len = pe * sl, r = Math.min(p.curl / 1000, 0.5 * len + 0.004);
+    const sweepPos = p.aSweep ? -1.3 + 2.6 * ph : 0.12 + 0.5 * (light[0] * 0.9285 - light[1] * 0.3714);
+    return { R, pos, size:p.size, light, d, c:sp[1] - len, r, thM:PI * (1 - 0.42 * p.lift), peelOn:len > 0.003, sweepPos, hmin:sp[0], hmax:sp[1] };
+  }
+  let fbo = null;
+  function draw(p, t, o){
+    const st = frameState(p, t, o), w = o.w, h = o.h, mn = Math.min(w, h), set = o.tex, R = st.R;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, o.fbo || null);
+    gl.viewport(0, 0, w, h);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, set.sdf);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, set.art);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, texBg);
+    u1i("tSdf", 0); u1i("tArt", 1); u1i("tBg", 2);
+    u2f("uRes", w, h);
+    const upx = 1 / (st.size * mn);
+    u1f("uPx", upx); u1f("uFd", Math.max(upx, 1 / o.field.n) * 1.5);
+    u1i("uArtMode", o.field.mode); u1f("uArtLod", Math.max(0, Math.log2(set.artN * upx)));
+    gl.uniformMatrix3fv(loc("uRot"), false, [R[0], R[3], R[6], R[1], R[4], R[7], R[2], R[5], R[8]]);
+    u3f("uPos", st.pos); u1f("uSize", st.size); u3f("uLight", st.light);
+    u3f("uFillA", hex3(p.fillA)); u3f("uFillB", hex3(p.grad ? p.fillB : p.fillA));
+    const ga = p.gradAng * D2R; u2f("uFillDir", Math.cos(ga) / FIT, Math.sin(ga) / FIT);
+    u1i("uBMat", MAT_ID[p.bmat] || 0); u3f("uBCol", hex3(p.bcol));
+    u1i("uFoil", MAT_ID[p.foil] || 1); u1f("uArtFoil", p.artFoil);
+    u1i("uPat", PAT_ID[p.pat] || 0); u1f("uPatScale", p.patScale); u1f("uPatAmt", p.patAmt); u1f("uPatAng", p.patAng * D2R);
+    u1f("uHoloFreq", p.freq); u1f("uHoloSat", p.sat); u1f("uHue", p.hue);
+    u1f("uCoat", p.coat); u1f("uBevel", p.bevel); u1f("uEmboss", p.emboss);
+    u1f("uSweep", p.sweep); u1f("uSweepPos", st.sweepPos);
+    u1f("uPeelOn", st.peelOn ? 1 : 0); u2f("uD", st.d[0], st.d[1]); u1f("uC", st.c); u1f("uR", st.r); u1f("uThM", st.thM);
+    u1i("uBack", BACK_ID[p.back] || 0); u1f("uBackGrid", p.grid ? 1 : 0); u1f("uGhost", p.ghost);
+    u1f("uShadow", p.shadow); u1f("uShDist", p.shDist / 1000); u1f("uShBlur", Math.max(0.002, p.shBlur / 1000)); u1f("uPeelSh", p.peelSh);
+    const bgm = o.bg || p.bgMode;
+    u1i("uBg", BG_ID[bgm] == null ? 0 : BG_ID[bgm]); u3f("uBgA", hex3(p.bgA)); u3f("uBgB", hex3(p.bgB)); u1f("uBgAng", p.bgAng * D2R);
+    const ca = w / h; u2f("uBgFit", ca > bgAspect ? 1 : ca / bgAspect, ca > bgAspect ? bgAspect / ca : 1);
+    gl.disable(gl.BLEND);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return st;
+  }
+
+  /* ================= розмір ================= */
+  let W = 0, H = 0;
+  function ratioWH(){ const [a, b] = P.ratio.split(":").map(Number); return a / b; }
+  function sizeFor(base){ const r = ratioWH(); let w, h; if (r >= 1){ w = base; h = Math.round(w / r); } else { h = base; w = Math.round(h * r); } return [Math.max(2, w - w % 2), Math.max(2, h - h % 2)]; }
+  const MAXTEX = Math.min(4096, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096);
+  function exportLong(){ return Math.min(MAXTEX, P.res * P.exScale); }
+  function resize(){
+    [W, H] = sizeFor(P.res); out.width = W; out.height = H; dirty = true;
+    const [ew, eh] = sizeFor(exportLong());
+    $("dims").textContent = `${W} × ${H}px · експорт ${ew} × ${eh}`;
+  }
+
+  /* ================= стан кадру, поле, взаємодія ================= */
+  let playing = true, tNow = 0, lastTs = performance.now(), busy = false, dirty = true, fieldDirty = true, lastSt = null;
+  let mainField = null;
+  const ptr = { x:0, y:0, k:0, tx:0, ty:0, over:false };
+  let drag = null;
+  /* поки тягнуть повзунок, поле рахується у половинній роздільності (≈4× швидше), а за мить тиші — у повній */
+  let fieldEditAt = -1e9, fieldHiAt = 0;
+  function rebuild(n){
+    fieldDirty = false; fieldHiAt = 0;
+    try { mainField = buildField(P, n || FIELD); uploadField(mainField, TEX.main); }
+    catch (e){ fail("field: " + (e && e.message || e)); }
+    dirty = true;
+  }
+  const opts = extra => Object.assign({ field:mainField, tex:TEX.main, w:out.width, h:out.height, ptr, rawPeel:!!drag }, extra);
+  function tick(){
+    requestAnimationFrame(tick);
+    const ts = performance.now(), dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+    if (busy) return;
+    if (fieldDirty){ const quick = mainField && ts - fieldEditAt < 400; rebuild(quick ? FIELD / 2 : FIELD); if (quick) fieldHiAt = ts + 260; }
+    else if (fieldHiAt && ts > fieldHiAt) rebuild(FIELD);
+    if (!mainField) return;
+    if (playing) tNow = (tNow + dt) % P.dur;
+    const tk = ptr.over ? 1 : 0, moving = Math.abs(ptr.tx - ptr.x) + Math.abs(ptr.ty - ptr.y) + Math.abs(tk - ptr.k) > 0.002;
+    ptr.x += (ptr.tx - ptr.x) * 0.16; ptr.y += (ptr.ty - ptr.y) * 0.16; ptr.k += (tk - ptr.k) * 0.12;
+    if (!(playing || dirty || moving || drag)) return;
+    dirty = false;
+    lastSt = draw(P, tNow, opts());
+  }
+  /* точка полотна → координати на площині наліпки (той самий промінь, що й у шейдері) */
+  function toLocal(e){
+    const r = out.getBoundingClientRect(), mn = Math.min(r.width, r.height), st = lastSt;
+    const sx = (e.clientX - r.left - r.width / 2) / mn, sy = (e.clientY - r.top - r.height / 2) / mn;
+    if (!st) return [sx, sy];
+    const R = st.R, mulT = v => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
+    const ro = mulT([-st.pos[0], -st.pos[1], EYE - st.pos[2]]).map(v => v / st.size), l = Math.hypot(sx, sy, EYE), rd = mulT([sx / l, sy / l, -EYE / l]);
+    const t = -ro[2] / rd[2];
+    return [ro[0] + t * rd[0], ro[1] + t * rd[1]];
+  }
+  function nearestEdge(m){ const a = mainField.pts; let bd = 1e9, bx = 0, by = 0; for (let i = 0; i < a.length; i += 2){ const dx = a[i] - m[0], dy = a[i + 1] - m[1], d = dx * dx + dy * dy; if (d < bd){ bd = d; bx = a[i]; by = a[i + 1]; } } return { p:[bx, by], d:Math.sqrt(bd) }; }
+  function peelTo(C, m){
+    const vx = C[0] - m[0], vy = C[1] - m[1], l = Math.hypot(vx, vy);
+    if (l < 0.012){ P.peel = 0; CTRL.peel.sync(); return; }
+    const d = [vx / l, vy / l], sp = span(mainField, d), sl = Math.max(1e-4, sp[1] - sp[0]);
+    const hC = C[0] * d[0] + C[1] * d[1], hM = m[0] * d[0] + m[1] * d[1];
+    let r = P.curl / 1000, len = 0;
+    for (let i = 0; i < 3; i++){ len = clamp(sp[1] - (hM + hC - PI * r) / 2, 0, sl); r = Math.min(P.curl / 1000, 0.5 * len + 0.004); }
+    P.peel = +clamp(len / sl, 0, 1).toFixed(3); P.peelDir = Math.round(Math.atan2(d[1], d[0]) / D2R);
+    CTRL.peel.sync(); CTRL.peelDir.sync(); CTRL.corner.sync(); dirty = true;
+  }
+  function ptrTarget(e){ const r = out.getBoundingClientRect(); ptr.tx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1); ptr.ty = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1); ptr.over = true; }
+  out.addEventListener("pointerdown", e => {
+    if (busy || !mainField || (e.pointerType === "mouse" && e.button !== 0)) return;
+    const m = toLocal(e), ne = nearestEdge(m);
+    if (ne.d > 0.2) return;
+    e.preventDefault(); try { out.setPointerCapture(e.pointerId); } catch (err) {}
+    drag = { C:ne.p, id:e.pointerId, m0:m, moved:false }; out.style.cursor = "grabbing";
+  });
+  out.addEventListener("pointermove", e => {
+    ptrTarget(e);
+    if (drag && e.pointerId === drag.id){
+      const m = toLocal(e);
+      if (!drag.moved && Math.hypot(m[0] - drag.m0[0], m[1] - drag.m0[1]) < 0.01) return;
+      drag.moved = true; peelTo(drag.C, m);
+    } else if (mainField && !busy){ out.style.cursor = nearestEdge(toLocal(e)).d < 0.2 ? "grab" : "default"; }
+  });
+  /* після відпускання анімація стартує з фази, де кутик відклеєний рівно настільки, як його залишили — без стрибка */
+  const endDrag = e => { if (drag && e.pointerId === drag.id){ if (drag.moved) tNow = 0; drag = null; out.style.cursor = "grab"; dirty = true; } };
+  out.addEventListener("pointerup", endDrag); out.addEventListener("pointercancel", endDrag);
+  out.addEventListener("pointerleave", () => { ptr.over = false; });
+  function setPlaying(v){ playing = v; $("icoPlay").classList.toggle("hide", v); $("icoPause").classList.toggle("hide", !v); }
+  $("playBtn").addEventListener("click", () => setPlaying(!playing));
+
+  /* ================= UI ================= */
+  const CTRL = {}, GROUPS = {};
+  const R = (key, label, min, max, step, dec) => ({ t:"range", key, label, min, max, step, dec:dec || 0 });
+  const SW = (key, label) => ({ t:"switch", key, label });
+  const COL = (keys, id) => ({ t:"colors", keys, id });
+  const CUSTOM = id => ({ t:"custom", id });
+  const PANES = {
+    source:[
+      { h:"Джерело", items:[CUSTOM("srcs"), CUSTOM("shapes"), CUSTOM("text"), SW("upper", "Великі літери"), CUSTOM("fonts"), CUSTOM("fileBtns"),
+          SW("cutWhite", "Прибрати світлий фон"), R("tol", "Допуск фону", 0.02, 0.5, 0.01, 2)],
+        note:"Силует малюнка стає формою наліпки. Файл із прозорим тлом (PNG, WebP, SVG) можна перетягнути на полотно або вставити через ⌘V; так само вставляється SVG-код із Figma (Copy as SVG)." },
+      { id:"fill", h:"Заливка", items:[COL([["fillA","Колір"],["fillB","Колір 2"]], "fillCols"), SW("grad", "Градієнт"), R("gradAng", "Кут градієнта", 0, 360, 1, 0)] },
+      { h:"Розміщення", items:[R("size", "Розмір наліпки", 0.4, 1.6, 0.01, 2), R("roll", "Поворот", -45, 45, 0.5, 1)] },
+    ],
+    sticker:[
+      { h:"Контур", items:[R("border", "Ширина контуру", 0, 90, 1, 0), R("smooth", "Згладити виріз", 0, 40, 1, 0), R("holes", "Заливати отвори", 0, 1, 0.01, 2),
+          CUSTOM("bmats"), COL([["bcol","Колір контуру"]], "bcolWrap")],
+        note:"Контур — це силует, розширений на задану ширину зі скругленими кутами. «Згладити виріз» закриває вузькі щілини між літерами, «Заливати отвори» прибирає дірки всередині (спершу малі, на одиниці — всі)." },
+      { h:"Фольга", items:[CUSTOM("foils"), R("artFoil", "Фольга на малюнку", 0, 1, 0.01, 2), CUSTOM("pats"),
+          R("patScale", "Масштаб візерунка", 10, 200, 1, 0), R("patAmt", "Сила візерунка", 0, 1, 0.01, 2), R("patAng", "Кут решітки", 0, 180, 1, 0),
+          R("freq", "Щільність райдуги", 0.5, 12, 0.1, 1), R("sat", "Насиченість райдуги", 0, 1, 0.01, 2), R("hue", "Зсув відтінку", 0, 1, 0.01, 2)],
+        note:"На нулі малюнок друкується своїми кольорами, на одиниці стає суцільною фольгою, посередині фольга лежить поверх кольору як ламінат. Райдуга зсувається разом із нахилом і лампою — ведіть мишею по полотну." },
+      { h:"Покриття", items:[R("coat", "Глянець", 0, 1, 0.01, 2), R("bevel", "Товщина краю", 0, 1, 0.01, 2), R("emboss", "Тиснення малюнка", 0, 1, 0.01, 2)] },
+    ],
+    peel:[
+      { h:"Відклеювання", items:[CUSTOM("corners"), R("peel", "Наскільки відклеєно", 0, 1, 0.005, 2), R("peelDir", "Напрям", -180, 180, 1, 0),
+          R("curl", "Радіус загину", 10, 140, 1, 0), R("lift", "Підйом кутика", 0, 1, 0.01, 2)],
+        note:"Візьміться за край наліпки просто на полотні й потягніть: кутик піде за курсором. Загин — справжній циліндр, тому видно зворот, обʼєм і тінь." },
+      { h:"Зворот і тіні", items:[CUSTOM("backs"), SW("grid", "Сітка на звороті"), R("ghost", "Слід на поверхні", 0, 1, 0.01, 2), R("peelSh", "Тінь від кутика", 0, 1, 0.01, 2)] },
+    ],
+    scene:[
+      { h:"Світло", items:[R("tilt", "Нахил за курсором", 0, 25, 0.5, 1), R("sweep", "Смуга блиску", 0, 1, 0.01, 2), R("shadow", "Тінь наліпки", 0, 1, 0.01, 2),
+          R("shBlur", "Мʼякість тіні", 2, 60, 1, 0), R("shDist", "Відстань тіні", 0, 40, 1, 0)] },
+      { h:"Рух", items:[R("aPeel", "Кутик дихає", 0, 1, 0.01, 2), R("aShim", "Перелив фольги", 0, 1, 0.01, 2), R("aWob", "Погойдування", 0, 1, 0.01, 2), SW("aSweep", "Блиск пробігає по наліпці")],
+        note:"Кожен рух вкладається у цілий цикл, тому відео зациклюється без стику." },
+      { h:"Тло", items:[CUSTOM("bgs"), COL([["bgA","Колір тла"],["bgB","Другий колір"]], "bgCols"), R("bgAng", "Кут градієнта тла", 0, 360, 1, 0), CUSTOM("bgPhoto")] },
+      { h:"Полотно", items:[CUSTOM("ratios"), R("res", "Роздільність (превʼю)", 600, 2000, 50, 0)] },
+    ],
+    export:[
+      { h:"Статика", items:[CUSTOM("still"), R("exScale", "Масштаб експорту", 1, 4, 1, 0)],
+        note:"PNG зберігає прозорість: оберіть тло «Прозоре», і у файлі залишаться лише наліпка та її тінь. Статичний кадр — це поточна мить анімації." },
+      { h:"Відео", items:[CUSTOM("video")] },
+      { items:[CUSTOM("reset")] },
+    ],
+  };
+  const FIELD_KEYS = { src:1, shape:1, text:1, upper:1, font:1, cutWhite:1, tol:1, border:1, smooth:1, holes:1 };
+  function onParam(key){
+    if (key === "res" || key === "exScale") resize();
+    if (key === "dur") tNow %= P.dur;
+    if (FIELD_KEYS[key]){ fieldDirty = true; fieldEditAt = performance.now(); }
+    if (key === "peelDir") CTRL.corner.sync();
+    if (key === "grad" || key === "cutWhite" || key === "artFoil") syncRows();
+    dirty = true;
+  }
+  function mkRange(it){
+    const w = document.createElement("div"); w.className = "prm"; w.dataset.key = it.key;
+    w.innerHTML = `<div class="row"><label class="lbl">${it.label}</label><span class="val"></span></div><input type="range" min="${it.min}" max="${it.max}" step="${it.step}">`;
+    const inp = w.querySelector("input"), val = w.querySelector(".val");
+    const fmt = it.key === "exScale" ? (x => x + "×") : (x => Number(x).toFixed(it.dec));
+    inp.addEventListener("input", () => { P[it.key] = parseFloat(inp.value); val.textContent = fmt(P[it.key]); onParam(it.key); });
+    CTRL[it.key] = { el:w, sync(){ inp.value = P[it.key]; val.textContent = fmt(P[it.key]); } };
+    return w;
+  }
+  function mkSwitch(it){
+    const w = document.createElement("div"); w.className = "switch-row";
+    w.innerHTML = `<span class="lbl">${it.label}</span><label class="switch"><input type="checkbox"><span class="track"></span></label>`;
+    const cb = w.querySelector("input");
+    cb.addEventListener("change", () => { P[it.key] = cb.checked; onParam(it.key); });
+    CTRL[it.key] = { el:w, sync(){ cb.checked = !!P[it.key]; } };
+    return w;
+  }
+  function mkColors(it){
+    const g = document.createElement("div"); g.className = "colors" + (it.keys.length > 2 ? " c3" : ""); g.style.marginTop = "12px";
+    it.keys.forEach(([key, label]) => {
+      const f = document.createElement("div"); f.className = "color-field";
+      f.innerHTML = `<span>${label}</span><div class="color-wrap"><input type="color"><span class="hex"></span></div>`;
+      const inp = f.querySelector("input"), hx = f.querySelector(".hex");
+      inp.addEventListener("input", () => { P[key] = inp.value; hx.textContent = inp.value.toUpperCase(); onParam(key); });
+      CTRL[key] = { el:f, sync(){ inp.value = P[key]; hx.textContent = P[key].toUpperCase(); } };
+      g.appendChild(f);
+    });
+    if (it.id) CTRL[it.id] = { el:g, sync(){} };
+    return g;
+  }
+  function tiles(cls, list, key, onPick, render){
+    const box = document.createElement("div"); box.className = cls;
+    list.forEach(([id, label]) => {
+      const b = document.createElement("div"); b.className = "preset"; b.dataset.id = id;
+      if (render) render(b, id, label); else b.textContent = label;
+      b.addEventListener("click", () => onPick(id));
+      box.appendChild(b);
+    });
+    CTRL[key] = { el:box, sync(){ box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.id === String(P[key]))); } };
+    return box;
+  }
+  const pick = key => id => { P[key] = id; CTRL[key].sync(); onParam(key); syncRows(); };
+  const btnRow = html => { const w = document.createElement("div"); w.className = "btns-grid gap"; w.innerHTML = html; return w; };
+  const CUSTOMS = {
+    srcs(){ return tiles("presets c3", SRCS, "src", id => { if (id === "file" && !userSrc){ $("file").click(); return; } pick("src")(id); }); },
+    shapes(){
+      const box = tiles("presets c4 shapes gap", Object.keys(SHAPES).map(k => [k, SHAPES[k].name]), "shape", pick("shape"),
+        (b, id, label) => { const cv = document.createElement("canvas"); cv.width = 72; cv.height = 72; drawShape(cv.getContext("2d"), id, 72, 0.92); b.title = label; b.appendChild(cv); });
+      return box;
+    },
+    text(){
+      const ta = document.createElement("textarea"); ta.className = "ta gap"; ta.id = "text"; ta.rows = 2; ta.spellcheck = false; ta.maxLength = 80;
+      ta.addEventListener("input", () => { P.text = ta.value; onParam("text"); });
+      CTRL.text = { el:ta, sync(){ if (ta.value !== P.text) ta.value = P.text; } };
+      return ta;
+    },
+    fonts(){
+      const w = document.createElement("div"); w.className = "gap";
+      const box = tiles("presets c2 fonts", Object.keys(FONTS).map(k => [k, k === "Archivo Black" ? "Archivo" : k === "Playfair Display" ? "Playfair" : k]), "font", setFont,
+        (b, id, label) => { b.textContent = label; b.style.fontFamily = FONTS[id].css; b.style.fontWeight = FONTS[id].w; });
+      box.id = "fonts"; w.appendChild(box);
+      const b = btnRow(`<button class="btn full" id="btnFont">Завантажити шрифт</button>`); w.appendChild(b);
+      b.querySelector("button").addEventListener("click", () => $("fontFile").click());
+      CTRL.fontsWrap = { el:w, sync(){} };
+      return w;
+    },
+    fileBtns(){
+      const w = btnRow(`<button class="btn" id="btnFile">Відкрити файл</button><button class="btn" id="btnPaste">Вставити SVG</button>`);
+      w.querySelector("#btnFile").addEventListener("click", () => $("file").click());
+      w.querySelector("#btnPaste").addEventListener("click", async () => {
+        try { const t = await navigator.clipboard.readText(); if (/<svg[\s>]/i.test(t)) loadSvgText(t); else alert("У буфері немає SVG-коду. Скопіюйте шар у Figma через Copy as SVG."); }
+        catch (e) { alert("Браузер не дав прочитати буфер. Натисніть ⌘V просто на сторінці."); }
+      });
+      CTRL.fileBtns = { el:w, sync(){} };
+      return w;
+    },
+    bmats(){ return tiles("presets c4 gap", BMATS, "bmat", pick("bmat")); },
+    foils(){ return tiles("presets c3", FOILS, "foil", pick("foil")); },
+    pats(){ return tiles("presets c4 gap", PATS, "pat", pick("pat")); },
+    corners(){
+      const ico = rot => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(${rot} 12 12)"><path d="M5 5h8l6 6v8H5z"/><path d="M13 5v6h6"/></g></svg>`;
+      const rots = { tl:-90, tr:0, bl:180, br:90 }, names = { tl:"Лівий верхній кут", tr:"Правий верхній кут", bl:"Лівий нижній кут", br:"Правий нижній кут" };
+      const box = tiles("presets c4 corners", ["tl","tr","bl","br"].map(k => [k, names[k]]), "corner", id => { P.peelDir = CORNERS[id]; if (P.peel < 0.05) P.peel = 0.3; CTRL.peelDir.sync(); CTRL.peel.sync(); CTRL.corner.sync(); dirty = true; },
+        (b, id, label) => { b.innerHTML = ico(rots[id]); b.title = label; });
+      CTRL.corner.sync = () => box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", CORNERS[b.dataset.id] === P.peelDir));
+      return box;
+    },
+    backs(){ return tiles("presets c3", BACKS, "back", pick("back")); },
+    bgs(){ return tiles("presets c4", BGS, "bgMode", id => { if (id === "photo" && !bgLoaded){ $("bgFile").click(); return; } pick("bgMode")(id); }); },
+    bgPhoto(){
+      const w = btnRow(`<button class="btn full" id="btnBg">Обрати фото для тла</button>`);
+      w.querySelector("button").addEventListener("click", () => $("bgFile").click());
+      CTRL.bgPhoto = { el:w, sync(){} };
+      return w;
+    },
+    ratios(){ return tiles("presets c4", ["1:1","4:5","9:16","16:9","3:4","4:3","3:2","2:1"].map(r => [r, r]), "ratio", r => { P.ratio = r; resize(); CTRL.ratio.sync(); }); },
+    still(){
+      const w = document.createElement("div"); w.className = "btns-grid";
+      w.innerHTML = `<button class="btn primary" id="exPng">PNG</button><button class="btn" id="exJpg">JPG</button>`;
+      return w;
+    },
+    video(){
+      const w = document.createElement("div");
+      w.innerHTML = `<div class="row"><label class="lbl">FPS</label></div><select id="fps"><option>24</option><option>30</option><option>60</option></select>`;
+      [R("dur", "Тривалість циклу (с)", 2, 20, 0.5, 1), R("bitrate", "Бітрейт (Мбіт/с)", 2, 40, 1, 0)].forEach(it => w.appendChild(mkRange(it)));
+      const b = document.createElement("div"); b.className = "btns-grid"; b.style.marginTop = "12px";
+      b.innerHTML = `<button class="btn rec full" id="exMp4"><span id="mp4Label">Рендер у .mp4</span></button>`;
+      w.appendChild(b);
+      const n = document.createElement("div"); n.className = "note";
+      n.textContent = "Ролик рендериться покадрово локально (WebCodecs), нічого не вивантажується. У відео немає прозорості: замість прозорого тла береться колір тла.";
+      w.appendChild(n);
+      const fps = w.querySelector("#fps");
+      fps.addEventListener("change", () => { P.fps = parseInt(fps.value, 10); });
+      CTRL.fps = { sync(){ fps.value = String(P.fps); } };
+      return w;
+    },
+    reset(){
+      const w = document.createElement("div"); w.className = "btns-grid";
+      w.innerHTML = `<button class="btn full" id="reset">Скинути всі налаштування</button>`;
+      return w;
+    },
+  };
+  const MK = { range:mkRange, switch:mkSwitch, colors:mkColors };
+  function buildPanes(){
+    Object.entries(PANES).forEach(([pane, gs]) => {
+      const host = document.querySelector(`[data-pane="${pane}"]`);
+      gs.forEach(g => {
+        const grp = document.createElement("div"); grp.className = "group";
+        if (g.id) GROUPS[g.id] = grp;
+        if (g.h){ const h = document.createElement("h2"); h.textContent = g.h; grp.appendChild(h); }
+        g.items.forEach(it => grp.appendChild(it.t === "custom" ? CUSTOMS[it.id]() : MK[it.t](it)));
+        if (g.note){ const n = document.createElement("div"); n.className = "note"; n.textContent = g.note; grp.appendChild(n); }
+        host.appendChild(grp);
+      });
+    });
+    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll("[data-pane]").forEach(x => x.classList.remove("active"));
+      t.classList.add("active"); document.querySelector(`[data-pane="${t.dataset.tab}"]`).classList.add("active");
+    }));
+  }
+  /* видно лише ті рядки, які зараз на щось впливають */
+  function syncRows(){
+    const show = (k, v) => { if (CTRL[k] && CTRL[k].el) CTRL[k].el.classList.toggle("off", !v); };
+    const s = P.src, holo = P.bmat === "holo" || (P.foil === "holo" && P.artFoil > 0.003);
+    show("shape", s === "shape"); show("text", s === "text"); show("upper", s === "text"); show("fontsWrap", s === "text");
+    show("fileBtns", s === "file"); show("cutWhite", s === "file"); show("tol", s === "file" && P.cutWhite);
+    GROUPS.fill.classList.toggle("off", s === "file");
+    show("fillB", P.grad); show("gradAng", P.grad);
+    show("bcolWrap", P.bmat === "vinyl");
+    ["pat","patScale","patAmt","patAng","freq","sat","hue"].forEach(k => show(k, holo));
+    show("patScale", holo && P.pat !== "plain"); show("patAmt", holo && P.pat !== "plain");
+    show("bgCols", P.bgMode === "color" || P.bgMode === "grad" || P.bgMode === "none");
+    show("bgB", P.bgMode === "grad"); show("bgAng", P.bgMode === "grad"); show("bgPhoto", P.bgMode === "photo");
+  }
+  function syncUI(){ Object.values(CTRL).forEach(c => c.sync()); syncRows(); }
+  let scene = "";
+  function applyScene(id){
+    const s = SCENES[id]; if (!s) return;
+    Object.assign(P, SCENE_BASE, s.p); scene = id; fieldDirty = true; dirty = true; syncUI();
+  }
+  async function setFont(id){
+    if (!FONTS[id]) return;
+    P.font = id; CTRL.font.sync();
+    try { await document.fonts.load(fontStr(P, 40), P.text || "A"); } catch (e) {}
+    fieldDirty = true;
+  }
+
+  /* ================= файли користувача ================= */
+  function loadImageUrl(url, revoke){
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (revoke) URL.revokeObjectURL(url); res(im); }; im.onerror = () => { if (revoke) URL.revokeObjectURL(url); rej(new Error("image")); }; im.src = url; });
+  }
+  async function setUserImage(im){
+    if (!(im.naturalWidth || im.width)) throw new Error("empty");
+    userSrc = im; user = null; P.src = "file"; scene = ""; fieldDirty = true; syncUI();
+  }
+  async function loadSvgText(txt){
+    try {
+      const doc = new DOMParser().parseFromString(txt.slice(txt.search(/<svg[\s>]/i)), "image/svg+xml"), root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) throw new Error("svg");
+      const vb = (root.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
+      let w = parseFloat(root.getAttribute("width")), h = parseFloat(root.getAttribute("height"));
+      if (!(w > 0) || !(h > 0) || /%/.test(root.getAttribute("width") || "")){ w = vb.length === 4 && vb[2] > 0 ? vb[2] : 512; h = vb.length === 4 && vb[3] > 0 ? vb[3] : 512; }
+      if (vb.length !== 4) root.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      const k = 2048 / Math.max(w, h);
+      root.setAttribute("width", Math.round(w * k)); root.setAttribute("height", Math.round(h * k));
+      if (!root.getAttribute("xmlns")) root.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)], { type:"image/svg+xml" }));
+      await setUserImage(await loadImageUrl(url, true));
+    } catch (e) { alert("Не вдалося прочитати SVG."); }
+  }
+  async function loadFile(f){
+    if (!f) return;
+    if (/\.(ttf|otf|woff2?)$/i.test(f.name)) return loadFont(f);
+    try {
+      if (/svg/i.test(f.type) || /\.svg$/i.test(f.name)) return loadSvgText(await f.text());
+      await setUserImage(await loadImageUrl(URL.createObjectURL(f), true));
+    } catch (e) { alert("Не вдалося відкрити зображення."); }
+  }
+  async function loadFont(f){
+    if (!f) return;
+    try {
+      const face = new FontFace("StickerCustom", await f.arrayBuffer()); await face.load(); document.fonts.add(face);
+      const name = f.name.replace(/\.[^.]+$/, "").slice(0, 18) || "Custom";
+      FONTS.custom = { css:'"StickerCustom", sans-serif', w:400 };
+      let b = document.querySelector('#fonts .preset[data-id="custom"]');
+      if (!b){ b = document.createElement("div"); b.className = "preset"; b.dataset.id = "custom"; b.addEventListener("click", () => setFont("custom")); $("fonts").appendChild(b); }
+      b.textContent = name; b.style.fontFamily = FONTS.custom.css;
+      P.src = "text"; syncUI(); setFont("custom");
+    } catch (e) { alert("Не вдалося відкрити шрифт."); }
+  }
+  let bgLoaded = false;
+  async function loadBg(f){
+    if (!f) return;
+    try {
+      const im = await loadImageUrl(URL.createObjectURL(f), true), k = Math.min(1, 2048 / Math.max(im.naturalWidth, im.naturalHeight));
+      const cv = document.createElement("canvas"); cv.width = Math.max(2, Math.round(im.naturalWidth * k)); cv.height = Math.max(2, Math.round(im.naturalHeight * k));
+      cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
+      gl.bindTexture(gl.TEXTURE_2D, texBg); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      bgAspect = cv.width / cv.height; bgLoaded = true; P.bgMode = "photo"; syncUI(); dirty = true;
+    } catch (e) { alert("Не вдалося відкрити зображення."); }
+  }
+  $("btnOpen").addEventListener("click", () => $("file").click());
+  $("file").addEventListener("change", e => { loadFile(e.target.files[0]); e.target.value = ""; });
+  $("fontFile").addEventListener("change", e => { loadFont(e.target.files[0]); e.target.value = ""; });
+  $("bgFile").addEventListener("change", e => { loadBg(e.target.files[0]); e.target.value = ""; });
+  const stage = $("stage");
+  ["dragenter","dragover"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add("dragging"); }));
+  ["dragleave","drop"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove("dragging"); }));
+  stage.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadFile(f); });
+  window.addEventListener("paste", e => {
+    if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
+    const cd = e.clipboardData; if (!cd) return;
+    const f = Array.from(cd.files || []).find(x => /^image\//.test(x.type));
+    if (f){ e.preventDefault(); loadFile(f); return; }
+    const t = cd.getData("text/plain") || "";
+    if (/<svg[\s>]/i.test(t)){ e.preventDefault(); loadSvgText(t); }
+  });
+  $("btnRand").addEventListener("click", () => {
+    const rnd = (a, b) => a + Math.random() * (b - a), one = a => a[Math.floor(Math.random() * a.length)];
+    const pal = one([["#ffffff","#7fd4ff"],["#ff4f9a","#ffb347"],["#c6ff3d","#3dffd0"],["#7a5cff","#ff5cd6"],["#ffd400","#ff7a1a"],["#101114","#3b3b46"]]);
+    if (P.src !== "file"){ P.src = "shape"; P.shape = one(Object.keys(SHAPES)); }
+    P.fillA = pal[0]; P.fillB = pal[1]; P.grad = Math.random() < 0.4;
+    P.foil = one(["holo","holo","holo","chrome","gold"]); P.artFoil = one([1, 1, 0.7, 0.45, 0]);
+    P.pat = one(PATS)[0]; P.patScale = Math.round(rnd(36, 120)); P.freq = +rnd(1.4, 5).toFixed(1); P.hue = +Math.random().toFixed(2);
+    P.bmat = one(["vinyl","vinyl","vinyl","holo","chrome"]); P.bcol = one(["#ffffff","#ffffff","#0c0c0c","#fff4d6"]);
+    P.peelDir = one(Object.values(CORNERS)); P.peel = +rnd(0.18, 0.4).toFixed(2); P.back = one(["white","white","silver","kraft"]);
+    P.bgMode = one(["dark","dark","paper","metal","grad"]); P.roll = Math.round(rnd(-12, 12));
+    scene = ""; fieldDirty = true; syncUI();
+  });
+  window.addEventListener("keydown", e => {
+    if (e.target && /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) && e.target.type !== "range") return;
+    if (e.code === "Space"){ e.preventDefault(); setPlaying(!playing); }
+  });
+
+  /* ================= експорт ================= */
+  function downloadBlob(b, n){ if (window.STICKER_DL){ window.STICKER_DL(b, n); return; } const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  function renderAt(w, h, t, extra){ out.width = w; out.height = h; return draw(P, t, opts(Object.assign({ w, h, ptr:null, rawPeel:false }, extra))); }
+  function restoreSize(){ out.width = W; out.height = H; dirty = true; if (mainField) lastSt = draw(P, tNow, opts()); }
+  function exportStill(type, ext){
+    if (busy || !mainField) return;
+    if (fieldDirty || fieldHiAt) rebuild(FIELD);
+    busy = true;
+    const [ew, eh] = sizeFor(exportLong()), jpg = type === "image/jpeg";
+    renderAt(ew, eh, tNow, jpg && P.bgMode === "none" ? { bg:"color" } : null);
+    const done = b => { restoreSize(); busy = false; lastTs = performance.now(); if (b) downloadBlob(b, "sticker." + ext); };
+    if (jpg){
+      const c2 = document.createElement("canvas"); c2.width = ew; c2.height = eh; const x = c2.getContext("2d");
+      x.fillStyle = "#fff"; x.fillRect(0, 0, ew, eh); x.drawImage(out, 0, 0); c2.toBlob(done, type, 0.93);
+    } else out.toBlob(done, type);
+  }
+  function bindExports(){
+    $("exPng").addEventListener("click", () => exportStill("image/png", "png"));
+    $("exJpg").addEventListener("click", () => exportStill("image/jpeg", "jpg"));
+    let mp4Busy = false;
+    $("exMp4").addEventListener("click", async () => {
+      if (mp4Busy){ mp4Busy = false; return; }
+      if (busy || !mainField) return;
+      if (!("VideoEncoder" in window) || typeof Mp4Muxer === "undefined"){ alert("Цей браузер не підтримує локальне H.264-кодування (WebCodecs)."); return; }
+      if (fieldDirty || fieldHiAt) rebuild(FIELD);
+      mp4Busy = true; busy = true; $("mp4Label").textContent = "Скасувати";
+      try {
+        const [ew, eh] = sizeFor(Math.min(exportLong(), 2160)), fps = P.fps, total = Math.max(2, Math.round(P.dur * fps)); let encErr = null;
+        const extra = P.bgMode === "none" ? { bg:"color" } : null;
+        const muxer = new Mp4Muxer.Muxer({ target:new Mp4Muxer.ArrayBufferTarget(), video:{ codec:"avc", width:ew, height:eh }, fastStart:"in-memory" });
+        const enc = new VideoEncoder({ output:(c, m) => muxer.addVideoChunk(c, m), error:e => { encErr = e; } });
+        enc.configure({ codec:ew * eh > 2100000 ? "avc1.640033" : "avc1.640028", width:ew, height:eh, bitrate:P.bitrate * 1e6, framerate:fps });
+        for (let f = 0; f < total; f++){
+          if (!mp4Busy || encErr) break;
+          renderAt(ew, eh, f / total * P.dur, extra);
+          const frm = new VideoFrame(out, { timestamp:Math.round(f * 1e6 / fps), duration:Math.round(1e6 / fps), alpha:"discard" });
+          enc.encode(frm, { keyFrame:f % (fps * 2) === 0 }); frm.close();
+          if (enc.encodeQueueSize > 4) await sleep(12);
+          if (f % 3 === 0){ status(`Рендер ${Math.round((f + 1) / total * 100)}%`, true); await sleep(0); }
+        }
+        if (mp4Busy && !encErr){
+          status("Кодування…", true);
+          await Promise.race([enc.flush(), sleep(20000)]); muxer.finalize();
+          downloadBlob(new Blob([muxer.target.buffer], { type:"video/mp4" }), "sticker.mp4");
+        }
+        try { enc.close(); } catch (e) {}
+        if (encErr) alert("Помилка кодування MP4: " + (encErr.message || encErr));
+      } catch (e) { fail("mp4: " + (e && e.message || e)); alert("Помилка кодування MP4: " + (e && e.message || e)); }
+      finally { restoreSize(); busy = false; mp4Busy = false; status(""); $("mp4Label").textContent = "Рендер у .mp4"; lastTs = performance.now(); }
+    });
+    $("reset").addEventListener("click", () => { Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS))); scene = "holo"; resize(); fieldDirty = true; syncUI(); CTRL.scene.sync(); });
+  }
+
+  /* ================= сцени з живими мініатюрами ================= */
+  const thumbs = {}, TW = 168, TH = 168;
+  function buildScenes(){
+    const box = $("scenes");
+    Object.entries(SCENES).forEach(([id, s]) => {
+      const b = document.createElement("div"); b.className = "preset"; b.dataset.id = id;
+      const cv = document.createElement("canvas"); cv.width = TW; cv.height = TH; thumbs[id] = cv;
+      const nm = document.createElement("span"); nm.textContent = s.name;
+      b.appendChild(cv); b.appendChild(nm);
+      b.addEventListener("click", () => { applyScene(id); CTRL.scene.sync(); });
+      box.appendChild(b);
+    });
+    CTRL.scene = { el:box, sync(){ box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.id === scene)); } };
+  }
+  let thumbRun = 0;
+  async function drawThumbs(){
+    const run = ++thumbRun;
+    if (!fbo){
+      fbo = { fb:gl.createFramebuffer(), tex:mkTex() };
+      gl.bindTexture(gl.TEXTURE_2D, fbo.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, TW, TH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fbo.tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    const buf = new Uint8Array(TW * TH * 4);
+    for (const [id, s] of Object.entries(SCENES)){
+      if (run !== thumbRun) return;
+      while (busy) await sleep(60);
+      const p = Object.assign({}, DEFAULTS, s.p, { aPeel:0, aWob:0, aShim:0, aSweep:false });
+      try {
+        const f = buildField(p, THUMB_FIELD); uploadField(f, TEX.thumb);
+        draw(p, 0, { field:f, tex:TEX.thumb, w:TW, h:TH, ptr:null, fbo:fbo.fb });
+        gl.readPixels(0, 0, TW, TH, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        const cx = thumbs[id].getContext("2d"), img = cx.createImageData(TW, TH);
+        for (let y = 0; y < TH; y++) img.data.set(buf.subarray((TH - 1 - y) * TW * 4, (TH - y) * TW * 4), y * TW * 4);
+        cx.putImageData(img, 0, 0);
+      } catch (e) { fail("thumb " + id + ": " + (e && e.message || e)); }
+      dirty = true;
+      await sleep(0);
+    }
+  }
+  function fontsChanged(){ fieldDirty = true; drawThumbs(); }
+
+  /* ================= автозбереження ================= */
+  const LS = "stickerStudioV1";
+  function restore(){
+    try {
+      const s = JSON.parse(localStorage.getItem(LS) || "null"); if (!s) return false;
+      Object.keys(DEFAULTS).forEach(k => { if (k in s && typeof s[k] === typeof DEFAULTS[k]) P[k] = s[k]; });
+      if (!FONTS[P.font]) P.font = "Unbounded";
+      if (!SHAPES[P.shape]) P.shape = "k";
+      if (P.src === "file" || !SRCS.some(x => x[0] === P.src)) P.src = "shape";
+      if (P.bgMode === "photo" || !(P.bgMode in BG_ID)) P.bgMode = "dark";
+      if (!(P.bmat in MAT_ID)) P.bmat = "vinyl"; if (!(P.foil in MAT_ID) || P.foil === "vinyl") P.foil = "holo";
+      if (!(P.pat in PAT_ID)) P.pat = "plain"; if (!(P.back in BACK_ID)) P.back = "white";
+      if (!/^\d+:\d+$/.test(P.ratio)) P.ratio = "1:1";
+      scene = typeof s.scene === "string" && SCENES[s.scene] ? s.scene : "";
+      return true;
+    } catch (e) { return false; }
+  }
+  let lastSaved = "";
+  setInterval(() => { const s = JSON.stringify(Object.assign({ scene }, P)); if (s !== lastSaved){ lastSaved = s; try { localStorage.setItem(LS, s); } catch (e) {} } }, 1200);
+
+  /* ================= boot ================= */
+  const fromHash = () => (location.hash || "").slice(1);
+  if (SCENES[fromHash()] || !restore()) scene = SCENES[fromHash()] ? fromHash() : "holo";
+  buildScenes(); buildPanes(); bindExports(); resize();
+  if (SCENES[fromHash()]) applyScene(fromHash()); else syncUI();
+  CTRL.scene.sync();
+  rebuild();
+  drawThumbs();
+  if (document.fonts){
+    document.fonts.ready.then(fontsChanged);
+    document.fonts.addEventListener("loadingdone", fontsChanged);
+    Object.keys(FONTS).forEach(k => document.fonts.load(`${FONTS[k].w} 20px ${FONTS[k].css}`, "KLIKAa").catch(() => {}));
+  }
+  lastSaved = JSON.stringify(Object.assign({ scene }, P));
+  window.addEventListener("hashchange", () => { if (SCENES[fromHash()]){ applyScene(fromHash()); CTRL.scene.sync(); } });
+  /* для тестів */
+  window.STICKER = {
+    P, SCENES, SHAPES, applyScene(id){ applyScene(id); CTRL.scene.sync(); }, loadFile, loadSvgText, loadBg, setPlaying, drawThumbs, syncUI,
+    rebuild(){ rebuild(); }, get field(){ return mainField; }, get state(){ return lastSt; }, get size(){ return [W, H]; },
+    get t(){ return tNow; }, set t(v){ tNow = v; dirty = true; }, setT(v){ tNow = ((v % P.dur) + P.dur) % P.dur; dirty = true; },
+    render(t, extra){ if (fieldDirty || fieldHiAt) rebuild(); if (t != null) tNow = t; lastSt = draw(P, tNow, opts(Object.assign({ ptr:null, rawPeel:false }, extra))); return lastSt; },
+    bench(n){ n = n || 30; if (fieldDirty || fieldHiAt) rebuild(); const px = new Uint8Array(4); gl.finish(); const t0 = performance.now();
+      for (let i = 0; i < n; i++){ draw(P, i / n * P.dur, opts({ ptr:null })); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+      gl.finish(); return +((performance.now() - t0) / n).toFixed(2); },
+    fieldMs(){ const t0 = performance.now(); buildField(P, FIELD); return Math.round(performance.now() - t0); },
+  };
+  requestAnimationFrame(tick);
+})();
+</script>
+<script src="postfx.js"></script>
+<script src="i18n.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

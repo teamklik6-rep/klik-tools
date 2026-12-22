@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Banknote Studio — фото стає гравюрою з купюри</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="studio.css">
+<style>
+  #out{touch-action:none;cursor:grab}
+  #out.grabbing{cursor:grabbing}
+  .prm.off,.switch-row.off,.color-field.off,.field.off,.presets.off,.btns-grid.off{display:none!important}
+  .tabs{grid-template-columns:repeat(5,1fr)}
+  .tabs .tab{padding-left:3px;padding-right:3px;font-size:11.5px}
+  .scenes{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+  .scenes .preset{padding:5px 5px 7px;font-size:11px;line-height:1.25}
+  .scenes canvas{display:block;width:100%;aspect-ratio:1/1;border-radius:5px;margin-bottom:6px;background:#17171a}
+  .themes .preset{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;padding:7px 4px}
+  .themes .sw{width:100%;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:3px;box-shadow:inset 0 0 0 1px hsl(0 0% 100%/.12)}
+  .themes .sw b{width:26%;height:8px;border-radius:2px}
+  .field{margin-top:12px}
+  .field > span{display:block;font-size:12px;color:hsl(var(--muted-foreground));margin-bottom:6px}
+  .inp{width:100%;background:hsl(var(--input));border:1px solid hsl(var(--border));color:hsl(var(--foreground));
+    border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;outline:none;box-sizing:border-box}
+  .stage.dragging{outline:2px dashed hsl(0 0% 98%/.6);outline-offset:-8px}
+  .presets + .prm,.presets + .presets,.colors + .prm,.colors + .switch-row{margin-top:14px}
+</style>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="6" width="19" height="12" rx="2"/><ellipse cx="12" cy="12" rx="2.6" ry="3.4"/><path d="M5.5 9.5v5M18.5 9.5v5"/></svg>
+      </div>
+      <div><h1>Banknote Studio</h1><p>фото стає гравюрою: штрих товщає в тінях, навколо гільйош, рамка й розетки</p></div>
+    </div>
+    <div class="head-actions">
+      <button class="btn" id="btnRand">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+        Інший орнамент
+      </button>
+      <button class="btn primary" id="btnPhoto">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+        Завантажити фото
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="card panel">
+      <div class="group"><h2>Сцени</h2><div class="scenes" id="scenes"></div></div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="photo">Джерело</div>
+        <div class="tab" data-tab="lines">Лінії</div>
+        <div class="tab" data-tab="note">Купюра</div>
+        <div class="tab" data-tab="ink">Фарби</div>
+        <div class="tab" data-tab="export">Експорт</div>
+      </div>
+
+      <div data-pane="photo" class="active"></div>
+      <div data-pane="lines"></div>
+      <div data-pane="note"></div>
+      <div data-pane="ink"></div>
+      <div data-pane="export"></div>
+    </aside>
+
+    <section class="workspace">
+      <div class="card stage" id="stage">
+        <canvas id="out"></canvas>
+        <div class="stage-bar">
+          <div class="iconbtn" id="playBtn" title="Пауза / відтворення (пробіл)">
+            <svg id="icoPlay" class="hide" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icoPause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="5" x2="9" y2="19"/><line x1="15" y1="5" x2="15" y2="19"/></svg>
+          </div>
+          <span class="badge"><span class="dot" id="statusDot"></span> <span id="statusTxt">Готово</span></span>
+          <span class="spacer"></span><span class="dims" id="dims"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer>один файл, Canvas 2D у браузері: кожен штрих — векторна стрічка, ширину якої задає тон фото, тому PNG і SVG збігаються</footer>
+</div>
+<input type="file" id="file" accept="image/*" class="hide">
+<script src="mp4-muxer.js"></script>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const out = $("out"), ctx = out.getContext("2d");
+
+  /* ================= параметри =================
+     Усе, що схоже на пікселі (крок ліній, хвиля, рамка, кільце), — в одиницях «k»: довга сторона полотна = 1000,
+     тож експорт у 2× чи SVG виглядає так само, як превʼю. */
+  const SCENE_BASE = {
+    layout:"note", ratio:"2:1",
+    bright:0, contrast:1.05, gamma:0.8, smooth:0.4, detail:0.9, invert:false, bgTone:0.14, zoom:1.3, ox:0, oy:0.11,
+    shape:"wave", spacing:3.8, angle:0, weight:0.9, amp:1.2, wlen:34, relief:1.2, cut:0.04, dash:true, dashLen:8,
+    hatch:2, hatchAngle:56, hatchFrom:0.45,
+    flow:1, drift:0, spin:1,
+    frame:true, frameW:30, frameStr:6, frameDen:1,
+    medal:0.7, ring:16,
+    ros:true, rosStyle:"lace", rosN:12, rosStr:8,
+    under:true, underGap:9, underAmp:5,
+    texts:true, denom:"100", title:"KLIK RESERVE NOTE", sub:"ONE HUNDRED", serial:"KL 22122026 A",
+    iris:false,
+  };
+  const DEFAULTS = Object.assign({}, SCENE_BASE, {
+    src:"bust", text:"KLIK", theme:"green", ink:"#1d3b2a", ink2:"#3f7a55", ink3:"#a08a36", paper:"#ece6d2",
+    res:1200, exScale:2, svgStep:2.5, fps:30, dur:6, bitrate:14, transparent:false,
+  });
+  const P = JSON.parse(JSON.stringify(DEFAULTS));
+
+  const THEMES = {
+    green:   { name:"Долар",   ink:"#1d3b2a", ink2:"#3f7a55", ink3:"#a08a36", paper:"#ece6d2" },
+    blue:    { name:"Кобальт", ink:"#14254f", ink2:"#3b62c4", ink3:"#c0447a", paper:"#e9ecf2" },
+    sepia:   { name:"Сепія",   ink:"#3a2415", ink2:"#9a6a3c", ink3:"#b8862f", paper:"#efe4cf" },
+    violet:  { name:"Ірис",    ink:"#2a1747", ink2:"#7a4cc9", ink3:"#e08a2e", paper:"#f1ecf5" },
+    crimson: { name:"Кармін",  ink:"#4a0f1c", ink2:"#b3273f", ink3:"#d39a2a", paper:"#f3e9e2" },
+    mono:    { name:"Туш",     ink:"#111111", ink2:"#555555", ink3:"#999999", paper:"#ffffff" },
+    night:   { name:"Ніч",     ink:"#c6ff3d", ink2:"#5f8f2a", ink3:"#2fb6a8", paper:"#0b0d0a", dark:true },
+    gold:    { name:"Золото",  ink:"#e7c66a", ink2:"#a8863a", ink3:"#e58a3a", paper:"#15110a", dark:true },
+  };
+  const SHAPES = [["wave","Хвилі"],["line","Прямі"],["circle","Кола"],["spiral","Спіраль"]];
+  const LAYOUTS = [["plain","Гравюра"],["note","Купюра"],["medal","Медальйон"],["tall","Портрет"]];
+  const LAYOUT_RATIO = { note:"2:1", medal:"1:1", tall:"4:5" };
+  const ROS_STYLES = [["lace","Мереживо"],["ring","Кільце"],["sun","Сонце"],["flower","Квітка"]];
+  /* розетка — стос «стрічок» на колах: r і a — радіус кола та розмах хвилі в частках радіуса розетки,
+     n і m — множники до кількості пелюсток і ниток, h — друга гармоніка, e — огинаюча */
+  const ROS = {
+    lace:   [{ r:0.5,  a:0.5,  n:1, m:1 }, { r:0.9,  a:0.085, n:3, m:0.5 }],
+    ring:   [{ r:0.78, a:0.2,  n:2, m:1 }, { r:0.55, a:0.045, n:3, m:0.4 }],
+    sun:    [{ r:0.62, a:0.37, n:1, m:1, h:0.35 }, { r:0.93, a:0.06, n:4, m:0.4 }],
+    flower: [{ r:0.58, a:0.4,  n:1, m:1, e:0.7, en:0.5 }, { r:0.2, a:0.18, n:0.5, m:0.6 }],
+  };
+  const SCENES = {
+    note:    { name:"Купюра",    p:{ theme:"green" } },
+    iris:    { name:"Ірис",      p:{ theme:"violet", iris:true, rosStyle:"flower", rosN:10, rosStr:10, frameStr:8, shape:"line", angle:-18, hatchAngle:62, underGap:7, title:"BANK OF KLIK", sub:"FIVE HUNDRED", denom:"500" } },
+    engrave: { name:"Гравюра",   p:{ layout:"plain", ratio:"4:5", theme:"mono", frame:false, zoom:1, oy:0, bgTone:0.12, spacing:4.4, amp:1.8, wlen:46, relief:1.6 } },
+    spiral:  { name:"Спіраль",   p:{ layout:"plain", ratio:"1:1", theme:"sepia", frame:false, zoom:1.15, oy:0.1, shape:"spiral", spacing:6.4, weight:1.05, amp:0, relief:0, hatch:0, dash:false, cut:0.02, bgTone:0.05, contrast:1.3, gamma:0.9 } },
+    medal:   { name:"Медальйон", p:{ layout:"medal", ratio:"1:1", theme:"sepia", rosStyle:"sun", rosN:14, rosStr:10, shape:"circle", amp:0, hatch:1, title:"IN KLIK WE TRUST", sub:"MMXXVI", denom:"1", zoom:1.3, oy:0.12 } },
+    tall:    { name:"Портрет",   p:{ layout:"tall", ratio:"4:5", theme:"blue", rosStyle:"ring", title:"KLIK RESERVE", sub:"TWENTY", denom:"20", zoom:1.15, oy:0.06 } },
+    rings:   { name:"Кола",      p:{ layout:"plain", ratio:"4:5", theme:"crimson", frameW:22, zoom:1, oy:0, shape:"circle", amp:1, wlen:26, spacing:4.6, hatch:0, relief:1, bgTone:0.1 } },
+    neon:    { name:"Неон",      p:{ layout:"plain", ratio:"9:16", theme:"night", frame:false, zoom:1, oy:0, amp:3, wlen:60, spacing:5.6, hatch:0, relief:2.4, bgTone:0.04, dash:false, drift:1, flow:0 } },
+  };
+
+  /* ================= розмір ================= */
+  let W = 0, H = 0;
+  function ratioWH(p){ const [a, b] = (p || P).ratio.split(":").map(Number); return a / b; }
+  function sizeFor(base, p){ const r = ratioWH(p); let w, h; if (r >= 1){ w = base; h = Math.round(w / r); } else { h = base; w = Math.round(h * r); } return [Math.max(2, w - w % 2), Math.max(2, h - h % 2)]; }
+  function exportLong(){ return Math.min(4096, P.res * P.exScale); }
+  function resize(){
+    [W, H] = sizeFor(P.res); out.width = W; out.height = H;
+    const [ew, eh] = sizeFor(exportLong());
+    $("dims").textContent = `${W} × ${H}px · експорт ${ew} × ${eh}`;
+    dirty = true;
+  }
+
+  /* ================= поле яскравості =================
+     Джерело зводиться до сірого поля (1 — біле). З нього рахуються два поля темряви: детальне (товщина штриха)
+     і сильно розмите (вигин ліній за формою), щоб лінії гнулися мʼяко, а товщина тримала деталі. */
+  const F = { w:0, h:0, raw:null, ver:0 };
+  const toneCache = new Map();
+  function setField(w, h, raw){ F.w = w; F.h = h; F.raw = raw; F.ver++; toneCache.clear(); dirty = true; }
+  function boxH(s, d, w, h, r){
+    const iw = 1 / (2 * r + 1);
+    for (let y = 0; y < h; y++){
+      const o = y * w; let acc = 0;
+      for (let i = -r; i <= r; i++) acc += s[o + (i < 0 ? 0 : i >= w ? w - 1 : i)];
+      for (let x = 0; x < w; x++){ d[o + x] = acc * iw; const a = x + r + 1, b = x - r; acc += s[o + (a >= w ? w - 1 : a)] - s[o + (b < 0 ? 0 : b)]; }
+    }
+  }
+  function boxV(s, d, w, h, r){
+    const iw = 1 / (2 * r + 1);
+    for (let x = 0; x < w; x++){
+      let acc = 0;
+      for (let i = -r; i <= r; i++) acc += s[(i < 0 ? 0 : i >= h ? h - 1 : i) * w + x];
+      for (let y = 0; y < h; y++){ d[y * w + x] = acc * iw; const a = y + r + 1, b = y - r; acc += s[(a >= h ? h - 1 : a) * w + x] - s[(b < 0 ? 0 : b) * w + x]; }
+    }
+  }
+  function gblur(src, w, h, sigma){
+    const a = new Float32Array(src); if (sigma < 0.45) return a;
+    const r = Math.max(1, Math.round(sigma * 0.88)), b = new Float32Array(a.length);
+    for (let k = 0; k < 3; k++){ boxH(a, b, w, h, r); boxV(b, a, w, h, r); }
+    return a;
+  }
+  function toneFor(p){
+    const key = [F.ver, p.bright, p.contrast, p.gamma, p.smooth, p.detail, p.invert].join("|");
+    let t = toneCache.get(key); if (t) return t;
+    const w = F.w, h = F.h, n = w * h, m = Math.max(w, h);
+    const base = p.smooth > 0.05 ? gblur(F.raw, w, h, p.smooth * m / 420) : F.raw;
+    const lo = p.detail > 0.01 ? gblur(base, w, h, m * 0.016) : null, ig = 1 / Math.max(0.2, p.gamma), D = new Float32Array(n);
+    for (let i = 0; i < n; i++){
+      let v = base[i]; if (lo) v += p.detail * (v - lo[i]);
+      v = (v - 0.5) * p.contrast + 0.5 + p.bright; v = v < 0 ? 0 : v > 1 ? 1 : v;
+      if (ig !== 1) v = Math.pow(v, ig);
+      D[i] = p.invert ? v : 1 - v;
+    }
+    t = { D, soft:gblur(D, w, h, m * 0.024) };
+    if (toneCache.size > 14) toneCache.clear();
+    toneCache.set(key, t); return t;
+  }
+  function fieldFromSource(src, sw, sh){
+    const k = 720 / Math.max(sw, sh), w = Math.max(8, Math.round(sw * k)), h = Math.max(8, Math.round(sh * k));
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d", { willReadFrequently:true });
+    c.fillStyle = "#fff"; c.fillRect(0, 0, w, h); c.imageSmoothingQuality = "high"; c.drawImage(src, 0, 0, w, h);
+    const d = c.getImageData(0, 0, w, h).data, raw = new Float32Array(w * h);
+    for (let i = 0, j = 0; i < raw.length; i++, j += 4) raw[i] = (0.2126 * d[j] + 0.7152 * d[j + 1] + 0.0722 * d[j + 2]) / 255;
+    return { w, h, raw };
+  }
+  /* напис → рельєф: темні літери з фаскою (світло згори зліва) і мʼякою тінню на світлому тлі.
+     Поле вертикальне, щоб слово вміщалося і в овал медальйона, і в широкий кадр. */
+  function textField(str){
+    const w = 600, h = 720, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const c = cv.getContext("2d", { willReadFrequently:true });
+    c.fillStyle = "#000"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "alphabetic";
+    const s = (str || "").trim() || "KLIK"; c.font = `900 200px ${FS}`;
+    const mt = c.measureText(s), tw = Math.max(1, mt.width), asc = mt.actualBoundingBoxAscent || 150, desc = mt.actualBoundingBoxDescent || 0;
+    const k = Math.min(w * 0.82 / tw, h * 0.5 / Math.max(1, asc + desc));
+    c.font = `900 ${200 * k}px ${FS}`; c.fillText(s, w / 2, h / 2 + (asc - desc) * k / 2);
+    const d = c.getImageData(0, 0, w, h).data, M = new Float32Array(w * h);
+    for (let i = 0, j = 0; i < M.length; i++, j += 4) M[i] = d[j] / 255;
+    const a = gblur(M, w, h, 1.2), hg = gblur(M, w, h, 5), sh = gblur(M, w, h, 11), raw = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      const i = y * w + x, xl = x > 0 ? i - 1 : i, xr = x < w - 1 ? i + 1 : i, yu = y > 0 ? i - w : i, yd = y < h - 1 ? i + w : i;
+      const lit = -(hg[xr] - hg[xl]) * 0.7 - (hg[yd] - hg[yu]);
+      const sx = clamp(x - 9, 0, w - 1), sy = clamp(y - 11, 0, h - 1);
+      const inside = clamp(0.3 + lit * 7, 0.06, 0.8), outside = 0.88 - 0.42 * sh[sy * w + sx];
+      raw[i] = outside + (inside - outside) * a[i];
+    }
+    return { w, h, raw };
+  }
+
+  /* ================= фігури ================= */
+  const disc = (cx, cy, r) => ({ t:"e", cx, cy, rx:r, ry:r });
+  const inset = (s, d) => s.t === "e" ? { t:"e", cx:s.cx, cy:s.cy, rx:Math.max(0.1, s.rx - d), ry:Math.max(0.1, s.ry - d) }
+                                      : { t:"r", x:s.x + d, y:s.y + d, w:Math.max(0.1, s.w - 2 * d), h:Math.max(0.1, s.h - 2 * d), r:Math.max(0, (s.r || 0) - d) };
+  const shapeBox = s => s.t === "e" ? { x:s.cx - s.rx, y:s.cy - s.ry, w:2 * s.rx, h:2 * s.ry } : { x:s.x, y:s.y, w:s.w, h:s.h };
+  function shapePath(c, s){
+    if (s.t === "e"){ c.moveTo(s.cx + s.rx, s.cy); c.ellipse(s.cx, s.cy, s.rx, s.ry, 0, 0, TAU); c.closePath(); return; }
+    const r = Math.min(s.r || 0, s.w / 2, s.h / 2), x = s.x, y = s.y, w = s.w, h = s.h;
+    if (r <= 0.01){ c.rect(x, y, w, h); return; }
+    c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  const f1 = v => Math.round(v * 10) / 10, f2 = v => Math.round(v * 100) / 100;
+  function shapeD(s){
+    if (s.t === "e") return `M${f2(s.cx - s.rx)} ${f2(s.cy)}A${f2(s.rx)} ${f2(s.ry)} 0 1 0 ${f2(s.cx + s.rx)} ${f2(s.cy)}A${f2(s.rx)} ${f2(s.ry)} 0 1 0 ${f2(s.cx - s.rx)} ${f2(s.cy)}Z`;
+    const r = f2(Math.min(s.r || 0, s.w / 2, s.h / 2)), x = f2(s.x), y = f2(s.y), x1 = f2(s.x + s.w), y1 = f2(s.y + s.h);
+    if (r <= 0.01) return `M${x} ${y}H${x1}V${y1}H${x}Z`;
+    return `M${f2(s.x + r)} ${y}H${f2(s.x + s.w - r)}A${r} ${r} 0 0 1 ${x1} ${f2(s.y + r)}V${f2(s.y + s.h - r)}A${r} ${r} 0 0 1 ${f2(s.x + s.w - r)} ${y1}H${f2(s.x + r)}A${r} ${r} 0 0 1 ${x} ${f2(s.y + s.h - r)}V${f2(s.y + r)}A${r} ${r} 0 0 1 ${f2(s.x + r)} ${y}Z`;
+  }
+  /* замкнений контур фігури → N точок із рівним кроком по довжині + нормалі */
+  function pathOf(s, N){
+    const px = [], py = [];
+    if (s.t === "e"){ for (let i = 0; i < 720; i++){ const a = i / 720 * TAU - Math.PI / 2; px.push(s.cx + s.rx * Math.cos(a)); py.push(s.cy + s.ry * Math.sin(a)); } }
+    else {
+      const r = Math.min(s.r || 0, s.w / 2, s.h / 2), x0 = s.x, y0 = s.y, x1 = s.x + s.w, y1 = s.y + s.h;
+      const arc = (cx, cy, a0) => { for (let k = 0; k <= 16; k++){ const a = a0 + k / 16 * Math.PI / 2; px.push(cx + r * Math.cos(a)); py.push(cy + r * Math.sin(a)); } };
+      px.push((x0 + x1) / 2); py.push(y0);
+      arc(x1 - r, y0 + r, -Math.PI / 2); arc(x1 - r, y1 - r, 0); arc(x0 + r, y1 - r, Math.PI / 2); arc(x0 + r, y0 + r, Math.PI);
+    }
+    const n = px.length, cum = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++){ const j = (i + 1) % n; cum[i + 1] = cum[i] + Math.hypot(px[j] - px[i], py[j] - py[i]); }
+    const len = cum[n], X = new Float32Array(N), Y = new Float32Array(N), NX = new Float32Array(N), NY = new Float32Array(N);
+    let k = 0;
+    for (let i = 0; i < N; i++){
+      const d = i / N * len; while (k < n - 1 && cum[k + 1] < d) k++;
+      const seg = cum[k + 1] - cum[k], f = seg > 0 ? (d - cum[k]) / seg : 0, j = (k + 1) % n;
+      X[i] = px[k] + (px[j] - px[k]) * f; Y[i] = py[k] + (py[j] - py[k]) * f;
+    }
+    for (let i = 0; i < N; i++){ const a = (i + N - 1) % N, b = (i + 1) % N, tx = X[b] - X[a], ty = Y[b] - Y[a], l = Math.hypot(tx, ty) || 1; NX[i] = ty / l; NY[i] = -tx / l; }
+    return { x:X, y:Y, nx:NX, ny:NY, n:N, len };
+  }
+
+  /* ================= приймачі: полотно і SVG =================
+     Сцена будується один раз через спільний інтерфейс, тож растр і вектор складаються з тих самих фігур. */
+  const hex = c => { const n = parseInt(c.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const mixHex = (a, b, t) => { const x = hex(a), y = hex(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+  const FS = '"Playfair Display", Georgia, "Times New Roman", serif', FM = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+  function canvasSink(c, cw, ch){
+    let n = 0; const full = { t:"r", x:-8, y:-8, w:cw + 16, h:ch + 16, r:0 };
+    return {
+      ink(spec){ if (typeof spec === "string") return spec; const g = c.createLinearGradient(0, 0, cw, 0); spec.forEach((col, i) => g.addColorStop(i / (spec.length - 1), col)); return g; },
+      rect(x, y, w, h, fill){ c.fillStyle = fill; c.fillRect(x, y, w, h); },
+      clip(inc, exc){
+        c.save();
+        if (inc){ c.beginPath(); shapePath(c, inc); c.clip(); }
+        (exc || []).forEach(s => { c.beginPath(); shapePath(c, full); shapePath(c, s); c.clip("evenodd"); });
+      },
+      unclip(){ c.restore(); },
+      fillBegin(style){ c.fillStyle = style; c.beginPath(); n = 0; },
+      poly(b, len){ c.moveTo(b[0], b[1]); for (let i = 2; i < len; i += 2) c.lineTo(b[i], b[i + 1]); c.closePath(); if (++n >= 40){ c.fill(); c.beginPath(); n = 0; } },
+      fillEnd(){ if (n) c.fill(); },
+      strokeBegin(style, lw){ c.strokeStyle = style; c.lineWidth = lw; c.lineJoin = "round"; c.lineCap = "round"; c.beginPath(); n = 0; },
+      line(b, len, closed){ c.moveTo(b[0], b[1]); for (let i = 2; i < len; i += 2) c.lineTo(b[i], b[i + 1]); if (closed) c.closePath(); if (++n >= 16){ c.stroke(); c.beginPath(); n = 0; } },
+      strokeEnd(){ if (n) c.stroke(); },
+      outline(s, style, lw){ c.beginPath(); shapePath(c, s); c.strokeStyle = style; c.lineWidth = lw; c.stroke(); },
+      text(T, fill){
+        c.fillStyle = fill; c.font = `${T.weight} ${T.size}px ${T.family}`; c.textAlign = "center"; c.textBaseline = "alphabetic";
+        T.gl.forEach(g => { if (g.rot){ c.save(); c.translate(g.x, g.y); c.rotate(g.rot); c.fillText(g.c, 0, 0); c.restore(); } else c.fillText(g.c, g.x, g.y); });
+        c.textAlign = "left";
+      },
+    };
+  }
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  function svgSink(cw, ch){
+    const parts = [], defs = [], stack = []; let gid = 0, cur = null, attr = "";
+    const full = { t:"r", x:-8, y:-8, w:cw + 16, h:ch + 16, r:0 };
+    const pts = (b, len) => { const a = new Array(len / 2); a[0] = "M" + f1(b[0]) + " " + f1(b[1]); for (let i = 2, j = 1; i < len; i += 2, j++) a[j] = "L" + f1(b[i]) + " " + f1(b[i + 1]); return a.join(""); };
+    return {
+      ink(spec){
+        if (typeof spec === "string") return spec; const id = "bn-g" + (gid++);
+        defs.push(`<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${cw}" y2="0">` + spec.map((col, i) => `<stop offset="${f2(i / (spec.length - 1))}" stop-color="${col}"/>`).join("") + `</linearGradient>`);
+        return `url(#${id})`;
+      },
+      rect(x, y, w, h, fill){ parts.push(`<rect x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" fill="${fill}"/>`); },
+      clip(inc, exc){
+        let k = 0;
+        const push = d => { const id = "bn-c" + (gid++); defs.push(`<clipPath id="${id}"><path clip-rule="evenodd" d="${d}"/></clipPath>`); parts.push(`<g clip-path="url(#${id})">`); k++; };
+        if (inc) push(shapeD(inc)); (exc || []).forEach(s => push(shapeD(full) + shapeD(s)));
+        stack.push(k);
+      },
+      unclip(){ let k = stack.pop() || 0; while (k--) parts.push("</g>"); },
+      fillBegin(style){ cur = []; attr = `fill="${style}"`; },
+      poly(b, len){ cur.push(pts(b, len) + "Z"); },
+      fillEnd(){ if (cur.length) parts.push(`<path ${attr} d="${cur.join("")}"/>`); cur = null; },
+      strokeBegin(style, lw){ cur = []; attr = `fill="none" stroke="${style}" stroke-width="${f2(lw)}" stroke-linejoin="round" stroke-linecap="round"`; },
+      line(b, len, closed){ cur.push(pts(b, len) + (closed ? "Z" : "")); },
+      strokeEnd(){ if (cur.length) parts.push(`<path ${attr} d="${cur.join("")}"/>`); cur = null; },
+      outline(s, style, lw){ parts.push(`<path fill="none" stroke="${style}" stroke-width="${f2(lw)}" d="${shapeD(s)}"/>`); },
+      text(T, fill){
+        parts.push(`<g fill="${fill}" font-family="${esc(T.family.replace(/"/g, "'"))}" font-weight="${T.weight}" font-size="${f2(T.size)}" text-anchor="middle">` +
+          T.gl.map(g => `<text x="${f2(g.x)}" y="${f2(g.y)}"${g.rot ? ` transform="rotate(${f2(g.rot * 180 / Math.PI)} ${f2(g.x)} ${f2(g.y)})"` : ""}>${esc(g.c)}</text>`).join("") + `</g>`);
+      },
+      done(){ return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${cw} ${ch}" width="${cw}" height="${ch}">` + (defs.length ? `<defs>${defs.join("")}</defs>` : "") + parts.join("") + `</svg>`; },
+    };
+  }
+
+  /* ================= написи =================
+     Кожна літера ставиться окремо за шириною, виміряною в полотні, тож розрядка й напис по колу однакові в PNG і SVG. */
+  const mctx = document.createElement("canvas").getContext("2d");
+  function layText(str, o){
+    const chars = Array.from(String(str)); if (!chars.length) return null;
+    mctx.font = `${o.weight} 100px ${o.family}`;
+    const adv = chars.map(c => mctx.measureText(c).width / 100), track = o.track || 0;
+    const total = adv.reduce((a, b) => a + b, 0) + track * (chars.length - 1);
+    let size = o.size; if (o.maxW && total * size > o.maxW) size = o.maxW / total;
+    const tw = total * size, gl = []; let pos = 0;
+    chars.forEach((c, i) => {
+      const w = adv[i] * size, mid = pos + w / 2; pos += w + track * size;
+      if (c === " ") return;
+      if (o.arc){
+        const a0 = (mid - tw / 2) / o.arc.r, a = o.arc.top ? -Math.PI / 2 + a0 : Math.PI / 2 - a0;
+        gl.push({ c, x:o.arc.cx + o.arc.r * Math.cos(a), y:o.arc.cy + o.arc.r * Math.sin(a), rot:o.arc.top ? a + Math.PI / 2 : a - Math.PI / 2 });
+      } else {
+        const x0 = o.align === "l" ? o.x : o.align === "r" ? o.x - tw : o.x - tw / 2;
+        gl.push({ c, x:x0 + mid, y:o.mid ? o.y + size * 0.355 : o.y, rot:0 });
+      }
+    });
+    return { gl, size, weight:o.weight, family:o.family };
+  }
+
+  /* ================= гільйош =================
+     Стрічка: уздовж контуру біжить M синусоїд зі зсувом фази 2π/M. Ціле число хвиль замикає їх у плетінку. */
+  const GB = new Float32Array(2 * 4200);
+  function band(sink, Pt, o){
+    const N = Pt.n, M = o.M;
+    for (let j = 0; j < M; j++){
+      const pj = TAU * j / M + (o.ph || 0);
+      for (let i = 0; i < N; i++){
+        const t = i / N; let a = o.amp; if (o.env) a *= 1 - o.env * 0.5 * (1 - Math.cos(TAU * o.envN * t));
+        let d = a * Math.sin(TAU * o.n * t + pj); if (o.harm) d += a * o.harm * Math.sin(TAU * o.n * 2 * t - pj * 2);
+        GB[2 * i] = Pt.x[i] + Pt.nx[i] * d; GB[2 * i + 1] = Pt.y[i] + Pt.ny[i] * d;
+      }
+      sink.line(GB, N * 2, true);
+    }
+  }
+  function rosette(sink, o, p, K, orn, ink, sp){
+    const R = o.R, hole = o.hole ? disc(o.x, o.y, R * o.hole) : null;
+    if (hole) sink.clip(null, [hole]);
+    sink.strokeBegin(orn, 0.75 * K);
+    (ROS[p.rosStyle] || ROS.lace).forEach((b, bi) => {
+      const n = Math.max(2, Math.round(p.rosN * b.n)), M = Math.max(2, Math.round(p.rosStr * b.m));
+      band(sink, pathOf(disc(o.x, o.y, R * b.r), clamp(n * 22, 260, 2000)),
+        { M, n, amp:R * b.a, env:b.e || 0, envN:Math.max(1, Math.round(n * (b.en || 0.5))), harm:b.h || 0, ph:bi ? -sp : sp });
+    });
+    sink.strokeEnd();
+    if (hole) sink.unclip();
+    sink.outline(disc(o.x, o.y, R), ink, 1.1 * K);
+    if (hole) sink.outline(hole, ink, 0.9 * K);
+  }
+
+  /* ================= гравюра =================
+     Кожна лінія — стрічка змінної товщини: уздовж неї береться тон фото, півширина = тон × крок.
+     Де тон світліший за поріг, стрічка рветься; у майже світлих місцях вона стає пунктиром.
+     «Рельєф» зсуває лінію впоперек за розмитим тоном, тож штрих огинає форму. */
+  const CAP = 2400, PXa = new Float32Array(CAP), PYa = new Float32Array(CAP), HWa = new Float32Array(CAP), RB = new Float32Array(CAP * 4);
+  function engrave(sink, p, tone, reg, K, u, step, fill){
+    const D = tone.D, So = tone.soft, fw = F.w, fh = F.h, bb = shapeBox(reg), cx = bb.x + bb.w / 2, cy = bb.y + bb.h / 2;
+    const inv = 1 / (Math.max(bb.w / fw, bb.h / fh) * p.zoom), ix0 = cx + p.ox * bb.w, iy0 = cy + p.oy * bb.h, hx = fw / 2 - 0.5, hy = fh / 2 - 0.5, mx = fw - 1.001, my = fh - 1.001;
+    const samp = (A, x, y) => {
+      let fx = (x - ix0) * inv + hx, fy = (y - iy0) * inv + hy;
+      fx = fx < 0 ? 0 : fx > mx ? mx : fx; fy = fy < 0 ? 0 : fy > my ? my : fy;
+      const xi = fx | 0, yi = fy | 0, tx = fx - xi, ty = fy - yi, i = yi * fw + xi;
+      return (A[i] * (1 - tx) + A[i + 1] * tx) * (1 - ty) + (A[i + fw] * (1 - tx) + A[i + fw + 1] * tx) * ty;
+    };
+    const s = p.spacing * K, R = Math.hypot(bb.w, bb.h) / 2 + 2 * s, isE = reg.t === "e", erx = 2 / bb.w, ery = 2 / bb.h;
+    const x0 = bb.x - s, x1 = bb.x + bb.w + s, y0 = bb.y - s, y1 = bb.y + bb.h + s, hmin = 0.1 * K, bg = p.bgTone;
+    let m = 0, o = null;
+    const flush = () => {
+      if (m >= 2){
+        for (let i = 0; i < m; i++){
+          const a = i > 0 ? i - 1 : 0, b = i < m - 1 ? i + 1 : m - 1, tx = PXa[b] - PXa[a], ty = PYa[b] - PYa[a], l = Math.hypot(tx, ty) || 1, hw = HWa[i];
+          const nx = -ty / l * hw, ny = tx / l * hw, j = (2 * m - 1 - i) * 2;
+          RB[2 * i] = PXa[i] + nx; RB[2 * i + 1] = PYa[i] + ny; RB[j] = PXa[i] - nx; RB[j + 1] = PYa[i] - ny;
+        }
+        sink.poly(RB, m * 4);
+      }
+      m = 0;
+    };
+    const put = (x, y, dx, dy, arc) => {
+      if (x < x0 || x > x1 || y < y0 || y > y1){ if (m) flush(); return; }
+      let X = x, Y = y;
+      if (o.rel){ let d = o.rel * (samp(So, x, y) - 0.5); d = o.rel * (samp(So, x + dx * d, y + dy * d) - 0.5); X = x + dx * d; Y = y + dy * d; }
+      if (isE){ const ex = (X - cx) * erx, ey = (Y - cy) * ery; if (ex * ex + ey * ey > 1.07){ if (m) flush(); return; } }
+      let v = samp(D, X, Y); if (v < bg) v = bg;
+      let g = (v - o.from) / (1 - o.from); if (g <= 0){ if (m) flush(); return; } if (g > 1) g = 1;
+      let hw = 0.5 * s * o.wt * g;
+      if (o.dash && g < 0.24){
+        let ph = arc * o.dl + o.seed; ph -= Math.floor(ph);
+        if (ph > 0.3 + 0.7 * g / 0.24){ if (m) flush(); return; }
+        if (hw < o.hd) hw = o.hd;
+      }
+      if (hw < hmin){ if (m) flush(); return; }
+      if (m >= CAP){ const lx = PXa[m - 1], ly = PYa[m - 1], lh = HWa[m - 1]; flush(); PXa[0] = lx; PYa[0] = ly; HWa[0] = lh; m = 1; }
+      PXa[m] = X; PYa[m] = Y; HWa[m] = hw; m++;
+    };
+    const A = p.amp * K, kw = TAU / (p.wlen * K), ph = TAU * p.drift * u;
+    const lines = (ang, wave, fl) => {
+      const ex = Math.cos(ang), ey = Math.sin(ang), vx = -ey, vy = ex, amp = wave ? A : 0, pad = amp + o.rel + s, N = Math.ceil(R / s) + 1 + Math.ceil(Math.abs(fl));
+      for (let n = -N; n <= N; n++){
+        const v0 = (n + fl) * s, bx = cx + vx * v0, by = cy + vy * v0; let a0 = -R, a1 = R;
+        if (Math.abs(ex) > 1e-6){ let t0 = (x0 - pad - bx) / ex, t1 = (x1 + pad - bx) / ex; if (t0 > t1){ const q = t0; t0 = t1; t1 = q; } if (t0 > a0) a0 = t0; if (t1 < a1) a1 = t1; }
+        else if (bx < x0 - pad || bx > x1 + pad) continue;
+        if (Math.abs(ey) > 1e-6){ let t0 = (y0 - pad - by) / ey, t1 = (y1 + pad - by) / ey; if (t0 > t1){ const q = t0; t0 = t1; t1 = q; } if (t0 > a0) a0 = t0; if (t1 < a1) a1 = t1; }
+        else if (by < y0 - pad || by > y1 + pad) continue;
+        if (a0 >= a1) continue;
+        o.seed = (n + fl) * 0.382;
+        for (let a = Math.ceil(a0 / step) * step; a <= a1; a += step){ const v = v0 + (amp ? amp * Math.sin(a * kw + ph) : 0); put(cx + ex * a + vx * v, cy + ey * a + vy * v, vx, vy, a); }
+        if (m) flush();
+      }
+    };
+    sink.fillBegin(fill);
+    const fl = p.flow * u, rel = p.relief * s;
+    o = { from:p.cut, wt:p.weight, rel, dash:p.dash, dl:1 / (p.dashLen * K), hd:0.3 * K, seed:0 };
+    if (p.shape === "circle"){
+      const ff = fl - Math.floor(fl);
+      for (let n = 0; ; n++){
+        const r = (n + ff) * s; if (r > R) break; if (r < s * 0.4) continue;
+        const cnt = Math.max(24, Math.ceil(TAU * r / step)), da = TAU / cnt, mw = A ? Math.max(3, Math.round(TAU * r / (p.wlen * K))) : 0;
+        o.seed = (n + ff) * 0.382;
+        for (let k = 0; k <= cnt; k++){ const th = k * da, c = Math.cos(th), sn = Math.sin(th), rr = r + (mw ? A * Math.sin(th * mw + ph) : 0); put(cx + c * rr, cy + sn * rr, c, sn, th * r); }
+        if (m) flush();
+      }
+    } else if (p.shape === "spiral"){
+      const b = s / TAU, rot = TAU * fl, thMax = R / b; let th = TAU * 0.3, arc = 0;
+      while (th < thMax){
+        const r = b * th, a = th + rot, c = Math.cos(a), sn = Math.sin(a), rr = r + (A ? A * Math.sin(arc * kw + ph) : 0);
+        put(cx + c * rr, cy + sn * rr, c, sn, arc); th += step / Math.max(r, s * 0.5); arc += step;
+      }
+      if (m) flush();
+    } else lines(p.angle * Math.PI / 180, p.shape === "wave", fl);
+    const round = p.shape === "circle" || p.shape === "spiral", base = round ? 0 : p.angle * Math.PI / 180, ha = p.hatchAngle * Math.PI / 180, hwave = p.shape === "wave";
+    if (p.hatch >= 1){ o = { from:p.hatchFrom, wt:p.weight * 0.72, rel, dash:false, dl:0, hd:0, seed:0 }; lines(base + ha, hwave, 0); }
+    if (p.hatch >= 2){ o = { from:p.hatchFrom + (1 - p.hatchFrom) * 0.45, wt:p.weight * 0.72, rel, dash:false, dl:0, hd:0, seed:0 }; lines(base - ha, hwave, 0); }
+    sink.fillEnd();
+  }
+
+  /* ================= сцена ================= */
+  let lastBox = null;
+  function build(sink, p, cw, ch, t, opt){
+    const K = Math.max(cw, ch) / 1000, m = Math.min(cw, ch), u = ((t / p.dur) % 1 + 1) % 1, plain = p.layout === "plain";
+    const tone = toneFor(p), ink = sink.ink(p.ink), sp = TAU * p.spin * u;
+    const orn = sink.ink(p.iris ? [p.ink2, p.ink3, p.ink2] : p.ink2);
+    const softA = mixHex(p.paper, p.ink2, 0.5), soft = sink.ink(p.iris ? [softA, mixHex(p.paper, p.ink3, 0.5), softA] : softA);
+    if (!opt.transparent) sink.rect(0, 0, cw, ch, p.paper);
+    const mg = plain && !p.frame ? 0 : 0.034 * m, fw = p.frame ? p.frameW * K : 0;
+    const outer = { t:"r", x:mg, y:mg, w:cw - 2 * mg, h:ch - 2 * mg, r:p.frame ? 9 * K : 0 }, inner = inset(outer, fw); inner.r = p.frame ? 4 * K : 0;
+    const ix = inner.x, iy = inner.y, iw = inner.w, ih = inner.h, cx = ix + iw / 2, cy = iy + ih / 2, im = Math.min(iw, ih), ring = plain ? 0 : p.ring * K;
+    const txt = [], ros = []; let port, ring2 = null;
+    const T = (str, o) => { if (p.texts && str){ const l = layText(str, o); if (l) txt.push([l, o.orn ? orn : ink]); } };
+    const numIn = o => { const sz = o.R * o.hole * 0.95; T(p.denom, { x:o.x, y:o.y, mid:true, size:sz, weight:900, family:FS, align:"c", maxW:o.R * o.hole * 1.5 }); };
+    const hole = p.texts && p.denom ? 0.5 : 0;
+    if (plain){ const g = p.frame ? 7 * K : 0; port = { t:"r", x:ix + g, y:iy + g, w:iw - 2 * g, h:ih - 2 * g, r:0 }; }
+    else if (p.layout === "note"){
+      const ry = ih * 0.5 * p.medal, rx = Math.min(ry * 0.8, iw * 0.24); port = { t:"e", cx, cy, rx, ry };
+      const gapW = cx - rx - ring - ix, R = Math.min(gapW * 0.4, ih * 0.3);
+      if (p.ros && R > 10 * K) ros.push({ x:ix + gapW / 2, y:cy, R, hole }, { x:ix + iw - gapW / 2, y:cy, R, hole });
+      else if (R > 10 * K) [ix + gapW / 2, ix + iw - gapW / 2].forEach(x => T(p.denom, { x, y:cy, mid:true, size:ih * 0.24, weight:900, family:FS, align:"c", maxW:gapW * 0.7 }));
+      T(p.title, { x:cx, y:iy + ih * 0.082, size:ih * 0.05, weight:700, family:FS, track:0.24, align:"c", maxW:iw * 0.6 });
+      T(p.sub, { x:cx, y:iy + ih * 0.962, size:ih * 0.045, weight:700, family:FS, track:0.3, align:"c", maxW:iw * 0.5 });
+      const cs = ih * 0.12;
+      T(p.denom, { x:ix + iw * 0.022, y:iy + ih * 0.035 + cs * 0.71, size:cs, weight:900, family:FS, align:"l", maxW:iw * 0.14 });
+      T(p.denom, { x:ix + iw * 0.978, y:iy + ih * 0.965, size:cs, weight:900, family:FS, align:"r", maxW:iw * 0.14 });
+      T(p.serial, { x:ix + iw * 0.978, y:iy + ih * 0.078, size:ih * 0.04, weight:600, family:FM, track:0.06, align:"r", orn:true, maxW:iw * 0.2 });
+      T(p.serial, { x:ix + iw * 0.022, y:iy + ih * 0.958, size:ih * 0.04, weight:600, family:FM, track:0.06, align:"l", orn:true, maxW:iw * 0.2 });
+    } else if (p.layout === "medal"){
+      const r = im * 0.5 * p.medal * 0.66; port = disc(cx, cy, r);
+      const ts = im * 0.04, rT = r + ring + ts * 0.55, rOut = im * 0.5 * 0.985; let rIn = r + ring + 5 * K;
+      if (p.texts && (p.title || p.sub)){
+        T(p.title, { size:ts, weight:700, family:FS, track:0.22, arc:{ cx, cy, r:rT, top:true }, maxW:rT * Math.PI * 0.95 });
+        T(p.sub, { size:ts, weight:700, family:FS, track:0.22, arc:{ cx, cy, r:rT + ts * 0.71, top:false }, maxW:rT * Math.PI * 0.6 });
+        rIn = rT + ts * 1.3;
+      }
+      if (p.ros && rOut - rIn > 10 * K) ring2 = { rIn, rOut };
+      if (p.ros){
+        const lim = ring2 ? rOut : r + ring;
+        [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([a, b]) => {
+          let R = im * 0.075; const x = a ? ix + iw - R * 1.3 : ix + R * 1.3, y = b ? iy + ih - R * 1.3 : iy + R * 1.3;
+          R = Math.min(R, Math.hypot(x - cx, y - cy) - lim - 3 * K);
+          if (R > 12 * K) ros.push({ x, y, R, hole });
+        });
+      }
+    } else {
+      const ry = ih * 0.5 * p.medal, rx = Math.min(ry * 0.76, iw * 0.41), pcy = iy + ih * 0.46; port = { t:"e", cx, cy:pcy, rx, ry };
+      const by = pcy + ry + ring, rest = Math.max(1, iy + ih - by), R = Math.min(iw * 0.115, rest * 0.42);
+      T(p.title, { x:cx, y:iy + ih * 0.058, size:iw * 0.05, weight:700, family:FS, track:0.22, align:"c", maxW:iw * 0.88 });
+      T(p.sub, { x:cx, y:by + rest * 0.42, size:iw * 0.042, weight:700, family:FS, track:0.28, align:"c", maxW:iw * 0.46 });
+      T(p.serial, { x:cx, y:iy + ih - rest * 0.16, size:iw * 0.032, weight:600, family:FM, track:0.06, align:"c", orn:true, maxW:iw * 0.44 });
+      if (p.ros && R > 10 * K) ros.push({ x:ix + R * 1.25, y:iy + ih - R * 1.25, R, hole }, { x:ix + iw - R * 1.25, y:iy + ih - R * 1.25, R, hole });
+      else [[ix + iw * 0.03, "l"], [ix + iw * 0.97, "r"]].forEach(([x, al]) => T(p.denom, { x, y:iy + ih * 0.97, size:iw * 0.12, weight:900, family:FS, align:al, maxW:iw * 0.22 }));
+    }
+    ros.forEach(o => { if (o.hole) numIn(o); });
+
+    /* захисна сітка: ряди з двох дзеркальних синусоїд, фаза яких повільно гуляє, — під портрет і розетки вона не заходить */
+    if (p.under && !plain){
+      const ex = [ring2 ? disc(cx, cy, ring2.rOut) : inset(port, -ring)]; ros.forEach(o => ex.push(disc(o.x, o.y, o.R)));
+      sink.clip(inner, ex);
+      const gap = p.underGap * K, A = p.underAmp * K, lam = Math.max(gap * 4.2, 8 * K), st = Math.max(1.6 * K, lam / 18), cnt = Math.min(4000, Math.ceil(iw / st) + 1), rows = Math.ceil(ih / gap);
+      sink.strokeBegin(soft, 0.7 * K);
+      for (let r = 0; r < rows; r++){
+        const y = iy + (r + 0.5) * gap;
+        for (let s2 = 0; s2 < 2; s2++){
+          const sg = s2 ? -A : A;
+          for (let i = 0; i < cnt; i++){ const xk = i * st / K, x = ix + i * st; GB[2 * i] = x; GB[2 * i + 1] = y + sg * Math.sin(TAU * xk * K / lam + 1.3 * Math.sin(TAU * xk * K / (lam * 6.5) + r * 0.21) + r * 0.8 + sp); }
+          sink.line(GB, cnt * 2, false);
+        }
+      }
+      sink.strokeEnd(); sink.unclip();
+    }
+    if (p.frame){
+      const mid = inset(outer, fw / 2); mid.r = Math.max(outer.r - fw / 2, fw * 0.55);
+      const nW = Math.max(6, Math.round(2 * (mid.w + mid.h) / (fw * 1.9) * p.frameDen)), Pt = pathOf(mid, clamp(nW * 22, 600, 4000));
+      sink.strokeBegin(orn, 0.8 * K);
+      band(sink, Pt, { M:p.frameStr, n:nW, amp:fw * 0.36, ph:sp });
+      band(sink, Pt, { M:2, n:nW * 3, amp:fw * 0.12, ph:-sp });
+      sink.strokeEnd();
+      sink.outline(outer, ink, 1.6 * K); sink.outline(inset(outer, 3.2 * K), ink, 0.6 * K);
+      sink.outline(inner, ink, 1.3 * K); sink.outline(inset(inner, -3.2 * K), ink, 0.6 * K);
+    }
+    ros.forEach(o => rosette(sink, o, p, K, orn, ink, sp));
+    if (ring2){
+      const half = (ring2.rOut - ring2.rIn) / 2, rm = ring2.rIn + half, n = Math.max(4, p.rosN * 2), Pt = pathOf(disc(cx, cy, rm), clamp(n * 22, 600, 4000));
+      sink.strokeBegin(orn, 0.8 * K);
+      band(sink, Pt, { M:p.rosStr, n, amp:half * 0.88, harm:p.rosStyle === "sun" ? 0.3 : 0, env:p.rosStyle === "flower" ? 0.6 : 0, envN:Math.max(1, Math.round(n / 2)), ph:sp });
+      band(sink, Pt, { M:Math.max(3, Math.round(p.rosStr / 2)), n:n * 2, amp:half * (p.rosStyle === "ring" ? 0.3 : 0.5), ph:-sp });
+      sink.strokeEnd();
+      sink.outline(disc(cx, cy, ring2.rIn), ink, 0.9 * K); sink.outline(disc(cx, cy, ring2.rOut), ink, 1.2 * K);
+    }
+    sink.clip(port, null);
+    engrave(sink, p, tone, port, K, u, opt.step * K, ink);
+    sink.unclip();
+    if (opt.main) lastBox = shapeBox(port);
+    if (!plain){
+      if (ring > 2 * K){
+        const mid = inset(port, -ring / 2), a = mid.rx, b = mid.ry, per = Math.PI * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))), n = Math.max(8, Math.round(per / (ring * 1.6)));
+        sink.strokeBegin(orn, 0.75 * K); band(sink, pathOf(mid, clamp(n * 22, 600, 4000)), { M:4, n, amp:ring * 0.36, ph:sp }); sink.strokeEnd();
+        sink.outline(inset(port, -ring), ink, 1.1 * K);
+      }
+      sink.outline(port, ink, 1.5 * K);
+    } else if (p.frame) sink.outline(port, ink, 1 * K);
+    txt.forEach(([l, st]) => sink.text(l, st));
+  }
+  function renderTo(c, cw, ch, p, t, opt){
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.clearRect(0, 0, cw, ch);
+    build(canvasSink(c, cw, ch), p, cw, ch, t, opt);
+  }
+  function renderSVG(p, cw, ch, t){ const s = svgSink(cw, ch); build(s, p, cw, ch, t, { step:p.svgStep, transparent:p.transparent }); return s.done(); }
+
+  /* ================= джерела ================= */
+  const DEMO = "data:image/jpeg;base64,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";
+  let bustField = null, userField = null, textKey = "", textFld = null;
+  function useSource(){
+    if (P.src === "image" && !userField) P.src = "bust";
+    if (P.src === "image") setField(userField.w, userField.h, userField.raw);
+    else if (P.src === "text"){
+      const k = P.text + "|" + (document.fonts && document.fonts.check ? document.fonts.check(`900 40px "Playfair Display"`) : 1);
+      if (k !== textKey || !textFld){ textKey = k; textFld = textField(P.text); }
+      setField(textFld.w, textFld.h, textFld.raw);
+    } else if (bustField) setField(bustField.w, bustField.h, bustField.raw);
+    thumbsDirty = true;
+  }
+  function loadBust(){
+    const im = new Image();
+    im.onload = () => { bustField = fieldFromSource(im, im.naturalWidth, im.naturalHeight); if (P.src === "bust" || !F.raw) useSource(); };
+    im.src = DEMO;
+  }
+  async function loadPhoto(f){
+    if (!f) return;
+    try {
+      let src, w, h;
+      if (window.createImageBitmap && !/svg/i.test(f.type)){ src = await createImageBitmap(f); w = src.width; h = src.height; }
+      else {
+        const url = URL.createObjectURL(f); src = new Image();
+        await new Promise((ok, no) => { src.onload = ok; src.onerror = no; src.src = url; });
+        w = src.naturalWidth || 800; h = src.naturalHeight || 800; setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+      userField = fieldFromSource(src, w, h); if (src.close) src.close();
+      P.src = "image"; P.zoom = 1; P.ox = 0; P.oy = 0; useSource(); syncUI();
+    } catch (e) { alert("Не вдалося відкрити зображення."); }
+  }
+  /* поки нічого не завантажено, поле — рівний сірий градієнт, щоб перший кадр не падав */
+  (function(){ const w = 16, h = 20, raw = new Float32Array(w * h); for (let i = 0; i < raw.length; i++) raw[i] = 0.75 - 0.4 * ((i / w | 0) / h); F.w = w; F.h = h; F.raw = raw; F.ver = 1; })();
+
+  /* ================= кадр і взаємодія ================= */
+  let playing = true, tNow = 0, lastTs = performance.now(), busy = false, dirty = true, thumbsDirty = false, liveStep = 2.4, drag = null;
+  const moving = () => P.flow > 0 || (P.drift > 0 && P.shape !== "line" && P.amp > 0) || (P.spin > 0 && (P.frame || P.layout !== "plain"));
+  function tick(){
+    requestAnimationFrame(tick);
+    const ts = performance.now(), dt = Math.min(0.1, (ts - lastTs) / 1000); lastTs = ts;
+    if (busy) return;
+    const live = playing && moving() && !drag;
+    if (live){ tNow = (tNow + dt) % P.dur; dirty = true; }
+    if (thumbsDirty && !drag){ thumbsDirty = false; drawThumbs(); }
+    if (!dirty) return; dirty = false;
+    const t0 = performance.now();
+    renderTo(ctx, W, H, P, tNow, { step:live || drag ? liveStep : 1.5, main:true });
+    /* у русі крок вибірки підлаштовується під швидкість машини, на паузі кадр перемальовується начисто */
+    if (live){ const ms = performance.now() - t0; liveStep = clamp(liveStep * (ms > 34 ? 1.12 : ms < 18 ? 0.94 : 1), 1.8, 5); }
+  }
+  function setPlaying(v){ playing = v; dirty = true; $("icoPlay").classList.toggle("hide", v); $("icoPause").classList.toggle("hide", !v); }
+  $("playBtn").addEventListener("click", () => setPlaying(!playing));
+  out.addEventListener("pointerdown", e => {
+    if (busy || (e.pointerType === "mouse" && e.button !== 0) || !lastBox) return;
+    e.preventDefault(); try { out.setPointerCapture(e.pointerId); } catch (err) {}
+    drag = { id:e.pointerId, x:e.clientX, y:e.clientY, ox:P.ox, oy:P.oy }; out.classList.add("grabbing");
+  });
+  out.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const r = out.getBoundingClientRect(), k = W / Math.max(1, r.width);
+    P.ox = clamp(drag.ox + (e.clientX - drag.x) * k / lastBox.w, -0.5, 0.5); P.oy = clamp(drag.oy + (e.clientY - drag.y) * k / lastBox.h, -0.5, 0.5);
+    CTRL.ox.sync(); CTRL.oy.sync(); dirty = true;
+  });
+  const endDrag = e => { if (drag && e.pointerId === drag.id){ drag = null; out.classList.remove("grabbing"); dirty = true; } };
+  out.addEventListener("pointerup", endDrag); out.addEventListener("pointercancel", endDrag);
+  out.addEventListener("wheel", e => { if (busy) return; e.preventDefault(); P.zoom = clamp(P.zoom * Math.exp(-e.deltaY * 0.0015), 0.5, 3); CTRL.zoom.sync(); dirty = true; }, { passive:false });
+
+  /* ================= UI ================= */
+  const CTRL = {};
+  const R = (key, label, min, max, step, dec) => ({ t:"range", key, label, min, max, step, dec:dec || 0 });
+  const SW = (key, label) => ({ t:"switch", key, label });
+  const COL = keys => ({ t:"colors", keys });
+  const TX = (key, label, max) => ({ t:"text", key, label, max:max || 40 });
+  const CUSTOM = id => ({ t:"custom", id });
+  const PANES = {
+    photo:[
+      { h:"Зображення", items:[CUSTOM("srcs"), TX("text", "Слово для рельєфу", 14), CUSTOM("upload")],
+        note:"Своє фото додається кнопкою, перетягуванням на полотно або з буфера (⌘V). Воно лишається у браузері." },
+      { h:"Тон", items:[
+        R("bright", "Яскравість", -0.5, 0.5, 0.01, 2), R("contrast", "Контраст", 0.5, 2.5, 0.01, 2), R("gamma", "Середні тони", 0.4, 2.5, 0.01, 2),
+        R("smooth", "Згладжування", 0, 4, 0.05, 2), R("detail", "Деталі", 0, 2, 0.05, 2), R("bgTone", "Тон фону", 0, 0.5, 0.01, 2), SW("invert", "Негатив") ],
+        note:"«Тон фону» лишає тонкі лінії навіть у білих місцях — так на купюрах заповнюють тло портрета. «Негатив» потрібен темному паперу: штрих лягає на світлі місця." },
+      { h:"Кадрування", items:[ R("zoom", "Масштаб фото", 0.5, 3, 0.01, 2), R("ox", "Зсув по горизонталі", -0.5, 0.5, 0.005, 2), R("oy", "Зсув по вертикалі", -0.5, 0.5, 0.005, 2) ],
+        note:"Фото можна тягнути просто на полотні, коліщатко змінює масштаб." },
+    ],
+    lines:[
+      { h:"Малюнок ліній", items:[
+        CUSTOM("shapes"), R("spacing", "Крок ліній", 2.5, 16, 0.1, 1), R("weight", "Сила штриха", 0.3, 1.2, 0.01, 2), R("angle", "Кут", -90, 90, 1, 0),
+        R("amp", "Висота хвилі", 0, 12, 0.1, 1), R("wlen", "Довжина хвилі", 10, 160, 1, 0), R("relief", "Рельєф", 0, 4, 0.05, 2) ],
+        note:"Товщину кожної лінії задає тон фото: у тінях вона майже зливається із сусідньою, у світлих місцях тоншає. «Рельєф» вигинає лінії за формою обличчя." },
+      { h:"Світлі місця", items:[ R("cut", "Поріг білого", 0, 0.4, 0.01, 2), SW("dash", "Пунктир у світлих місцях"), R("dashLen", "Довжина штриха", 3, 30, 0.5, 1) ] },
+      { h:"Перехресний штрих", items:[ R("hatch", "Шарів", 0, 2, 1, 0), R("hatchAngle", "Кут до основних ліній", 15, 90, 1, 0), R("hatchFrom", "З якої тіні", 0.1, 0.9, 0.01, 2) ],
+        note:"Другий і третій шари ліній зʼявляються лише в тінях, як у справжній гравюрі." },
+      { h:"Рух", items:[ R("flow", "Хід ліній за цикл", 0, 6, 1, 0), R("drift", "Біг хвилі за цикл", 0, 6, 1, 0), R("spin", "Біг орнаменту за цикл", 0, 4, 1, 0) ],
+        note:"Лінії повзуть крізь портрет, а товщина лишається привʼязаною до фото. Значення цілі, тому луп безшовний." },
+    ],
+    note:[
+      { h:"Макет", items:[CUSTOM("layouts"), CUSTOM("ratios")] },
+      { h:"Рамка", items:[ SW("frame", "Гільйошна рамка"), R("frameW", "Ширина рамки", 12, 70, 1, 0), R("frameStr", "Ниток у рамці", 2, 12, 1, 0), R("frameDen", "Частота хвиль", 0.4, 3, 0.05, 2) ] },
+      { h:"Медальйон", items:[ R("medal", "Розмір портрета", 0.4, 0.9, 0.01, 2), R("ring", "Ширина кільця", 0, 40, 1, 0) ] },
+      { h:"Розетки", items:[ SW("ros", "Показати розетки"), CUSTOM("rosStyles"), R("rosN", "Пелюсток", 4, 36, 1, 0), R("rosStr", "Ниток у розетці", 2, 16, 1, 0) ] },
+      { h:"Захисна сітка", items:[ SW("under", "Сітка під малюнком"), R("underGap", "Крок сітки", 4, 24, 0.5, 1), R("underAmp", "Висота хвилі сітки", 0, 14, 0.5, 1) ] },
+      { h:"Написи", items:[ SW("texts", "Показати написи"), TX("denom", "Номінал", 5), TX("title", "Верхній напис", 34), TX("sub", "Нижній напис", 28), TX("serial", "Серійний номер", 18) ] },
+    ],
+    ink:[
+      { h:"Тема", items:[
+        CUSTOM("themes"), COL([["ink","Гравюра"],["ink2","Орнамент"],["paper","Папір"]]), SW("iris", "Ірисовий перехід"), COL([["ink3","Другий колір орнаменту"]]) ],
+        note:"Ірисовий друк: колір орнаменту плавно переходить у другий і назад через усю ширину, як на справжніх банкнотах." },
+      { h:"Полотно", items:[ R("res", "Роздільність (превʼю)", 600, 2000, 50, 0) ] },
+    ],
+    export:[
+      { h:"Статика", items:[ SW("transparent", "Прозорий фон"), CUSTOM("still"), R("exScale", "Масштаб експорту", 1, 3, 1, 0), R("svgStep", "Крок точок у SVG", 1, 6, 0.5, 1) ],
+        note:"SVG складається зі справжніх контурів: кожен штрих — замкнена фігура змінної товщини, орнамент — лінії. Менший крок точок дає плавніші штрихи й важчий файл. Написи лишаються текстом шрифтом Playfair Display." },
+      { h:"Відео", items:[CUSTOM("video")] },
+      { items:[CUSTOM("reset")] },
+    ],
+  };
+  function onParam(key){
+    dirty = true;
+    if (key === "res" || key === "exScale") resize();
+    if (key === "dur") tNow %= P.dur;
+    if (key === "text"){ if (P.src === "text") useSource(); return; }
+    if (key === "ink" || key === "ink2" || key === "ink3" || key === "paper"){ P.theme = ""; CTRL.theme.sync(); }
+    if (["dash","hatch","frame","ros","under","texts","iris"].includes(key)) syncRows();
+  }
+  function mkRange(it){
+    const w = document.createElement("div"); w.className = "prm"; w.dataset.key = it.key;
+    w.innerHTML = `<div class="row"><label class="lbl">${it.label}</label><span class="val"></span></div><input type="range" min="${it.min}" max="${it.max}" step="${it.step}">`;
+    const inp = w.querySelector("input"), val = w.querySelector(".val");
+    const fmt = it.key === "exScale" ? (x => x + "×") : (x => Number(x).toFixed(it.dec));
+    inp.addEventListener("input", () => { P[it.key] = parseFloat(inp.value); val.textContent = fmt(P[it.key]); onParam(it.key); });
+    CTRL[it.key] = { el:w, sync(){ inp.value = P[it.key]; val.textContent = fmt(P[it.key]); } };
+    return w;
+  }
+  function mkSwitch(it){
+    const w = document.createElement("div"); w.className = "switch-row";
+    w.innerHTML = `<span class="lbl">${it.label}</span><label class="switch"><input type="checkbox"><span class="track"></span></label>`;
+    const cb = w.querySelector("input");
+    cb.addEventListener("change", () => { P[it.key] = cb.checked; onParam(it.key); });
+    CTRL[it.key] = { el:w, sync(){ cb.checked = !!P[it.key]; } };
+    return w;
+  }
+  function mkColors(it){
+    const g = document.createElement("div"); g.className = "colors" + (it.keys.length > 2 ? " c3" : "");
+    g.style.marginTop = "12px";
+    it.keys.forEach(([key, label]) => {
+      const f = document.createElement("div"); f.className = "color-field";
+      f.innerHTML = `<span>${label}</span><div class="color-wrap"><input type="color"><span class="hex"></span></div>`;
+      const inp = f.querySelector("input"), hx = f.querySelector(".hex");
+      inp.addEventListener("input", () => { P[key] = inp.value; hx.textContent = inp.value.toUpperCase(); onParam(key); });
+      CTRL[key] = { el:f, sync(){ inp.value = P[key]; hx.textContent = P[key].toUpperCase(); } };
+      g.appendChild(f);
+    });
+    return g;
+  }
+  function mkText(it){
+    const w = document.createElement("div"); w.className = "field"; w.dataset.key = it.key;
+    w.innerHTML = `<span>${it.label}</span><input type="text" class="inp" maxlength="${it.max}" spellcheck="false" autocomplete="off">`;
+    const inp = w.querySelector("input");
+    inp.addEventListener("input", () => { P[it.key] = inp.value; onParam(it.key); });
+    CTRL[it.key] = { el:w, sync(){ if (inp.value !== P[it.key]) inp.value = P[it.key]; } };
+    return w;
+  }
+  function tiles(cls, list, key, onPick, render){
+    const box = document.createElement("div"); box.className = cls;
+    list.forEach(([id, label]) => {
+      const b = document.createElement("div"); b.className = "preset"; b.dataset.id = id;
+      if (render) render(b, id, label); else b.textContent = label;
+      b.addEventListener("click", () => onPick(id));
+      box.appendChild(b);
+    });
+    CTRL[key] = { el:box, sync(){ box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.id === String(P[key]))); } };
+    return box;
+  }
+  const pick = (key, after) => id => { P[key] = id; CTRL[key].sync(); syncRows(); dirty = true; if (after) after(id); };
+  const CUSTOMS = {
+    srcs(){ return tiles("presets c3", [["bust","Бюст"],["text","Слово"],["image","Своє фото"]], "src", id => {
+      if (id === "image" && !userField){ $("file").click(); return; }
+      P.src = id; const sp = id === "bust" ? Object.assign({}, SCENE_BASE, (SCENES[scene] || {}).p) : { zoom:1, ox:0, oy:0 };
+      P.zoom = sp.zoom; P.ox = sp.ox; P.oy = sp.oy; useSource(); syncUI();
+    }); },
+    upload(){
+      const w = document.createElement("div"); w.className = "btns-grid"; w.style.marginTop = "12px";
+      w.innerHTML = `<button class="btn full" id="pickPhoto">Вибрати фото з диска</button>`;
+      w.querySelector("button").addEventListener("click", () => $("file").click());
+      return w;
+    },
+    shapes(){ return tiles("presets c4", SHAPES, "shape", pick("shape")); },
+    layouts(){ return tiles("presets c4", LAYOUTS, "layout", pick("layout", id => { if (LAYOUT_RATIO[id]){ P.ratio = LAYOUT_RATIO[id]; resize(); CTRL.ratio.sync(); } scene = ""; CTRL.scene.sync(); })); },
+    ratios(){ return tiles("presets c4", ["2:1","16:9","3:2","1:1","4:5","3:4","9:16","21:9"].map(r => [r, r]), "ratio", r => { P.ratio = r; resize(); CTRL.ratio.sync(); }); },
+    rosStyles(){ const b = tiles("presets c4", ROS_STYLES, "rosStyle", pick("rosStyle")); b.style.marginTop = "12px"; return b; },
+    themes(){
+      return tiles("presets c4 themes", Object.entries(THEMES).map(([k, v]) => [k, v.name]), "theme", id => { applyTheme(id); syncUI(); },
+        (b, id, label) => { const t = THEMES[id]; b.innerHTML = `<span class="sw" style="background:${t.paper}"><b style="background:${t.ink}"></b><b style="background:${t.ink2}"></b></span><span></span>`; b.lastChild.textContent = label; });
+    },
+    still(){
+      const w = document.createElement("div"); w.className = "btns-grid c3"; w.style.marginTop = "12px";
+      w.innerHTML = `<button class="btn primary" id="exPng">PNG</button><button class="btn" id="exSvg">SVG</button><button class="btn" id="exJpg">JPG</button>`;
+      return w;
+    },
+    video(){
+      const w = document.createElement("div");
+      w.innerHTML = `<div class="row"><label class="lbl">FPS</label></div><select id="fps"><option>24</option><option>30</option><option>60</option></select>`;
+      [R("dur", "Тривалість (с)", 2, 30, 0.5, 1), R("bitrate", "Бітрейт (Мбіт/с)", 2, 40, 1, 0)].forEach(it => w.appendChild(mkRange(it)));
+      const b = document.createElement("div"); b.className = "btns-grid"; b.style.marginTop = "12px";
+      b.innerHTML = `<button class="btn rec full" id="exMp4"><span id="mp4Label">Рендер у .mp4</span></button>`;
+      w.appendChild(b);
+      const n = document.createElement("div"); n.className = "note";
+      n.textContent = "Ролик рендериться покадрово локально (WebCodecs) і виходить безшовним лупом: лінії та орнамент за цикл проходять цілу кількість кроків.";
+      w.appendChild(n);
+      const fps = w.querySelector("#fps");
+      fps.addEventListener("change", () => { P.fps = parseInt(fps.value, 10); });
+      CTRL.fps = { sync(){ fps.value = String(P.fps); } };
+      return w;
+    },
+    reset(){
+      const w = document.createElement("div"); w.className = "btns-grid";
+      w.innerHTML = `<button class="btn full" id="reset">Скинути всі налаштування</button>`;
+      return w;
+    },
+  };
+  const MK = { range:mkRange, switch:mkSwitch, colors:mkColors, text:mkText };
+  function buildPanes(){
+    Object.entries(PANES).forEach(([pane, gs]) => {
+      const host = document.querySelector(`[data-pane="${pane}"]`);
+      gs.forEach(g => {
+        const grp = document.createElement("div"); grp.className = "group"; if (g.h) grp.dataset.h = g.h;
+        if (g.h){ const h = document.createElement("h2"); h.textContent = g.h; grp.appendChild(h); }
+        g.items.forEach(it => grp.appendChild(it.t === "custom" ? CUSTOMS[it.id]() : MK[it.t](it)));
+        if (g.note){ const n = document.createElement("div"); n.className = "note"; n.textContent = g.note; grp.appendChild(n); }
+        host.appendChild(grp);
+      });
+    });
+    document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+      document.querySelectorAll("[data-pane]").forEach(x => x.classList.remove("active"));
+      t.classList.add("active"); document.querySelector(`[data-pane="${t.dataset.tab}"]`).classList.add("active");
+    }));
+  }
+  /* видно лише ті рядки, які поточний макет і малюнок ліній справді читають */
+  function syncRows(){
+    const plain = P.layout === "plain", round = P.shape === "circle" || P.shape === "spiral", show = (k, v) => CTRL[k].el.classList.toggle("off", !v);
+    show("text", P.src === "text");
+    show("angle", !round); show("amp", P.shape !== "line"); show("wlen", P.shape !== "line" && P.amp > 0 || P.shape === "wave");
+    show("dashLen", P.dash); show("hatchAngle", P.hatch > 0); show("hatchFrom", P.hatch > 0);
+    show("drift", P.shape !== "line"); show("spin", P.frame || !plain);
+    ["frameW","frameStr","frameDen"].forEach(k => show(k, P.frame));
+    show("medal", !plain); show("ring", !plain);
+    show("ros", !plain); ["rosStyle","rosN","rosStr"].forEach(k => show(k, !plain && P.ros));
+    show("under", !plain); ["underGap","underAmp"].forEach(k => show(k, !plain && P.under));
+    show("texts", !plain); ["denom","title","sub","serial"].forEach(k => show(k, !plain && P.texts));
+    CTRL.ink3.el.parentElement.classList.toggle("off", !P.iris);
+    document.querySelectorAll('.group[data-h="Медальйон"],.group[data-h="Розетки"],.group[data-h="Захисна сітка"],.group[data-h="Написи"]').forEach(g => g.classList.toggle("hide", plain));
+  }
+  function syncUI(){ Object.values(CTRL).forEach(c => c.sync()); syncRows(); CTRL.scene.sync(); dirty = true; }
+  function applyTheme(id){ const t = THEMES[id]; if (!t) return; P.theme = id; P.ink = t.ink; P.ink2 = t.ink2; P.ink3 = t.ink3; P.paper = t.paper; P.invert = !!t.dark; dirty = true; }
+  let scene = "";
+  function applyScene(id){
+    const s = SCENES[id]; if (!s) return;
+    const keep = P.src === "image" ? { zoom:P.zoom, ox:P.ox, oy:P.oy } : null;   /* кадрування свого фото сцена не чіпає */
+    Object.assign(P, SCENE_BASE); applyTheme(s.p.theme); Object.assign(P, s.p, keep); scene = id; resize(); syncUI();
+  }
+
+  /* ================= фото користувача ================= */
+  $("btnPhoto").addEventListener("click", () => $("file").click());
+  $("file").addEventListener("change", e => { loadPhoto(e.target.files[0]); e.target.value = ""; });
+  const stage = $("stage");
+  ["dragenter","dragover"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add("dragging"); }));
+  ["dragleave","drop"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove("dragging"); }));
+  stage.addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadPhoto(f); });
+  window.addEventListener("paste", e => {
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of items) if (it.kind === "file" && /^image\//.test(it.type)){ e.preventDefault(); loadPhoto(it.getAsFile()); return; }
+  });
+  $("btnRand").addEventListener("click", () => {
+    const rnd = (a, b) => a + Math.random() * (b - a), one = a => a[Math.floor(Math.random() * a.length)];
+    P.rosStyle = one(ROS_STYLES)[0]; P.rosN = Math.round(rnd(6, 22)); P.rosStr = Math.round(rnd(4, 12));
+    P.frameStr = Math.round(rnd(3, 9)); P.frameDen = +rnd(0.6, 1.8).toFixed(2); P.underGap = +rnd(6, 13).toFixed(1); P.underAmp = +rnd(3, 8).toFixed(1);
+    P.hatchAngle = Math.round(rnd(35, 75)); P.wlen = Math.round(rnd(26, 80)); P.amp = P.shape === "line" ? P.amp : +rnd(1, 3.6).toFixed(1);
+    scene = ""; syncUI();
+  });
+  window.addEventListener("keydown", e => {
+    if (e.target && /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) && e.target.type !== "range") return;
+    if (e.code === "Space"){ e.preventDefault(); setPlaying(!playing); }
+  });
+
+  /* ================= експорт ================= */
+  function status(m, r){ $("statusTxt").textContent = m || "Готово"; $("statusDot").classList.toggle("rec", !!r); }
+  function downloadBlob(b, n){ const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+  function exportStill(type, ext, q){
+    const [ew, eh] = sizeFor(exportLong()), cv = document.createElement("canvas"); cv.width = ew; cv.height = eh;
+    renderTo(cv.getContext("2d"), ew, eh, P, tNow, { step:1.2, transparent:P.transparent && type !== "image/jpeg" });
+    cv.toBlob(b => { if (b) downloadBlob(b, "banknote." + ext); }, type, q);
+  }
+  function bindExports(){
+    $("exPng").addEventListener("click", () => exportStill("image/png", "png"));
+    $("exJpg").addEventListener("click", () => exportStill("image/jpeg", "jpg", 0.93));
+    $("exSvg").addEventListener("click", () => {
+      status("Збираю SVG…", true);
+      setTimeout(() => { try { downloadBlob(new Blob([renderSVG(P, W, H, tNow)], { type:"image/svg+xml" }), "banknote.svg"); } finally { status(""); } }, 30);
+    });
+    let mp4Busy = false;
+    $("exMp4").addEventListener("click", async () => {
+      if (mp4Busy){ mp4Busy = false; return; }
+      if (!("VideoEncoder" in window) || typeof Mp4Muxer === "undefined"){ alert("Цей браузер не підтримує локальне H.264-кодування (WebCodecs)."); return; }
+      mp4Busy = true; busy = true; $("mp4Label").textContent = "■ Скасувати";
+      try {
+        const [ew, eh] = sizeFor(exportLong()), cv = document.createElement("canvas"); cv.width = ew; cv.height = eh; const cx = cv.getContext("2d");
+        const fps = P.fps, total = Math.max(2, Math.round(P.dur * fps)); let encErr = null;
+        const muxer = new Mp4Muxer.Muxer({ target:new Mp4Muxer.ArrayBufferTarget(), video:{ codec:"avc", width:ew, height:eh }, fastStart:"in-memory" });
+        const enc = new VideoEncoder({ output:(c, m) => muxer.addVideoChunk(c, m), error:e => { encErr = e; } });
+        enc.configure({ codec:ew * eh > 1500000 ? "avc1.640033" : "avc1.640028", width:ew, height:eh, bitrate:P.bitrate * 1e6, framerate:fps });
+        for (let f = 0; f < total; f++){
+          if (!mp4Busy || encErr) break;
+          renderTo(cx, ew, eh, P, f / total * P.dur, { step:1.6 });
+          const frm = new VideoFrame(cv, { timestamp:f * 1e6 / fps, duration:1e6 / fps });
+          enc.encode(frm, { keyFrame:f % (fps * 2) === 0 }); frm.close();
+          if (enc.encodeQueueSize > 4) await sleep(12);
+          status(`Рендер ${Math.round((f + 1) / total * 100)}%`, true); await sleep(0);
+        }
+        if (mp4Busy && !encErr){
+          status("Кодування…", true);
+          await Promise.race([enc.flush(), sleep(20000)]); muxer.finalize();
+          downloadBlob(new Blob([muxer.target.buffer], { type:"video/mp4" }), "banknote.mp4");
+        }
+        try { enc.close(); } catch (e) {}
+        if (encErr) alert("Помилка кодування MP4: " + (encErr.message || encErr));
+      } finally { busy = false; mp4Busy = false; status(""); $("mp4Label").textContent = "Рендер у .mp4"; lastTs = performance.now(); dirty = true; }
+    });
+    $("reset").addEventListener("click", () => { const src = userField ? P.src : "bust"; Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS)), { src }); scene = "note"; resize(); useSource(); syncUI(); });
+  }
+
+  /* ================= сцени з мініатюрами ================= */
+  const thumbs = {}, tcv = document.createElement("canvas");
+  function buildScenes(){
+    const box = $("scenes");
+    Object.entries(SCENES).forEach(([id, s]) => {
+      const b = document.createElement("div"); b.className = "preset"; b.dataset.id = id;
+      const cv = document.createElement("canvas"); cv.width = 232; cv.height = 232; thumbs[id] = cv;
+      const nm = document.createElement("span"); nm.textContent = s.name;
+      b.appendChild(cv); b.appendChild(nm);
+      b.addEventListener("click", () => applyScene(id));
+      box.appendChild(b);
+    });
+    CTRL.scene = { el:box, sync(){ box.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", b.dataset.id === scene)); } };
+  }
+  /* мініатюра — та сама сцена з грубішим кроком ліній, щоб у 100 пікселях штрих не злипався */
+  function drawThumbs(){
+    Object.entries(SCENES).forEach(([id, s]) => {
+      const cv = thumbs[id]; if (!cv) return;
+      const th = THEMES[s.p.theme], p = Object.assign({}, DEFAULTS, { ink:th.ink, ink2:th.ink2, ink3:th.ink3, paper:th.paper, invert:!!th.dark }, s.p);
+      p.spacing *= 2.3; p.amp *= 1.6; p.wlen *= 1.8; p.underGap *= 2.6; p.underAmp *= 2.2; p.hatch = Math.min(p.hatch, 1); p.dash = false; p.rosStr = Math.min(p.rosStr, 5); p.frameStr = Math.min(p.frameStr, 3); p.smooth = 1.6;
+      const [w, h] = sizeFor(232, p); tcv.width = w; tcv.height = h;
+      renderTo(tcv.getContext("2d"), w, h, p, 0, { step:1.6 });
+      const c = cv.getContext("2d"); c.fillStyle = "#17171a"; c.fillRect(0, 0, 232, 232); c.drawImage(tcv, (232 - w) >> 1, (232 - h) >> 1);
+    });
+  }
+
+  /* ================= стан: автозбереження ================= */
+  const LS = "banknoteStudioV1";
+  function restore(){
+    try {
+      const s = JSON.parse(localStorage.getItem(LS) || "null"); if (!s) return false;
+      Object.keys(DEFAULTS).forEach(k => { if (k in s && typeof s[k] === typeof DEFAULTS[k]) P[k] = s[k]; });
+      if (!SHAPES.some(a => a[0] === P.shape)) P.shape = "wave";
+      if (!LAYOUTS.some(a => a[0] === P.layout)) P.layout = "note";
+      if (!ROS[P.rosStyle]) P.rosStyle = "lace";
+      if (!/^\d+:\d+$/.test(P.ratio)) P.ratio = "2:1";
+      if (P.src !== "text") P.src = "bust";
+      scene = typeof s.scene === "string" && SCENES[s.scene] ? s.scene : "";
+      return true;
+    } catch (e) { return false; }
+  }
+  let lastSaved = "";
+  setInterval(() => { const s = JSON.stringify(Object.assign({ scene }, P)); if (s !== lastSaved){ lastSaved = s; try { localStorage.setItem(LS, s); } catch (e) {} } }, 1200);
+
+  /* ================= boot ================= */
+  const fromHash = () => (location.hash || "").slice(1);
+  if (!restore() || SCENES[fromHash()]) scene = SCENES[fromHash()] ? fromHash() : "note";
+  buildScenes(); buildPanes(); bindExports();
+  if (SCENES[fromHash()]) applyScene(fromHash()); else { resize(); syncUI(); }
+  loadBust(); if (P.src === "text") useSource();
+  if (document.fonts){
+    const again = () => { textKey = ""; if (P.src === "text") useSource(); dirty = true; thumbsDirty = true; };
+    document.fonts.ready.then(again);
+    document.fonts.load(`900 40px "Playfair Display"`, "0123456789").then(again, () => {});
+    document.fonts.load(`700 40px "Playfair Display"`, "KLIK").then(again, () => {});
+  }
+  lastSaved = JSON.stringify(Object.assign({ scene }, P));
+  window.addEventListener("hashchange", () => { if (SCENES[fromHash()]) applyScene(fromHash()); });
+  window.BANKNOTE = { P, SCENES, THEMES, applyScene, applyTheme, renderTo, svg:() => renderSVG(P, W, H, tNow), loadPhoto, syncUI,
+    bench(n){ n = n || 10; const t0 = performance.now(); for (let i = 0; i < n; i++) renderTo(ctx, W, H, P, tNow + i * 0.05, { step:1.5 }); dirty = true; return +((performance.now() - t0) / n).toFixed(1); },
+    get t(){ return tNow; }, set t(v){ tNow = v; dirty = true; }, setPlaying, get size(){ return [W, H]; }, get field(){ return [F.w, F.h]; } }; /* для тестів */
+  requestAnimationFrame(tick);
+})();
+</script>
+<script src="postfx.js"></script>
+<script src="i18n.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
