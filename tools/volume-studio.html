@@ -214,6 +214,120 @@
   .mats.collapsed{display:none}
   body.ui-float .fpb .thumbs{grid-template-columns:1fr 1fr}
   @media (max-width:760px){ .fhint{display:none} .fp-left,.fp-right,#fp-matprops{left:10px;right:10px;width:auto;top:70px;max-height:calc(100vh - 150px)} #fp-matprops{top:auto;bottom:74px;max-height:40vh} .ftc{top:auto;bottom:70px} }
+  /* ================= nodes: editor overlay + pane ================= */
+  .nx{position:absolute;z-index:6;left:0;right:0;bottom:49px;height:var(--nxh,340px);display:none;flex-direction:column;background:rgba(18,18,21,.95);
+    border-top:1px solid hsl(var(--border));outline:none;cursor:default;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Inter,system-ui,sans-serif}
+  .stage.nx-open .nx{display:flex}
+  .stage.nx-full .nx{top:0;height:auto;background:rgba(14,14,17,.66)}
+  body.ui-float .nx{left:20px;right:20px;bottom:74px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(22,22,25,.93);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 50px rgba(0,0,0,.5);overflow:hidden}
+  body.ui-float .stage.nx-full .nx{top:74px;background:rgba(18,18,21,.62);backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.embed .nx{display:none!important}
+  body.nx-on.ui-float .fp-left,body.nx-on.ui-float .fp-right{max-height:calc(100vh - 168px - var(--nxh,340px))}
+  body.nx-on.ui-float .fp-center{bottom:calc(86px + var(--nxh,340px))}
+  body.nx-on .fhint,body.nx-full .fhint{display:none}
+  .nx-rz{position:absolute;left:0;right:0;top:-3px;height:9px;cursor:ns-resize;z-index:3}
+  .nx-rz::after{content:"";position:absolute;left:50%;top:5px;width:36px;height:3px;margin-left:-18px;border-radius:3px;background:rgba(255,255,255,.16)}
+  .stage.nx-full .nx-rz{display:none}
+  .nx-bar{display:flex;align-items:center;gap:6px;padding:9px 8px 7px 12px;flex:none;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(22,22,25,.6)}
+  .nx-ttl{display:flex;align-items:center;gap:7px;font-size:12.5px;margin-right:6px;min-width:0;color:hsl(var(--foreground))}
+  .nx-ttl svg{width:15px;height:15px;flex:none}
+  .nx-ttl b{font-weight:650}
+  .nx-ttl i{font-style:normal;font-weight:500;color:hsl(var(--muted-foreground));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+  .nx-b{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 9px;border-radius:8px;border:0;background:rgba(255,255,255,.06);color:hsl(var(--foreground));
+    font:500 12px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;flex:none}
+  .nx-b:hover{background:rgba(255,255,255,.12)}
+  .nx-b.on{background:rgba(255,255,255,.2)}
+  .nx-b svg{width:14px;height:14px}
+  .nx-b.ic{width:28px;padding:0;justify-content:center}
+  .nx-b:disabled{opacity:.32;cursor:default;background:rgba(255,255,255,.04)}
+  .nx-sp{flex:1}
+  .nx-st,.nstat{display:flex;align-items:center;gap:5px;font-size:11.5px;color:hsl(var(--muted-foreground));white-space:nowrap;min-width:0}
+  .nx-st{margin-left:6px}
+  .nx-st b,.nstat b{font-weight:600;color:hsl(var(--foreground));font-variant-numeric:tabular-nums;margin-left:3px}
+  .nx-st .d,.nstat .d{width:7px;height:7px;border-radius:50%;background:#4ade80;flex:none;margin-right:2px}
+  .nx-st.busy .d,.nstat.busy .d{background:#f3c969}
+  .nx-st.bad .d,.nstat.bad .d{background:#ff5d5d}
+  .nx-st.live .d,.nstat.live .d{background:#7aa7ff}
+  #nxBake{margin-left:8px}
+  .nx-b.none{display:none}
+  .nx-st{overflow:hidden}
+  .nx-st>span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+  .nx.narrow .nx-b>span,.nx.narrow #nxName{display:none}
+  .nx.narrow .nx-b{padding-left:8px;padding-right:8px}
+  .nstat{margin-bottom:2px}
+  .nx-view{position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab;background-image:radial-gradient(rgba(255,255,255,.075) 1px,transparent 1.2px);background-size:22px 22px}
+  .nx-view.pan{cursor:grabbing}
+  .nx-world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+  .nx-wires{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+  .nx-wires path{fill:none;stroke-width:2;stroke-linecap:round}
+  .nx-wires path.sdf{stroke:#8fb4ff}
+  .nx-wires path.num{stroke:#f3c969}
+  .nx-wires path.tmp{stroke-dasharray:5 5;opacity:.9}
+  .nd{position:absolute;width:184px;border-radius:10px;background:#232327;border:1px solid rgba(255,255,255,.1);box-shadow:0 6px 18px rgba(0,0,0,.35);
+    font-size:11.5px;color:hsl(var(--foreground));padding-bottom:7px;cursor:default}
+  .nd.sel{border-color:rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(255,255,255,.35),0 8px 22px rgba(0,0,0,.45)}
+  .nd-h{position:static;display:flex;align-items:center;gap:7px;height:31px;padding:0 10px;font-weight:650;font-size:12px;cursor:grab;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:5px}
+  .nd-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nd-dot{width:7px;height:7px;border-radius:50%;flex:none;background:#9aa0aa}
+  .c-src .nd-dot{background:#5ad1b0}.c-comb .nd-dot{background:#b79cff}.c-xf .nd-dot{background:#6fb1ff}.c-mod .nd-dot{background:#ff8fb1}.c-val .nd-dot{background:#f3c969}.c-out .nd-dot{background:#fff}
+  .nd.c-out{border-color:rgba(255,255,255,.28)}
+  .sk{position:absolute;width:12px;height:12px;border-radius:50%;background:#232327;border:2px solid #8fb4ff;color:#8fb4ff;cursor:crosshair;box-sizing:border-box}
+  .sk.in{left:-7px}.sk.out{right:-7px}
+  .sk.num{border-color:#f3c969;color:#f3c969}
+  .sk.on{background:currentColor}
+  .sk::after{content:"";position:absolute;inset:-7px;border-radius:50%}
+  .sk:hover{box-shadow:0 0 0 4px rgba(255,255,255,.14)}
+  .nx-view.w-sdf .sk.num,.nx-view.w-num .sk.sdf{opacity:.25}
+  .nd-in{display:flex;align-items:center;height:22px;padding:0 10px;color:hsl(var(--muted-foreground))}
+  .nd-p{display:flex;align-items:center;height:24px;padding:0 8px 0 10px;margin-top:2px}
+  .nd-sl{position:relative;flex:1;min-width:0;height:22px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 7px;cursor:ew-resize}
+  .nd-sl:hover{background:rgba(255,255,255,.09)}
+  .nd-fill{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.12);pointer-events:none}
+  .nd-l,.nd-v{position:relative;pointer-events:none;white-space:nowrap}
+  .nd-l{color:hsl(var(--muted-foreground));overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .nd-v{font-weight:600;font-variant-numeric:tabular-nums;margin-left:6px}
+  .nd-p.drv .nd-sl{cursor:default;background:rgba(243,201,105,.1)}
+  .nd-p.drv .nd-fill{display:none}
+  .nd-p.drv .nd-v{color:#f3c969}
+  .nd-e{padding:5px 8px 0 10px}
+  .nd-el{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:hsl(var(--muted-foreground));margin-bottom:3px}
+  .nd-pills{display:flex;flex-wrap:wrap;gap:3px}
+  .pill{flex:1 1 auto;text-align:center;padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.06);cursor:pointer;font-size:11px;min-width:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .pill:hover{background:rgba(255,255,255,.13)}
+  .pill.on{background:rgba(255,255,255,.9);color:#111;font-weight:600}
+  .nd-none{font-size:11px;color:hsl(var(--muted-foreground))}
+  .nx-empty{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:hsl(var(--muted-foreground));font-size:13px;text-align:center;padding:20px;cursor:default}
+  .nx.none .nx-empty{display:flex}
+  .nx.none .nx-world,.nx.none .nx-tip{display:none}
+  .nx-tip{position:absolute;left:10px;bottom:8px;right:10px;display:flex;flex-wrap:wrap;gap:5px;pointer-events:none;max-height:22px;overflow:hidden}
+  .nx-tip span{font-size:10.5px;color:rgba(255,255,255,.42);background:rgba(30,30,34,.8);padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .nx-mq{position:absolute;display:none;border:1px solid rgba(143,180,255,.9);background:rgba(143,180,255,.12);pointer-events:none;border-radius:3px}
+  .nx-err{display:none;flex:none;max-height:96px;overflow:auto;padding:7px 12px;font:11px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:hsl(0 60% 16%);color:#ffd9d9;
+    border-top:1px solid hsl(0 60% 32%);user-select:text;-webkit-user-select:text}
+  .nx-err.on{display:block}
+  .nx-err.on.soft{background:rgba(243,201,105,.09);color:#f0d9a6;border-top-color:rgba(243,201,105,.22);font:11.5px/1.4 Inter,system-ui,sans-serif}
+  .nx-menu{position:absolute;z-index:5;display:none;flex-direction:column;width:222px;max-height:min(330px,calc(100% - 16px));padding:6px;border-radius:12px;
+    background:rgba(24,24,27,.98);border:1px solid rgba(255,255,255,.1);box-shadow:0 16px 40px rgba(0,0,0,.55)}
+  .nx-menu.open{display:flex}
+  .nx-menu .txt{flex:none;margin-bottom:5px;user-select:text;-webkit-user-select:text}
+  .nx-ml{overflow-y:auto;min-height:0}
+  .nx-ml::-webkit-scrollbar{width:8px}.nx-ml::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+  .nx-mc{font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;color:hsl(var(--muted-foreground));padding:8px 8px 3px}
+  .nx-mi{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:12.5px}
+  .nx-mi:hover,.nx-mi.hi{background:rgba(255,255,255,.09)}
+  .nx-mi.hide,.nx-mc.hide{display:none}
+  .nprops .nt{display:flex;align-items:center;gap:7px;font-weight:650;font-size:12.5px;margin:0 0 8px}
+  .note.drvn{display:flex;gap:5px;margin:3px 0 0;color:#f3c969}
+  .note.drvn b{font-weight:600}
+  #npresets{margin-top:12px}
+  .thumb .anim{position:absolute;top:5px;right:5px;width:19px;height:19px;border-radius:6px;background:rgba(0,0,0,.5);display:grid;place-items:center;color:#fff}
+  .thumb .anim svg{width:12px;height:12px}
+  .fph button svg{width:14px;height:14px;display:block;margin:auto}
+  .fmenu button b svg{width:15px;height:15px;display:block}
+  .addgrid .btn svg{width:13px;height:13px;flex:none}
+  #tabs.t7{flex-wrap:wrap}
+  #tabs.t7 .tab{flex:1 1 22%}
 </style>
 <link rel="stylesheet" href="ui.css">
 </head>
@@ -249,6 +363,7 @@
           <button class="btn" id="addShape">★&nbsp;Форма 2D</button>
           <button class="btn" id="addPrim">◆&nbsp;3D-фігура</button>
           <button class="btn" id="addImage">⬒&nbsp;Лого / фото</button>
+          <button class="btn full" id="addNodes" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><rect x="15" y="9" width="6" height="6" rx="1.5"/><path d="M9 7h2a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 1.5 1.5H15M9 17h2a2 2 0 0 0 2-2v-1.5"/></svg>&nbsp;Нод-обʼєкт</button>
           <button class="btn full" id="addSvgCode" style="grid-column:1/-1">&lt;/&gt;&nbsp;Вставити SVG-код</button>
         </div>
         <div class="note">Свою фігуру — SVG, PNG з прозорістю або фото — перетягни на превʼю чи встав SVG-код з Figma (⌘V). Максимум 6 шарів.</div>
@@ -284,13 +399,14 @@
     </section>
 
     <aside class="card panel right">
-      <div class="tabs t6" id="tabs">
+      <div class="tabs t6 t7" id="tabs">
         <div class="tab active" data-tab="obj">Обʼєкт</div>
         <div class="tab" data-tab="mat">Матеріал</div>
         <div class="tab" data-tab="motion">Рух</div>
         <div class="tab" data-tab="scene">Сцена</div>
         <div class="tab" data-tab="fx">Ефекти</div>
         <div class="tab" data-tab="export">Експорт</div>
+        <div class="tab" data-tab="nodes">Ноди</div>
       </div>
       <div id="panes"></div>
     </aside>
@@ -338,6 +454,7 @@
     <span class="fsep"></span>
     <button class="fib" data-fp="obj" title="Обʼєкт: форма, обʼєм, деформація, клонер"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg></button>
     <button class="fib" data-fp="motion" title="Рух"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></button>
+    <button class="fib" data-fp="nodes" title="Ноди: збирай форму з нод"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><rect x="15" y="9" width="6" height="6" rx="1.5"/><path d="M9 7h2a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 1.5 1.5H15M9 17h2a2 2 0 0 0 2-2v-1.5"/></svg></button>
     <span class="fsep"></span>
     <button class="fib accent" data-proxy="toolOrbit" id="fOrbit" title="Камера: обертати"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
     <button class="fib" data-proxy="toolMove" id="fMove" title="Рухати шар (колесо — масштаб)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg></button>
@@ -362,12 +479,14 @@
   <div class="fpanel fp-right" id="fp-obj"><div class="fph"><span>Обʼєкт</span><button data-close>×</button></div><div class="fpb"></div></div>
   <div class="fpanel fp-right" id="fp-motion"><div class="fph"><span>Рух</span><button data-close>×</button></div><div class="fpb"></div></div>
   <div class="fpanel fp-right" id="fp-scene"><div class="fph"><span>Сцена</span><button data-close>×</button></div><div class="fpb"></div></div>
+  <div class="fpanel fp-right" id="fp-nodes"><div class="fph"><span>Ноди</span><button data-close title="Закрити"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="fpb"></div></div>
   <div class="fpanel fp-center" id="fp-layers"><div class="fph"><span>Шари</span><button data-close>×</button></div><div class="fpb"></div></div>
   <div class="fpanel fp-top" id="fp-export"><div class="fph"><span>Експорт</span><button data-close>×</button></div><div class="fpb"></div></div>
   <div class="fmenu" id="fAddMenu">
     <button data-add="text"><b>T</b>Текст</button>
     <button data-add="shape"><b>★</b>Форма 2D</button>
     <button data-add="prim"><b>◆</b>3D-фігура</button>
+    <button data-add="nodes"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><rect x="15" y="9" width="6" height="6" rx="1.5"/><path d="M9 7h2a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 1.5 1.5H15M9 17h2a2 2 0 0 0 2-2v-1.5"/></svg></b>Нод-обʼєкт</button>
     <button data-add="image"><b>⬒</b>Лого / фото / SVG-файл</button>
     <button data-add="svg"><b>&lt;/&gt;</b>Вставити SVG-код</button>
   </div>
@@ -502,8 +621,10 @@ float sdOcta(vec3 p, float s){
   if(3.*p.x < m) q = p.xyz; else if(3.*p.y < m) q = p.yzx; else if(3.*p.z < m) q = p.zxy; else return m*.57735027;
   float k = clamp(.5*(q.z-q.y+s), 0., s); return length(vec3(q.x, q.y-s+k, q.z-k));
 }
+/*NODES_DEF*/
 float sdBase(int i, vec3 p){
   int k = int(uG0[i].x + .5);
+  /*NODES_CALL*/
   vec4 g = uG2[i];
   float r = uG0[i].w;
   if(k == 0){
@@ -1465,6 +1586,7 @@ function newObj(kind, ex){
   if(kind === "prim"){ o.scale = 1; o.prim = "sphere"; o.pa = PRIM_DEF.sphere.slice(); o.bevel = .06; o.mat = matPreset("plastic"); }
   if(kind === "shape"){ o.scale = 1.4; o.depth = .18; o.bevel = .05; o.mat = matPreset("gold"); }
   if(kind === "image"){ o.scale = 1.6; o.depth = .1; o.bevel = .02; o.mat = matPreset("plastic"); o.mat.col = "#ffffff"; }
+  if(kind === "nodes"){ o.scale = 1; o.mat = matPreset("chrome"); }
   if(ex){
     const m = ex.mat; const e2 = Object.assign({}, ex); delete e2.mat;
     deepAssign(o, e2);
@@ -1472,6 +1594,7 @@ function newObj(kind, ex){
     else if(m) o.mat = Object.assign(matPreset(m.preset || o.mat.preset), m);
   }
   if(kind === "prim" && !(ex && ex.pa)) o.pa = PRIM_DEF[o.prim].slice();
+  if(kind === "nodes") o.graph = normGraph(clone(o.graph || defaultGraph()));
   return o;
 }
 function deepAssign(t, s){
@@ -1488,6 +1611,7 @@ function objLabel(o){
   if(o.kind === "text") return (o.text || "Текст").split("\n")[0].slice(0, 22) || "Текст";
   if(o.kind === "shape") return (SHAPES.find(s => s[0] === o.shape) || ["", "Форма"])[1];
   if(o.kind === "prim") return (PRIMS.find(s => s[0] === o.prim) || ["", "3D"])[1];
+  if(o.kind === "nodes") return "Нод-обʼєкт";
   return o.srcName || "Зображення";
 }
 
@@ -1813,7 +1937,7 @@ function assignSlots(objs, store){
   objs.forEach(o => { if(o._slot == null){ for(let s = 0; s < MAXO; s++) if(!used.has(s)){ o._slot = s; used.add(s); break; } } });
 }
 async function buildMask(o, store, slot){
-  if(o.kind === "prim") return;
+  if(o.kind === "prim" || o.kind === "nodes") return;
   const key = maskKey(o) + "#" + slot;
   if(store.info[o.id] && store.info[o.id].key === key) return;
   const N = store.size;
@@ -1827,6 +1951,451 @@ async function buildMask(o, store, slot){
     gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, slot, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, r.rgba);
   }
   store.info[o.id] = { key, maxIn, hx:r.hx, hy:r.hy, img:!!r.rgba };
+}
+
+/* ================= node graphs: a layer of kind "nodes" is an SDF assembled from nodes ================= */
+/* A graph is flattened into a short stack program. Two builds of the scene shader can run it:
+   - the interpreter: one fixed shader that reads the program from uniforms. Nothing in the editor recompiles it,
+     so wiring changes show at once, at the price of a slower frame;
+   - a baked build: the same program unrolled into straight GLSL for the graphs on screen. Full speed, but a new
+     scene shader costs seconds on its first draw (Metal), so it is built when the structure has settled.
+   Numbers always travel as uniforms: dragging a slider never touches a shader. */
+const NINF = 1e6, NCAP = gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS);
+const NPV = NCAP >= 1000 ? 128 : NCAP >= 480 ? 72 : 24;   // vec4s of node parameters per scene
+const NIV = NCAP >= 1000 ? 192 : NCAP >= 480 ? 96 : 28;   // instructions per scene
+const NDS = 12, NPS = 12;                                 // interpreter stacks: distances, saved positions
+const NCLAMP = 2.4;                                       // infinite fields (gyroid, slab) are cut to this box
+const NPBUF = new Float32Array(NPV*4), NIBUF = new Float32Array(NIV*4);
+const GLSL_NODES = `
+float nBox(vec3 p, vec3 b, float r){ r = min(r, min(b.x, min(b.y, b.z))); vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
+float nFrame(vec3 p, vec3 b, float e){ p = abs(p) - b; vec3 q = abs(p + e) - e;
+  return min(min(length(max(vec3(p.x, q.y, q.z), 0.)) + min(max(p.x, max(q.y, q.z)), 0.), length(max(vec3(q.x, p.y, q.z), 0.)) + min(max(q.x, max(p.y, q.z)), 0.)), length(max(vec3(q.x, q.y, p.z), 0.)) + min(max(q.x, max(q.y, p.z)), 0.)); }
+float nHex(vec3 p, vec2 h){ const vec3 k = vec3(-.8660254, .5, .57735027); p = abs(p.xzy); p.xy -= 2.*min(dot(k.xy, p.xy), 0.)*k.xy;
+  vec2 d = vec2(length(p.xy - vec2(clamp(p.x, -k.z*h.x, k.z*h.x), h.x))*sign(p.y - h.x), p.z - h.y); return min(max(d.x, d.y), 0.) + length(max(d, 0.)); }
+float nEll(vec3 p, vec3 r){ float k0 = length(p/r), k1 = length(p/(r*r)); return k1 < 1e-4 ? -min(r.x, min(r.y, r.z)) : k0*(k0 - 1.)/k1; }
+float nLink(vec3 p, float le, float R, float r){ vec3 q = vec3(p.x, max(abs(p.y) - le, 0.), p.z); return length(vec2(length(q.xy) - R, q.z)) - r; }
+float nHelix(vec3 p, float R, float pt, float r, float H){ float a = atan(p.z, p.x); float y = p.y - pt*a/TAU; float yy = (fract(y/pt + .5) - .5)*pt;
+  float ca = TAU*R/sqrt(TAU*TAU*R*R + pt*pt); return max(length(vec2(length(p.xz) - R, yy*ca)) - r, abs(p.y) - H); }
+float nSmax(float a, float b, float k){ return -smin(-a, -b, k); }
+vec3 nSw(vec3 p, int ax){ return ax == 0 ? p.yxz : ax == 2 ? p.xzy : p; }
+float nStairs(float a, float b, float r, float n){ float s = r/max(n, 1.); float u = b - r; return min(min(a, b), .5*(u + a + abs(mod(u - a + s, 2.*s) - s))); }
+float sd2L(float layer, vec2 q){ vec2 uv = q*.5 + .5; uv.y = 1. - uv.y; vec2 cu = clamp(uv, vec2(0.), vec2(1.)); vec2 s = sdfTex(cu, layer); gInfl = s.y; float e = length(uv - cu)*2.; return e > 0. ? max(e, s.x - e) : s.x; }
+float nLayer(vec3 p, float slot, float h, float r, float inf, float infR, float bst, float rev, float revOff){
+  if(slot < 0.) return 1e9;
+  if(rev > .5) return sd2L(slot, vec2(length(p.xz) + revOff, p.y));
+  float d2 = sd2L(slot, p.xy); float hz = h;
+  if(inf > 0.){ float t = clamp(gInfl/max(infR, 1e-3), 0., 1.); float s = 1. - (1. - t)*(1. - t); hz = h*mix(1., s, inf); hz = max(hz, min(r, h)*.9 + 1e-3); }
+  if(bst < .5){ r = min(r, hz*.98); vec2 w = vec2(d2 + r, abs(p.z) - hz + r); return min(max(w.x, w.y), 0.) + length(max(w, 0.)) - r; }
+  vec2 w = vec2(d2, abs(p.z) - hz); return max(max(w.x, w.y), (w.x + w.y + r)*.70710678);
+}
+`;
+/* axis-aligned boxes [x0,y0,z0,x1,y1,z1]; null = empty */
+const bx = (x, y, z) => [-x, -y, -z, x, y, z];
+const bInf = () => bx(NINF, NINF, NINF);
+const bC = a => a && a.map(v => clamp(v, -NINF, NINF));
+const bU = (a, b) => !a ? (b || null) : !b ? a : [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3]), Math.max(a[4], b[4]), Math.max(a[5], b[5])];
+const bI = (a, b) => { if(!a || !b) return null; const r = [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]), Math.min(a[3], b[3]), Math.min(a[4], b[4]), Math.min(a[5], b[5])]; return r[0] > r[3] || r[1] > r[4] || r[2] > r[5] ? null : r; };
+const bE = (a, e) => a ? [a[0] - e, a[1] - e, a[2] - e, a[3] + e, a[4] + e, a[5] + e] : null;
+const bSw = (a, ax) => !a || ax === 1 ? a : ax === 0 ? [a[1], a[0], a[2], a[4], a[3], a[5]] : [a[0], a[2], a[1], a[3], a[5], a[4]];
+const bAbs = (a, i) => Math.max(Math.abs(a[i]), Math.abs(a[i + 3]));
+const bBig = a => !!a && a.some(v => Math.abs(v) > NINF*.4);
+const r2 = (a, x, y) => { const c = Math.cos(a), s = Math.sin(a); return [c*x + s*y, -s*x + c*y]; }; // same as GLSL rot(a)*vec2(x,y)
+const lmax = cl => Math.max(1, ...Object.values(cl).filter(v => v != null));
+const anyB = c => Object.values(c).reduce((a, b) => bU(a, b), null);
+
+const F = (k, l, mn, mx, st, df, u) => ({ k, l, mn, mx, st, df, u });
+const AXS = [["X", 0], ["Y", 1], ["Z", 2]];
+const AXE = df => ["ax", "Вісь", AXS, df];
+const IA1 = [["a", "Форма"]], IAB = [["a", "A"], ["b", "B"]], IA4 = [["a", "A"], ["b", "B"], ["c", "C"], ["d", "D"]];
+const NCAT = [["src", "Форми"], ["comb", "Комбінування"], ["xf", "Трансформації"], ["mod", "Модифікатори"], ["val", "Значення"]];
+const NT = {
+  /* ---- sources ---- */
+  sphere:{ n:"Сфера", c:"src", p:[F("r", "Радіус", .02, 2, .01, .8)], g:({ P }) => `d = length(p) - ${P.r};`, b:v => bx(v.r, v.r, v.r) },
+  box:{ n:"Куб", c:"src", p:[F("x", "Ширина", .02, 2, .01, .6), F("y", "Висота", .02, 2, .01, .6), F("z", "Глибина", .02, 2, .01, .6), F("r", "Заокруглення", 0, .5, .005, .05)],
+    g:({ P }) => `d = nBox(p, vec3(${P.x}, ${P.y}, ${P.z}), ${P.r});`, b:v => bx(v.x, v.y, v.z) },
+  frame:{ n:"Каркас", c:"src", p:[F("x", "Ширина", .05, 2, .01, .7), F("y", "Висота", .05, 2, .01, .7), F("z", "Глибина", .05, 2, .01, .7), F("t", "Товщина", .005, .3, .005, .05), F("r", "Заокруглення", 0, .2, .005, 0)],
+    g:({ P }) => `d = nFrame(p, vec3(${P.x}, ${P.y}, ${P.z}), ${P.t}) - ${P.r};`, b:v => bx(v.x + v.r, v.y + v.r, v.z + v.r) },
+  torus:{ n:"Тор", c:"src", p:[F("R", "Радіус", .05, 2, .01, .65), F("r", "Товщина", .01, 1, .005, .22)], e:[AXE(2)],
+    g:({ P }) => `d = length(vec2(length(q.xz) - ${P.R}, q.y)) - ${P.r};`, b:(v, c, e) => bSw(bx(v.R + v.r, v.r, v.R + v.r), e.ax) },
+  capsule:{ n:"Капсула", c:"src", p:[F("h", "Довжина", 0, 2, .01, .5), F("r", "Радіус", .01, 1.5, .005, .25)], e:[AXE(1)],
+    g:({ P }) => `q.y -= clamp(q.y, -${P.h}, ${P.h}); d = length(q) - ${P.r};`, b:(v, c, e) => bSw(bx(v.r, v.h + v.r, v.r), e.ax) },
+  cyl:{ n:"Циліндр", c:"src", p:[F("r", "Радіус", .02, 2, .01, .5), F("h", "Висота", .01, 2, .01, .6), F("rd", "Заокруглення", 0, .5, .005, .04)], e:[AXE(1)],
+    g:({ P }) => `float rr = min(${P.rd}, min(${P.r}, ${P.h})); vec2 w = vec2(length(q.xz) - ${P.r} + rr, abs(q.y) - ${P.h} + rr); d = min(max(w.x, w.y), 0.) + length(max(w, 0.)) - rr;`,
+    b:(v, c, e) => bSw(bx(v.r, v.h, v.r), e.ax) },
+  cone:{ n:"Конус", c:"src", p:[F("r1", "Низ", .01, 2, .01, .55), F("r2", "Верх", .01, 2, .01, .12), F("h", "Висота", .05, 3, .01, 1.1)], e:[AXE(1)],
+    g:({ P }) => `d = sdRoundCone(q + vec3(0., ${P.h}*.5, 0.), ${P.r1}, ${P.r2}, max(${P.h}, .01));`,
+    b:(v, c, e) => { const m = Math.max(v.r1, v.r2); return bSw(bx(m, v.h*.5 + m, m), e.ax); } },
+  gem:{ n:"Кристал", c:"src", p:[F("s", "Розмір", .05, 2, .01, .85), F("r", "Заокруглення", 0, .3, .005, .03)], g:({ P }) => `d = sdOcta(p, ${P.s}) - ${P.r};`, b:v => bx(v.s + v.r, v.s + v.r, v.s + v.r) },
+  hex:{ n:"Шестигранник", c:"src", p:[F("r", "Радіус", .05, 2, .01, .6), F("h", "Висота", .01, 2, .01, .25), F("rd", "Заокруглення", 0, .3, .005, .03)], e:[AXE(2)],
+    g:({ P }) => `float rr = min(${P.rd}, min(${P.r}, ${P.h})*.9); d = nHex(q, vec2(${P.r} - rr, ${P.h} - rr)) - rr;`,
+    b:(v, c, e) => bSw(bx(v.r*1.156, v.h, v.r*1.156), e.ax) },
+  ell:{ n:"Еліпсоїд", c:"src", p:[F("x", "Радіус X", .03, 2, .01, .85), F("y", "Радіус Y", .03, 2, .01, .5), F("z", "Радіус Z", .03, 2, .01, .5)],
+    g:({ P }) => `d = nEll(p, max(vec3(${P.x}, ${P.y}, ${P.z}), vec3(.02)));`, b:v => bx(v.x, v.y, v.z),
+    l:v => 1 + Math.min(.6, (Math.max(v.x, v.y, v.z)/Math.max(.02, Math.min(v.x, v.y, v.z)) - 1)*.12) },
+  link:{ n:"Ланка", c:"src", p:[F("le", "Довжина", 0, 2, .01, .3), F("R", "Радіус", .03, 1.5, .01, .3), F("r", "Товщина", .01, .6, .005, .08)], e:[AXE(1)],
+    g:({ P }) => `d = nLink(q, ${P.le}, ${P.R}, ${P.r});`, b:(v, c, e) => bSw(bx(v.R + v.r, v.le + v.R + v.r, v.r), e.ax) },
+  helix:{ n:"Спіраль", c:"src", p:[F("R", "Радіус", .05, 2, .01, .45), F("pt", "Крок", .05, 2, .01, .3), F("r", "Товщина", .01, .5, .005, .06), F("h", "Висота", .05, 3, .01, 1)], e:[AXE(1)],
+    g:({ P }) => `d = nHelix(q, ${P.R}, max(${P.pt}, .03), ${P.r}, ${P.h});`, b:(v, c, e) => bSw(bx(v.R + v.r, v.h, v.R + v.r), e.ax), l:() => 1.3 },
+  slab:{ n:"Плита", c:"src", inf:1, p:[F("t", "Товщина", .005, 2, .005, .15)], e:[AXE(1)],
+    g:({ P }) => `d = abs(q.y) - ${P.t};`, b:(v, c, e) => bSw([-NINF, -v.t, -NINF, NINF, v.t, NINF], e.ax) },
+  gyroid:{ n:"Гіроїд", c:"src", inf:1, p:[F("s", "Частота", .5, 16, .05, 5), F("t", "Товщина", 0, .4, .002, .05), F("bi", "Зсув", -1.3, 1.3, .01, 0)],
+    g:({ P }) => `vec3 w = p*${P.s}; d = abs(dot(sin(w), cos(w.zxy)) - ${P.bi})/(1.5*${P.s}) - ${P.t};`, b:bInf, l:() => 1.16 },
+  schwarz:{ n:"Шварц P", c:"src", inf:1, p:[F("s", "Частота", .5, 16, .05, 5), F("t", "Товщина", 0, .4, .002, .05), F("bi", "Зсув", -2.5, 2.5, .01, 0)],
+    g:({ P }) => `vec3 w = p*${P.s}; d = abs(cos(w.x) + cos(w.y) + cos(w.z) - ${P.bi})/(1.5*${P.s}) - ${P.t};`, b:bInf, l:() => 1.16 },
+  blob:{ n:"Шумовий блоб", c:"src", p:[F("r", "Радіус", .05, 2, .01, .75), F("a", "Сила", 0, .6, .005, .2), F("f", "Частота", .3, 12, .05, 2.5), F("sp", "Швидкість", 0, 4, 1, 0)], cs:2,
+    g:({ P, C }) => `d = length(p) - ${P.r} + ${P.a}*noise(p*${P.f} + vec3(0., ${C(0)}, ${C(1)}));`,
+    cf:(v, e, x) => v.sp ? [Math.sin(x.ph*v.sp)*.8, Math.cos(x.ph*v.sp)*.8] : [0, 0], b:v => bx(v.r + v.a, v.r + v.a, v.r + v.a), l:v => 1 + Math.abs(v.a*v.f)*1.2 },
+  layer:{ n:"Шар сцени", c:"src", ref:1, p:[F("s", "Масштаб", .1, 4, .01, 1)], cs:8,
+    g:({ P, C }) => `float sc = max(${P.s}, .02); d = nLayer(p/sc, ${[0, 1, 2, 3, 4, 5, 6, 7].map(j => C(j)).join(", ")})*sc;`,
+    cf:(v, e, x, n) => { const o = layerRef(n, x); if(!o) return [-1, 0, 0, 0, 1, 0, 0, 0]; const inf = x.store.info[o.id]; const mi = inf ? inf.maxIn : .1;
+      return [inf ? o._slot : -1, o.depth, Math.max(0, Math.min(o.bevel, mi*.95, o.depth*.98)), o.inflate, Math.max(o.infSoft, .05), o.bevelStyle, o.revolve ? 1 : 0, o.revOff || 0]; },
+    b:(v, c, e, x, n) => { const o = layerRef(n, x); if(!o) return null; const inf = x.store.info[o.id]; let hx = (inf ? inf.hx : .84) + .01, hy = (inf ? inf.hy : .84) + .01, hz = o.depth*1.02;
+      if(o.revolve){ hx = hz = hx + Math.abs(o.revOff || 0); } return bx(hx*v.s, hy*v.s, hz*v.s); },
+    l:(v, c, e, cl, x, n) => { const o = layerRef(n, x); if(!o || o.revolve) return 1.15; const inf = x.store.info[o.id]; return 1.15 + o.inflate*o.depth/Math.max((inf ? inf.maxIn : .1)*Math.max(o.infSoft, .05), .02)*.6; } },
+  /* ---- combine ---- */
+  union:{ n:"Обʼєднання", c:"comb", ins:IA4, fi:"any", g:() => `d = min(a, b);`, b:(v, c) => anyB(c) },
+  sub:{ n:"Віднімання", c:"comb", ins:IAB, g:() => `d = max(a, -b);`, b:(v, c) => c.a || null },
+  inter:{ n:"Перетин", c:"comb", ins:[["a", "A"], ["b", "B"], ["c", "C"]], fi:"all", g:() => `d = max(a, b);`,
+    b:(v, c) => { const l = Object.values(c).filter(x => x !== undefined); return l.length ? l.reduce((a, b) => bI(a, b)) : null; } },
+  sunion:{ n:"Плавне обʼєднання", c:"comb", ins:IA4, fi:"any", p:[F("k", "Плавність", .005, 1, .005, .25)],
+    g:({ P }) => `d = smin(a, b, max(${P.k}, 1e-3));`, b:(v, c) => bE(anyB(c), v.k*.25) },
+  ssub:{ n:"Плавне віднімання", c:"comb", ins:IAB, p:[F("k", "Плавність", .005, 1, .005, .15)],
+    g:({ P }) => `d = nSmax(a, -b, max(${P.k}, 1e-3));`, b:(v, c) => c.a || null },
+  sinter:{ n:"Плавний перетин", c:"comb", ins:IAB, fi:"all", p:[F("k", "Плавність", .005, 1, .005, .15)],
+    g:({ P }) => `d = nSmax(a, b, max(${P.k}, 1e-3));`, b:(v, c) => c.a !== undefined && c.b !== undefined ? bI(c.a, c.b) : anyB(c) },
+  xor:{ n:"XOR", c:"comb", ins:IAB, fi:"any", g:() => `d = max(min(a, b), -max(a, b));`, b:(v, c) => anyB(c) },
+  morph:{ n:"Морфінг", c:"comb", ins:IAB, fi:"any", p:[F("t", "Суміш", 0, 1, .01, .5)], g:({ P }) => `d = mix(a, b, ${P.t});`, b:(v, c) => anyB(c) },
+  chamfer:{ n:"Обʼєднання з фаскою", c:"comb", ins:IAB, fi:"any", p:[F("r", "Фаска", 0, .6, .005, .12)],
+    g:({ P }) => `d = min(min(a, b), (a - ${P.r} + b)*.70710678);`, b:(v, c) => bU(anyB(c), bI(bE(c.a, v.r), bE(c.b, v.r))) },
+  stairs:{ n:"Сходинки", c:"comb", ins:IAB, fi:"any", p:[F("r", "Радіус", .02, 1, .005, .3), F("n", "Сходинок", 1, 12, 1, 4)],
+    g:({ P }) => `d = nStairs(a, b, max(${P.r}, .01), ${P.n});`, b:(v, c) => bU(anyB(c), bI(bE(c.a, v.r), bE(c.b, v.r))) },
+  groove:{ n:"Канавка", c:"comb", ins:IAB, p:[F("ra", "Глибина", 0, .4, .002, .06), F("rb", "Ширина", 0, .4, .002, .04)],
+    g:({ P }) => `d = max(a, min(a + ${P.ra}, ${P.rb} - abs(b)));`, b:(v, c) => c.a || null },
+  pipe:{ n:"Труба по перетину", c:"comb", ins:IAB, fi:"all", p:[F("r", "Товщина", .005, .4, .002, .05)],
+    g:({ P }) => `d = length(vec2(a, b)) - ${P.r};`, b:(v, c) => bI(bE(c.a, v.r), bE(c.b, v.r)) },
+  /* ---- transforms ---- */
+  move:{ n:"Зсув", c:"xf", ins:IA1, p:[F("x", "X", -3, 3, .01, 0), F("y", "Y", -3, 3, .01, 0), F("z", "Z", -3, 3, .01, 0)],
+    g:({ P }) => `p -= vec3(${P.x}, ${P.y}, ${P.z});`, b:(v, c) => c.a ? [c.a[0] + v.x, c.a[1] + v.y, c.a[2] + v.z, c.a[3] + v.x, c.a[4] + v.y, c.a[5] + v.z] : null },
+  rot:{ n:"Поворот", c:"xf", ins:IA1, p:[F("x", "Нахил X", -180, 180, 1, 0, DEG), F("y", "Поворот Y", -180, 180, 1, 0, DEG), F("z", "Крен Z", -180, 180, 1, 0, DEG)],
+    g:({ P }) => `p.yz = rot(${P.x})*p.yz; p.xz = rot(${P.y})*p.xz; p.xy = rot(${P.z})*p.xy;`,
+    b:(v, c) => { const a = c.a; if(!a) return null; if(bBig(a)) return bInf(); let r = null;
+      for(let i = 0; i < 8; i++){ let x = a[i & 1 ? 3 : 0], y = a[i & 2 ? 4 : 1], z = a[i & 4 ? 5 : 2]; [x, y] = r2(-v.z*DEG, x, y); [x, z] = r2(-v.y*DEG, x, z); [y, z] = r2(-v.x*DEG, y, z); r = bU(r, [x, y, z, x, y, z]); }
+      return r; } },
+  scale:{ n:"Масштаб", c:"xf", ins:IA1, p:[F("s", "Масштаб", .05, 4, .01, 1), F("x", "X", .05, 4, .01, 1), F("y", "Y", .05, 4, .01, 1), F("z", "Z", .05, 4, .01, 1)],
+    g:({ P }) => `vec3 sc = max(vec3(${P.x}, ${P.y}, ${P.z})*${P.s}, vec3(.02)); p /= sc; kf = min(sc.x, min(sc.y, sc.z));`,
+    b:(v, c) => { const a = c.a; if(!a) return null; const s = [v.x, v.y, v.z].map(k => Math.max(k*v.s, .02)); return a.map((q, i) => q*s[i % 3]); } },
+  mirror:{ n:"Дзеркало", c:"xf", ins:IA1, p:[F("o", "Відступ", 0, 2, .01, 0)], e:[["ax", "Осі", [["X", 0], ["Y", 1], ["Z", 2], ["XY", 3], ["XZ", 4], ["YZ", 5], ["XYZ", 6]], 0]],
+    g:({ P }) => `if(e1 == 0 || e1 == 3 || e1 == 4 || e1 == 6) p.x = abs(p.x) - ${P.o}; if(e1 == 1 || e1 == 3 || e1 == 5 || e1 == 6) p.y = abs(p.y) - ${P.o}; if(e1 == 2 || e1 >= 4) p.z = abs(p.z) - ${P.o};`,
+    b:(v, c, e) => { const a = c.a; if(!a) return null; const r = a.slice(); for(const i of MIRR[e.ax]){ const hi = a[i + 3] + v.o; if(hi <= 0) return null; r[i] = -hi; r[i + 3] = hi; } return r; } },
+  grid:{ n:"Сітка копій", c:"xf", ins:IA1, p:[F("nx", "Кількість X", 1, 9, 1, 3), F("ny", "Кількість Y", 1, 9, 1, 1), F("nz", "Кількість Z", 1, 9, 1, 1), F("sx", "Крок X", .05, 3, .01, .8), F("sy", "Крок Y", .05, 3, .01, .8), F("sz", "Крок Z", .05, 3, .01, .8)],
+    g:({ P }) => `vec3 n = max(vec3(${P.nx}, ${P.ny}, ${P.nz}), vec3(1.)), st = max(vec3(${P.sx}, ${P.sy}, ${P.sz}), vec3(1e-3)); vec3 hn = (n - 1.)*.5; p -= (clamp(floor(p/st + hn + .5), vec3(0.), n - 1.) - hn)*st;`,
+    b:(v, c) => { const a = c.a; if(!a) return null; const e = [(v.nx - 1)/2*v.sx, (v.ny - 1)/2*v.sy, (v.nz - 1)/2*v.sz].map(q => Math.max(q, 0)); return a.map((q, i) => q + (i < 3 ? -e[i] : e[i - 3])); } },
+  polar:{ n:"Кругові копії", c:"xf", ins:IA1, p:[F("n", "Кількість", 1, 24, 1, 6), F("r", "Радіус", 0, 3, .01, .8)], e:[AXE(1)],
+    g:({ P }) => `p = nSw(p, e1); float sec = TAU/max(${P.n}, 1.); float kk = floor(atan(p.z, p.x)/sec + .5); p.xz = rot(kk*sec)*p.xz; p.x -= ${P.r}; p = nSw(p, e1);`,
+    b:(v, c, e) => { const a = bSw(c.a, e.ax); if(!a) return null; const ro = Math.hypot(Math.max(Math.abs(a[0] + v.r), Math.abs(a[3] + v.r)), bAbs(a, 2)); return bSw([-ro, a[1], -ro, ro, a[4], ro], e.ax); } },
+  twist:{ n:"Скрут", c:"xf", ins:IA1, p:[F("k", "Скрут", -8, 8, .01, 1.5)], e:[AXE(1)],
+    g:({ P }) => `p = nSw(p, e1); p.xz = rot(${P.k}*p.y)*p.xz; p = nSw(p, e1);`,
+    b:(v, c, e) => { const a = bSw(c.a, e.ax); if(!a) return null; const ro = Math.hypot(bAbs(a, 0), bAbs(a, 2)); return bSw([-ro, a[1], -ro, ro, a[4], ro], e.ax); },
+    l:(v, c, e, cl) => { const a = bSw(c.a, e.ax); return lmax(cl)*(1 + Math.abs(v.k)*(a ? Math.min(Math.hypot(bAbs(a, 0), bAbs(a, 2)), 3) : 0)); } },
+  bend:{ n:"Згин", c:"xf", ins:IA1, p:[F("k", "Згин", -2, 2, .01, .6)], e:[AXE(1)],
+    g:({ P }) => `p = nSw(p, e1); p.xy = rot(${P.k}*p.x)*p.xy; p = nSw(p, e1);`,
+    b:(v, c, e) => { const a = bSw(c.a, e.ax); if(!a) return null; const ro = Math.hypot(bAbs(a, 0), bAbs(a, 1)); return bSw([-ro, -ro, a[2], ro, ro, a[5]], e.ax); },
+    l:(v, c, e, cl) => { const a = bSw(c.a, e.ax); return lmax(cl)*(1 + Math.abs(v.k)*(a ? Math.min(Math.hypot(bAbs(a, 0), bAbs(a, 1)), 3) : 0)); } },
+  taper:{ n:"Звуження", c:"xf", ins:IA1, p:[F("k", "Звуження", -1, 1, .01, .4)], e:[AXE(1)],
+    g:({ P }) => `p = nSw(p, e1); float f = max(1. + ${P.k}*p.y, .15); p.xz /= f; p = nSw(p, e1); kf = min(f, 1.);`,
+    b:(v, c, e) => { const a = bSw(c.a, e.ax); if(!a) return null; const f = Math.max(1 + v.k*a[1], 1 + v.k*a[4], .15); return bSw([a[0]*f, a[1], a[2]*f, a[3]*f, a[4], a[5]*f], e.ax); },
+    l:(v, c, e, cl) => { const a = bSw(c.a, e.ax); return lmax(cl)*(1 + Math.abs(v.k)*(a ? Math.min(Math.hypot(bAbs(a, 0), bAbs(a, 2)), 3) : 0)*.9); } },
+  elong:{ n:"Витягування", c:"xf", ins:IA1, p:[F("x", "X", 0, 2, .01, .3), F("y", "Y", 0, 2, .01, 0), F("z", "Z", 0, 2, .01, 0)],
+    g:({ P }) => `vec3 h = vec3(${P.x}, ${P.y}, ${P.z}); p -= clamp(p, -h, h);`, b:(v, c) => c.a ? [c.a[0] - v.x, c.a[1] - v.y, c.a[2] - v.z, c.a[3] + v.x, c.a[4] + v.y, c.a[5] + v.z] : null },
+  /* ---- modifiers ---- */
+  round:{ n:"Округлення", c:"mod", ins:IA1, p:[F("r", "Радіус", -.3, .6, .005, .08)], g:({ P }) => `d -= ${P.r};`, b:(v, c) => bE(c.a, Math.max(v.r, 0)) },
+  shell:{ n:"Оболонка", c:"mod", ins:IA1, p:[F("t", "Товщина", .003, .5, .001, .04)], g:({ P }) => `d = abs(d) - ${P.t};`, b:(v, c) => bE(c.a, v.t) },
+  noise:{ n:"Шум поверхні", c:"mod", ins:IA1, p:[F("am", "Сила", 0, .5, .002, .08), F("f", "Частота", .5, 24, .05, 5), F("sp", "Швидкість", 0, 4, 1, 0)], cs:2,
+    g:({ P, C }) => `d += ${P.am}*noise(p*${P.f} + vec3(0., ${C(0)}, ${C(1)}));`,
+    cf:(v, e, x) => v.sp ? [Math.sin(x.ph*v.sp)*.8, Math.cos(x.ph*v.sp)*.8] : [0, 0], b:(v, c) => bE(c.a, Math.abs(v.am)), l:(v, c, e, cl) => lmax(cl) + Math.abs(v.am*v.f)*1.2 },
+  wave:{ n:"Хвилі поверхні", c:"mod", ins:IA1, p:[F("am", "Сила", 0, .4, .002, .05), F("f", "Частота", .5, 30, .05, 8), F("sp", "Швидкість", 0, 4, 1, 0)], cs:1,
+    g:({ P, C }) => `vec3 w = p*${P.f} + ${C(0)}; d += ${P.am}*sin(w.x)*sin(w.y)*sin(w.z);`,
+    cf:(v, e, x) => [v.sp ? (x.ph*v.sp) % TAU : 0], b:(v, c) => bE(c.a, Math.abs(v.am)), l:(v, c, e, cl) => lmax(cl) + Math.abs(v.am*v.f)*1.1 },
+  cut:{ n:"Зріз", c:"mod", ins:IA1, p:[F("h", "Рівень", -2, 2, .01, 0)], e:[AXE(1), ["sd", "Залишити", [["Низ", 0], ["Верх", 1]], 0]],
+    g:({ P }) => `float c = nSw(p, e1).y; d = max(d, e2 == 1 ? ${P.h} - c : c - ${P.h});`,
+    b:(v, c, e) => { const a = c.a; if(!a) return null; const r = a.slice(); if(e.sd) r[e.ax] = Math.max(r[e.ax], v.h); else r[e.ax + 3] = Math.min(r[e.ax + 3], v.h); return r[e.ax] > r[e.ax + 3] ? null : r; } },
+  slice:{ n:"Скибки", c:"mod", ins:IA1, p:[F("t", "Товщина", .01, 1, .005, .1), F("g", "Проміжок", .005, 1, .005, .08), F("o", "Зсув", -1, 1, .01, 0)], e:[AXE(1)],
+    g:({ P }) => `float per = max(${P.t} + ${P.g}, .01); float c = nSw(p, e1).y - ${P.o}*per; d = max(d, abs(mod(c + per*.5, per) - per*.5) - ${P.t}*.5);`, b:(v, c) => c.a || null },
+  /* ---- values (evaluated on the CPU every frame and written into the parameter they drive) ---- */
+  num:{ n:"Число", c:"val", o:"num", p:[F("v", "Значення", -10, 10, .01, 1)], ev:v => v.v },
+  time:{ n:"Час", c:"val", o:"num", p:[F("m", "Множник", -1440, 1440, 1, 360), F("o", "Зсув", -360, 360, .01, 0)], ev:(v, e, x) => x.t01*v.m + v.o },
+  lfo:{ n:"Осцилятор", c:"val", o:"num", p:[F("c", "Циклів", 1, 8, 1, 1), F("a", "Амплітуда", -4, 4, .01, .25), F("o", "Центр", -4, 4, .01, 0), F("ph", "Фаза", 0, 1, .01, 0)],
+    e:[["w", "Хвиля", [["Синус", 0], ["Трикутник", 1], ["Пила", 2], ["Імпульс", 3]], 0]],
+    ev:(v, e, x) => { const q = ((x.t01*Math.round(v.c) + v.ph) % 1 + 1) % 1; const w = e.w === 1 ? (q < .5 ? 4*q - 1 : 3 - 4*q) : e.w === 2 ? 2*q - 1 : e.w === 3 ? (q < .5 ? 1 : -1) : Math.sin(TAU*q); return v.o + v.a*w; } },
+  math:{ n:"Математика", c:"val", o:"num", p:[F("a", "A", -10, 10, .01, 0), F("b", "B", -10, 10, .01, 1)], e:[["op", "Дія", [["+", 0], ["−", 1], ["×", 2], ["÷", 3], ["min", 4], ["max", 5], ["sin", 6], ["abs", 7]], 0]],
+    ev:(v, e) => [v.a + v.b, v.a - v.b, v.a*v.b, Math.abs(v.b) > 1e-6 ? v.a/v.b : 0, Math.min(v.a, v.b), Math.max(v.a, v.b), Math.sin(v.a)*v.b, Math.abs(v.a)*v.b][e.op] },
+  remap:{ n:"Діапазон", c:"val", o:"num", p:[F("v", "Значення", -10, 10, .01, 0), F("i0", "Від мін", -10, 10, .01, -1), F("i1", "Від макс", -10, 10, .01, 1), F("o0", "До мін", -10, 10, .01, 0), F("o1", "До макс", -10, 10, .01, 1)],
+    ev:v => lerp(v.o0, v.o1, clamp((v.v - v.i0)/((v.i1 - v.i0) || 1e-6), 0, 1)) },
+  wiggle:{ n:"Коливання", c:"val", o:"num", p:[F("c", "Темп", 1, 6, 1, 1), F("a", "Амплітуда", -4, 4, .01, .2), F("o", "Центр", -4, 4, .01, 0), F("sd", "Зерно", 0, 20, 1, 1)],
+    ev:(v, e, x) => { const c = Math.round(v.c), h = k => (Math.sin(v.sd*12.9898 + k*78.233)*43758.5453 % 1 + 1) % 1; return v.o + v.a*(Math.sin(TAU*(c*x.t01 + h(1))) + .5*Math.sin(TAU*(2*c*x.t01 + h(2))) + .25*Math.sin(TAU*(3*c*x.t01 + h(3))))/1.75; } },
+  out:{ n:"Вихід", c:"out", ins:IA1, b:(v, c) => c.a || null },
+};
+const MIRR = [[0], [1], [2], [0, 1], [0, 2], [1, 2], [0, 1, 2]];
+/* opcodes: sources 1.., combiners 40.., transforms 70.. (100 = leave a transform), modifiers 101.., 129 = clamp box */
+const NOPS = {};
+const VM_FN = (() => {
+  const next = { src:1, comb:40, xf:70, mod:101 }, cs = { src:"", comb:"", xf:"", mod:"" };
+  const ref = j => "ABC"[j >> 2] + "." + "xyzw"[j & 3];
+  Object.keys(NT).forEach(k => {
+    const d = NT[k]; d.t = k; d.ins = d.ins || []; d.p = d.p || []; d.e = d.e || []; d.o = d.o || "sdf"; d.k = d.c;
+    d.nf = d.p.length + (d.cs || 0); d.nv = Math.ceil(d.nf/4);
+    if(d.o === "sdf" && d.p.some(q => d.ins.some(([i]) => i === q.k))) console.warn("node", k, "socket and parameter share a key");
+    if(!(d.k in cs)) return;
+    d.op = next[d.k]++; const P = {}; d.p.forEach((q, j) => P[q.k] = ref(j));
+    d.body = `${d.nf > 4 ? "vec4 B = uNP[s + 1]; " : ""}${d.nf > 8 ? "vec4 C = uNP[s + 2]; " : ""}${d.g({ P, C:j => ref(d.p.length + j) })}`; NOPS[d.op] = d;
+    cs[d.k] += `      case ${d.op}: { ${d.body} } break;\n`;
+  });
+  return `uniform vec4 uNI[${NIV}];
+float sdNodes(int ia, int ib, vec3 p){
+  float ds[${NDS}]; vec4 ps[${NPS}]; int dp = 0, sp = 0; ds[0] = 1e9;
+  for(int n = 0; n < ${NIV}; n++){
+    int pc = ia + n; if(pc >= ib) break;
+    vec4 I = uNI[pc]; int op = int(I.x + .5), s = int(I.y + .5), e1 = int(I.z + .5), e2 = int(I.w + .5);
+    vec4 A = uNP[s];
+    if(op < 40){ float d = 1e9; vec3 q = nSw(p, e1);
+      switch(op){
+${cs.src}      default: break; }
+      ds[dp] = d; dp++;
+    } else if(op < 70){ dp--; float b = ds[dp], a = ds[dp - 1], d = a;
+      switch(op){
+${cs.comb}      default: break; }
+      ds[dp - 1] = d;
+    } else if(op < 100){ float kf = 1.; vec3 p0 = p;
+      switch(op){
+${cs.xf}      default: break; }
+      ps[sp] = vec4(p0, kf); sp++;
+    } else if(op == 100){ sp--; p = ps[sp].xyz; ds[dp - 1] *= ps[sp].w;
+    } else if(op == 129){ ds[dp - 1] = max(ds[dp - 1], nBox(p, vec3(${NCLAMP.toFixed(2)}), 0.));
+    } else { float d = ds[dp - 1];
+      switch(op){
+${cs.mod}      default: break; }
+      ds[dp - 1] = d;
+    }
+  }
+  return ds[0];
+}
+`;
+})();
+const VM_HEAD = `uniform int uN4; uniform vec4 uNP[${NPV}];\n${GLSL_NODES}\n`, GLSL_VM = VM_HEAD + VM_FN;
+const isNodes = o => !!o && o.kind === "nodes";
+const LAYER_KINDS = ["text", "shape", "image"];
+function layerRef(n, x){ const l = x.objs.filter(o => LAYER_KINDS.includes(o.kind)); return l.find(o => o.id === n.p.ref) || l[0] || null; }
+const nid = () => "n" + Math.random().toString(36).slice(2, 7);
+function mkNode(t, x, y, p){ const d = NT[t], n = { id:nid(), t, x:Math.round(x || 0), y:Math.round(y || 0), p:{} }; d.p.forEach(q => n.p[q.k] = q.df); d.e.forEach(q => n.p[q[0]] = q[3]); if(d.ref) n.p.ref = ""; if(p) Object.assign(n.p, p); return n; }
+function defaultGraph(){
+  const a = mkNode("sphere", 0, 0, { r:.62 }), b = mkNode("box", 0, 150, { x:.5, y:.5, z:.5, r:.08 }), m = mkNode("move", 210, 150, { x:.55, y:.35 }), u = mkNode("sunion", 420, 40, { k:.3 }), o = mkNode("out", 630, 60);
+  return { nodes:[a, b, m, u, o], links:[{ f:b.id, t:m.id, i:"a" }, { f:a.id, t:u.id, i:"a" }, { f:m.id, t:u.id, i:"b" }, { f:u.id, t:o.id, i:"a" }] };
+}
+/* what kind of socket a node input is: "sdf" for shape inputs, "num" for parameters */
+function sockType(n, key){ const d = NT[n.t]; return d.ins.some(i => i[0] === key) ? "sdf" : d.p.some(q => q.k === key) ? "num" : null; }
+function normGraph(g){
+  g = g && typeof g === "object" ? g : {}; const seen = new Set();
+  g.nodes = (Array.isArray(g.nodes) ? g.nodes : []).filter(n => n && NT[n.t] && n.id && !seen.has(n.id) && seen.add(n.id));
+  g.nodes.forEach(n => { const d = NT[n.t]; n.p = n.p && typeof n.p === "object" ? n.p : {}; d.p.forEach(q => { if(typeof n.p[q.k] !== "number" || !isFinite(n.p[q.k])) n.p[q.k] = q.df; }); d.e.forEach(q => { if(!q[2].some(o => o[1] === n.p[q[0]])) n.p[q[0]] = q[3]; }); n.x = +n.x || 0; n.y = +n.y || 0; });
+  const outs = g.nodes.filter(n => n.t === "out"); if(outs.length > 1) g.nodes = g.nodes.filter(n => n.t !== "out" || n === outs[0]);
+  if(!outs.length) g.nodes.push(mkNode("out", Math.max(0, ...g.nodes.map(n => n.x)) + 220, 0));
+  const by = new Map(g.nodes.map(n => [n.id, n])), used = new Set();
+  g.links = (Array.isArray(g.links) ? g.links : []).filter(l => { const a = l && by.get(l.f), b = l && by.get(l.t); if(!a || !b || a === b) return false; const k = l.t + "/" + l.i; if(used.has(k) || sockType(b, l.i) !== NT[a.t].o) return false; used.add(k); return true; });
+  return g;
+}
+/* ---------- analysis: unique nodes (children first), parameter slots, the flat program ---------- */
+function gAnalyze(graph){
+  const byId = new Map(graph.nodes.map(n => [n.id, n])), inl = new Map();
+  graph.links.forEach(l => { if(!byId.has(l.f) || !byId.has(l.t)) return; let m = inl.get(l.t); if(!m) inl.set(l.t, m = {}); m[l.i] = l.f; });
+  const order = [], idx = new Map(), st = new Map(); let cyc = false;
+  const visit = id => {
+    const n = byId.get(id); if(!n || NT[n.t].o !== "sdf") return -1;
+    if(idx.has(id)) return idx.get(id);
+    if(st.get(id)){ cyc = true; return -1; } st.set(id, 1);
+    const d = NT[n.t], m = inl.get(id) || {}, ch = d.ins.map(([k]) => m[k] != null ? visit(m[k]) : -1);
+    const e = { n, d, m, ch, en:{} }; d.e.forEach(q => e.en[q[0]] = n.p[q[0]] ?? q[3]);
+    const lv = j => ch[j] >= 0 && order[ch[j]].live, L = ch.filter((c, j) => lv(j));
+    /* a node draws something when its required inputs do */
+    e.live = d.k === "src" ? true : d.t === "pipe" ? lv(0) && lv(1) : d.fi ? L.length > 0 : lv(0);
+    e.inf = d.inf ? true : !e.live || !d.ins.length ? false : d.fi === "any" ? L.some(c => order[c].inf) : d.fi === "all" ? L.every(c => order[c].inf) : order[ch[0]].inf;
+    const i = order.length; order.push(e); idx.set(id, i); return i;
+  };
+  const out = graph.nodes.find(n => n.t === "out"); let root = out ? visit(out.id) : -1;
+  if(root >= 0 && !order[root].live) root = -1;
+  let s = 0; order.forEach(e => { e.s0 = e.d.nv ? s : 0; s += e.d.nv*4; });
+  /* shared branches are simply run again: the interpreter has no registers, only two stacks */
+  const prog = []; let curD = 0, maxD = 0, curP = 0, maxP = 0, big = false;
+  const emit = i => {
+    if(prog.length >= NIV*4){ big = true; return; }
+    const e = order[i], d = e.d, L = e.ch.filter(c => c >= 0 && order[c].live), sv = e.s0 >> 2;
+    const e1 = d.e.length ? e.en[d.e[0][0]] : 1, e2 = d.e.length > 1 ? e.en[d.e[1][0]] : 0;
+    if(d.k === "src"){ prog.push(d.op, sv, e1, e2); maxD = Math.max(maxD, ++curD); }
+    else if(d.k === "comb"){ emit(L[0]); for(let j = 1; j < L.length; j++){ emit(L[j]); prog.push(d.op, sv, e1, e2); curD--; } }
+    else if(d.k === "xf"){ prog.push(d.op, sv, e1, e2); maxP = Math.max(maxP, ++curP); emit(L[0]); prog.push(100, 0, 0, 0); curP--; }
+    else if(d.k === "mod"){ emit(L[0]); prog.push(d.op, sv, e1, e2); }
+    else emit(L[0]);
+  };
+  const inf = root >= 0 && order[root].inf;
+  if(root >= 0 && !cyc){ emit(root); if(inf) prog.push(129, 0, 0, 0); }
+  if(prog.length > NIV*4 || s > NPV*4) big = true;
+  const deep = maxD > NDS || maxP > NPS;
+  return { graph, byId, inl, order, root, cyc, big, deep, inf, ok:root >= 0 && !cyc && !big && !deep, key:prog.join(","), mD:maxD, mP:maxP, prog:Float32Array.from(prog), nI:prog.length >> 2, nV:s >> 2, live:new Map(), out:new Map() };
+}
+/* per frame: numbers → uniform buffer (base = first float), plus a conservative box and a Lipschitz factor for the marcher */
+function gEval(an, x, buf, base){
+  const memo = new Map(), stack = new Set();
+  const num = id => {
+    if(memo.has(id)) return memo.get(id);
+    const n = an.byId.get(id); if(!n || NT[n.t].o !== "num" || stack.has(id)) return 0;
+    stack.add(id); const d = NT[n.t], m = an.inl.get(id) || {}, v = {}, en = {};
+    d.p.forEach(q => v[q.k] = m[q.k] != null ? num(m[q.k]) : (n.p[q.k] ?? q.df)); d.e.forEach(q => en[q[0]] = n.p[q[0]] ?? q[3]);
+    let r = d.ev(v, en, x); if(!isFinite(r)) r = 0; stack.delete(id); memo.set(id, r); an.live.set(id, v); an.out.set(id, r); return r;
+  };
+  const boxes = [], lips = [];
+  an.order.forEach((e, i) => {
+    const v = {}; e.d.p.forEach((q, j) => { v[q.k] = e.m[q.k] != null ? num(e.m[q.k]) : (e.n.p[q.k] ?? q.df); if(buf) buf[base + e.s0 + j] = v[q.k]*(q.u || 1); });
+    if(e.d.cs && buf){ const cv = e.d.cf(v, e.en, x, e.n); for(let j = 0; j < e.d.cs; j++) buf[base + e.s0 + e.d.p.length + j] = cv[j]; }
+    const c = {}, cl = {}; e.d.ins.forEach(([k], j) => { if(e.ch[j] >= 0 && an.order[e.ch[j]].live){ c[k] = boxes[e.ch[j]]; cl[k] = lips[e.ch[j]]; } });
+    boxes[i] = e.live ? bC(e.d.b ? e.d.b(v, c, e.en, x, e.n) : (c.a || null)) : null;
+    lips[i] = e.d.l ? e.d.l(v, c, e.en, cl, x, e.n) : lmax(cl);
+    an.live.set(e.n.id, v);
+  });
+  let box = an.root >= 0 ? boxes[an.root] : null;
+  if(box && an.inf) box = bI(box, bx(NCLAMP, NCLAMP, NCLAMP));
+  return { box, lip:an.root >= 0 ? Math.min(lips[an.root] || 1, 9) : 1 };
+}
+/* ---------- per-object runtime (never serialised) ---------- */
+const GRT = new WeakMap();
+function gRT(o){ let r = GRT.get(o); if(!r){ r = { ver:0, aver:-1, an:null, shown:null, box:null, lip:1, ia:0, ib:0, s0:0, bk:0 }; GRT.set(o, r); } if(r.aver !== r.ver || r.agraph !== o.graph){ r.an = gAnalyze(o.graph); r.aver = r.ver; r.agraph = o.graph; } return r; }
+function gTouch(o){ const r = GRT.get(o); if(r) r.ver++; dirty = true; scheduleHist(); scheduleSave(); }
+function gHalf(o){ const b = (GRT.get(o) || {}).box; return b ? [Math.min(bAbs(b, 0), 6), Math.min(bAbs(b, 1), 6), Math.min(bAbs(b, 2), 6)] : [.05, .05, .05]; }
+
+/* ---------- the two builds of the scene shader ---------- */
+/* every copy of map() is inlined by the GPU compiler, and constant loops are unrolled: the four normal taps and the
+   four occlusion taps alone made eight copies of the node code. A uniform loop bound keeps them as one copy each
+   (same sums in the same order), which cuts the first-draw compile of a node build by more than half. */
+const NLOOP = [
+  ["vec3 n = k.xyy*map(p + k.xyy*e) + k.yyx*map(p + k.yyx*e) + k.yxy*map(p + k.yxy*e) + k.xxx*map(p + k.xxx*e);",
+   "vec3 n = vec3(0.); for(int j = 0; j < uN4; j++){ vec3 kk = j == 0 ? k.xyy : j == 1 ? k.yyx : j == 2 ? k.yxy : k.xxx; n += kk*map(p + kk*e); }"],
+  ["for(int i = 1; i <= 4; i++){ float h = .07*float(i*i);", "for(int i = 1; i <= uN4; i++){ float h = .07*float(i*i);"]];
+const VM_CALL = "if(k >= 20) return sdNodes(int(uG2[i].x + .5), int(uG2[i].y + .5), p);";
+function nodeSrc(src, body, call){ NLOOP.forEach(([a, b]) => { src = src.replace(a, b); }); return src.replace("/*NODES_DEF*/", body).replace("/*NODES_CALL*/", call); }
+/* the stack program unrolled: stack slots become named variables, the node snippets are the interpreter's own */
+function gBake(an, j){
+  const I = an.prog, L = []; let dp = 0, sp = 0;
+  const blk = (k, pre, post) => L.push(`  { int s = s0 + ${I[k + 1]}; const int e1 = ${I[k + 2]}, e2 = ${I[k + 3]}; vec4 A = uNP[s]; ${pre}${NOPS[I[k]].body} ${post} }`);
+  for(let k = 0; k < I.length; k += 4){
+    const op = I[k];
+    if(op < 40){ blk(k, "float d = 1e9; vec3 q = nSw(p, e1); ", `d${dp} = d;`); dp++; }
+    else if(op < 70){ dp--; blk(k, `float b = d${dp}, a = d${dp - 1}; float d = a; `, `d${dp - 1} = d;`); }
+    else if(op < 100){ L.push(`  P${sp} = p;`); blk(k, "float kf = 1.; ", `K${sp} = kf;`); sp++; }
+    else if(op === 100){ sp--; L.push(`  p = P${sp}; d${dp - 1} *= K${sp};`); }
+    else if(op === 129) L.push(`  d${dp - 1} = max(d${dp - 1}, nBox(p, vec3(${NCLAMP.toFixed(2)}), 0.));`);
+    else blk(k, `float d = d${dp - 1}; `, `d${dp - 1} = d;`);
+  }
+  const ds = Array.from({ length:Math.max(an.mD, 1) }, (_, i) => `d${i} = 1e9`).join(", "), ps = Array.from({ length:an.mP }, (_, i) => `P${i}`).join(", "), ks = Array.from({ length:an.mP }, (_, i) => `K${i}`).join(", ");
+  return `float sdNodeB${j}(int s0, vec3 p){\n  float ${ds};${an.mP ? ` vec3 ${ps}; float ${ks};` : ""}\n${L.join("\n")}\n  return d0;\n}\n`;
+}
+
+/* ---------- program manager ---------- */
+const NPR = { vm:null, vmPend:null, vmBad:false, bakes:[], bkPend:null, bad:"", last:null, err:null, mode:"", edited:false, force:false, ks:"", ksT:0, tm:0,
+  ids:"", compiles:0, lastMs:0, over:false, overPrev:false, ext:gl.getExtension("KHR_parallel_shader_compile"), onState:null };
+function nodeState(){ if(NPR.onState) try{ NPR.onState(); }catch(e){ console.warn(e); } }
+/* compile + link away from the frame loop; sync = finish now (exports). done(rec | null) */
+function nodeLink(src, sync, done){
+  const fs = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs, src); gl.compileShader(fs);
+  const p = gl.createProgram(); gl.attachShader(p, VS); gl.attachShader(p, fs); gl.linkProgram(p);
+  const job = { t0:performance.now(), dead:false, over:false };
+  job.fin = () => {
+    if(job.over) return; job.over = true;
+    if(job.dead){ gl.deleteShader(fs); gl.deleteProgram(p); return; }
+    if(!gl.getProgramParameter(p, gl.LINK_STATUS)){
+      const log = (gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(p) || "link failed").trim();
+      gl.deleteShader(fs); gl.deleteProgram(p); console.warn("node shader", log); NPR.err = { msg:log.split("\n").slice(0, 6).join("\n") }; done(null); return;
+    }
+    gl.deleteShader(fs); const U = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for(let i = 0; i < n; i++){ const inf = gl.getActiveUniform(p, i); U[inf.name.replace(/\[0\]$/, "")] = gl.getUniformLocation(p, inf.name); }
+    NPR.compiles++; NPR.err = null; done({ p, U, nk:true, t0:job.t0, warm:false });
+  };
+  if(sync) job.fin();
+  else { const poll = () => { if(job.over) return; if(NPR.ext && !gl.getProgramParameter(p, NPR.ext.COMPLETION_STATUS_KHR) && performance.now() - job.t0 < 60000){ setTimeout(poll, 16); return; } job.fin(); dirty = true; nodeState(); }; setTimeout(poll, NPR.ext ? 16 : 0); }
+  return job;
+}
+function nodeVm(sync){
+  if(NPR.vm || NPR.vmBad) return NPR.vm;
+  if(NPR.vmPend){ if(sync) NPR.vmPend.fin(); return NPR.vm; }
+  const body = VM_HEAD + VM_FN;
+  const job = nodeLink(nodeSrc(SH_SCENE, body, VM_CALL), sync, rec => { NPR.vmPend = null; if(!rec){ NPR.vmBad = true; return; } rec.body = body; rec.call = VM_CALL; NPR.vm = rec; });
+  NPR.vmPend = job.over ? null : job; nodeState(); return NPR.vm;
+}
+const nodeBakeFind = keys => NPR.bakes.find(r => keys.every(k => r.keys.includes(k))) || null;
+function nodeBake(keys, ans, sync){
+  const ks = keys.join("|");
+  if(NPR.bkPend){ if(NPR.bkPend.ks === ks){ if(sync) NPR.bkPend.fin(); return; } NPR.bkPend.dead = true; NPR.bkPend = null; }
+  if(NPR.bad === ks) return;
+  const body = VM_HEAD + ans.map((an, j) => gBake(an, j)).join("");
+  const call = `if(k >= 20){ int s0 = int(uG2[i].z + .5); ${keys.map((k, j) => `if(k == ${20 + j}) return sdNodeB${j}(s0, p); `).join("")}return 1e9; }`;
+  const job = nodeLink(nodeSrc(SH_SCENE, body, call), sync, rec => {
+    NPR.bkPend = null; if(!rec){ NPR.bad = ks; return; }
+    rec.keys = keys; rec.body = body; rec.call = call; NPR.bakes.unshift(rec);
+    while(NPR.bakes.length > 5){ let i = NPR.bakes.length - 1; if(NPR.bakes[i] === NPR.last) i--; const old = NPR.bakes.splice(i, 1)[0]; gl.deleteProgram(old.p); if(old.grid) gl.deleteProgram(old.grid.p); }
+  });
+  job.ks = ks; NPR.bkPend = job.over ? null : job; nodeState();
+}
+/* the first draw of a new program is where Metal really compiles it: it counts as ready once the GPU got through that frame */
+function nodeWarm(rec){
+  if(rec.warm || rec.fence) return;
+  const f = rec.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+  const chk = () => { if(gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - rec.t0 < 90000){ setTimeout(chk, 30); return; }
+    gl.deleteSync(f); rec.fence = null; rec.warm = true; NPR.lastMs = rec.ms = performance.now() - rec.t0; nodeState(); };
+  setTimeout(chk, 0);
+}
+function nodeMode(m){ if(m !== NPR.mode){ NPR.mode = m; setTimeout(nodeState, 0); } }
+/* the program that draws the live scene. Order of preference: a baked build that knows every graph on screen, the
+   interpreter (if it exists already), else whatever was drawing before while the right one is being built. */
+function nodeProg(sync){
+  if(NPR.over !== NPR.overPrev){ NPR.overPrev = NPR.over; setTimeout(nodeState, 0); } NPR.over = false;
+  const keys = [], ans = [];
+  P.objects.forEach(o => { if(!o.visible || !isNodes(o)) return; const an = gRT(o).an; if(an.ok && !keys.includes(an.key)){ keys.push(an.key); ans.push(an); } });
+  if(!keys.length){ nodeMode(""); return PR.scene; }
+  const ks = keys.join("|"), now = performance.now();
+  const ids = P.objects.filter(o => o.visible && isNodes(o)).map(o => o.id).join();
+  if(ks !== NPR.ks){
+    if(NX.open && NPR.ks && ids === NPR.ids) NPR.edited = true;      // the structure changed under the editor: from now on the interpreter pays off
+    NPR.ks = ks; NPR.ksT = now; NPR.force = false; clearTimeout(NPR.tm); NPR.tm = setTimeout(() => { dirty = true; }, 700);
+  }
+  NPR.ids = ids;
+  let rec = nodeBakeFind(keys), mode = "bake";
+  if(!rec && sync){ nodeBake(keys, ans, true); rec = nodeBakeFind(keys); }
+  if(!rec && sync){ rec = nodeVm(true); mode = "vm"; }
+  if(!rec && NPR.vm){ rec = NPR.vm; mode = "vm"; if((!NX.open || NPR.force) && now - NPR.ksT >= 600) nodeBake(keys, ans, false); }
+  if(!rec){
+    mode = "wait";
+    if((NX.open && NPR.edited && !NPR.vmBad) || NPR.bad === ks) nodeVm(false); else nodeBake(keys, ans, false);
+    if(NPR.last && NPR.last.keys) rec = NPR.last;                 // the previous build keeps the previous shape on screen
+  } else NPR.last = rec;
+  nodeMode(mode); return rec || PR.scene;
+}
+function nodeGrid(rec){
+  if(!rec.nk) return PR_GRID || (PR_GRID = program(SH_GRID));
+  return rec.grid || (rec.grid = Object.assign(program(nodeSrc(SH_GRID, rec.body, rec.call)), { nk:true, keys:rec.keys }));
+}
+/* copy a node object's numbers (and, for the interpreter, its program) into this frame's uniform buffers; false = not drawn */
+function nodeBind(o, prog, x, al){
+  const rt = gRT(o); let an = rt.an; rt.ia = rt.ib = rt.s0 = rt.bk = 0;
+  if(!prog || !prog.nk || !an.ok) return false;
+  if(prog.keys){
+    let j = prog.keys.indexOf(an.key);
+    if(j < 0 && rt.shown && (j = prog.keys.indexOf(rt.shown.key)) >= 0) an = rt.shown;   // not built yet: the shape as it was
+    if(j < 0) return false; rt.bk = j;
+  }
+  if(al.v + an.nV > NPV || (!prog.keys && al.i + an.nI > NIV)){ NPR.over = true; return false; }
+  const r = gEval(an, x, NPBUF, al.v*4); if(!r.box) return false;
+  if(!prog.keys){
+    for(let k = 0; k < an.nI; k++){ const j = (al.i + k)*4, q = k*4; NIBUF[j] = an.prog[q]; NIBUF[j + 1] = an.prog[q + 1] + al.v; NIBUF[j + 2] = an.prog[q + 2]; NIBUF[j + 3] = an.prog[q + 3]; }
+    rt.ia = al.i; rt.ib = al.i + an.nI; al.i += an.nI;
+  } else if(an === rt.an) rt.shown = an;
+  rt.s0 = al.v; al.v += an.nV; rt.box = r.box; rt.lip = r.lip; return true;
 }
 
 /* ================= environment ================= */
@@ -1883,7 +2452,8 @@ function rotMat(rx, ry, rz){ // R = Rz*Ry*Rx (column-major 3x3 as rows array)
 function localRadius(o, info){
   let r;
   const pa = o.pa || [.8, .8, .8];
-  if(o.kind === "prim"){
+  if(isNodes(o)){ const b = gHalf(o); r = Math.hypot(b[0], b[1], b[2]); }
+  else if(o.kind === "prim"){
     switch(o.prim){
       case "box": r = Math.hypot(pa[0], pa[1], pa[2]); break;
       case "torus": case "ring": r = pa[0] + pa[1]; break;
@@ -1910,7 +2480,8 @@ function localRadius(o, info){
 function localBox(o, info){
   let hx, hy, hz;
   const pa = o.pa || [.8, .8, .8];
-  if(o.kind === "prim"){
+  if(isNodes(o)){ const b = gHalf(o); hx = b[0]; hy = b[1]; hz = b[2]; }
+  else if(o.kind === "prim"){
     switch(o.prim){
       case "box": hx = pa[0]; hy = pa[1]; hz = pa[2]; break;
       case "torus": case "ring": hx = hy = pa[0] + pa[1]; hz = pa[1]; if(o.prim === "ring"){ hx = hz = pa[0] + pa[1]; hy = pa[1]; } break;
@@ -1946,10 +2517,12 @@ const UB = {
   d0:new Float32Array(4*MAXO), d1:new Float32Array(4*MAXO), c0:new Float32Array(4*MAXO), c1:new Float32Array(4*MAXO), i0:new Float32Array(4*MAXO), bnd:new Float32Array(4*MAXO), box:new Float32Array(4*MAXO),
   m:[0, 1, 2, 3, 4, 5, 6].map(() => new Float32Array(4*MAXO)),
 };
-function packObjects(objs, store, t, loop){
-  const vis = objs.filter(o => o.visible);
-  let stepK = .9;
+function packObjects(objs, store, t, loop, prog){
   const ph = TAU*t/Math.max(loop, .1);
+  /* node objects draw only through a program that holds their graph (see nodeBind) */
+  const al = { i:0, v:0 }, nx = { t01:((t/Math.max(loop, .1)) % 1 + 1) % 1, ph, store, objs };
+  const vis = objs.filter(o => o.visible && (!isNodes(o) || nodeBind(o, prog, nx, al)));
+  let stepK = .9, hasN = false;
   vis.forEach((o, i) => {
     const info = store.info[o.id];
     const R = rotMat(o.rot[0]*DEG, o.rot[1]*DEG, o.rot[2]*DEG);
@@ -1959,14 +2532,14 @@ function packObjects(objs, store, t, loop){
     for(let c = 0; c < 3; c++) for(let r = 0; r < 3; r++) M[b + c*4 + r] = R[c][r]/s; // (R^T)[r][c] = R[c][r]
     for(let r = 0; r < 3; r++){ let v = 0; for(let c = 0; c < 3; c++) v += R[c][r]*o.pos[c]; M[b + 12 + r] = -v/s; }
     M[b + 3] = M[b + 7] = M[b + 11] = 0; M[b + 15] = 1;
-    const k = o.kind === "prim" ? PRIM_K[o.prim] : 0;
+    const k = o.kind === "prim" ? PRIM_K[o.prim] : isNodes(o) ? 20 + gRT(o).bk : 0;
     const maxIn = info ? info.maxIn : .1;
     const bev = o.kind === "prim" ? o.bevel : Math.min(o.bevel, maxIn*.95, o.depth*.98);
     UB.g0.set([k, o._slot || 0, o.depth, Math.max(0, bev)], i*4);
     UB.g1.set([o.inflate, o.bevelStyle, 1, s], i*4);
     const pa = o.pa || [.8, .8, .8];
     const infR = Math.max(o.infSoft, .05);
-    UB.g2.set(o.kind === "prim" ? [pa[0], pa[1], pa[2], 0] : [infR, o.revolve ? 1 : 0, o.revOff || 0, 0], i*4);
+    UB.g2.set(isNodes(o) ? [gRT(o).ia, gRT(o).ib, gRT(o).s0, 0] : o.kind === "prim" ? [pa[0], pa[1], pa[2], 0] : [infR, o.revolve ? 1 : 0, o.revOff || 0, 0], i*4);
     const d = o.def;
     UB.d0.set([d.twist, d.bend, d.taper, d.melt], i*4);
     const nAmt = (o.kind === "prim" && o.prim === "blob" && !d.noise) ? .2 : d.noise;
@@ -1995,16 +2568,18 @@ function packObjects(objs, store, t, loop){
     UB.m[6].set([...col2, (m.img && info && info.img && !o.revolve) ? 1 : 0], i*4);
     // marching step safety
     const lip = 1 + Math.abs(d.twist)*rad/s + Math.abs(d.bend)*1.2 + Math.abs(d.wave*d.waveF)*.8 + Math.abs(nAmt*d.noiseF)*1.2 + Math.abs(d.melt)*2.2 + Math.abs(d.taper)*.8 + (o.kind === "prim" ? 0 : o.inflate*o.depth/Math.max(maxIn*infR, .02)*.6) + (mo.type === 7 ? mo.amt : 0);
-    stepK = Math.min(stepK, .9/lip);
+    if(isNodes(o)){ hasN = true; stepK = Math.min(stepK, .9/(lip*gRT(o).lip)); }
+    else stepK = Math.min(stepK, .9/lip);
   });
-  return { n:vis.length, stepK:Math.max(stepK, .2), vis };
+  return { n:vis.length, stepK:Math.max(stepK, hasN ? .12 : .2), vis };
 }
 
 /* ================= render ================= */
 function setTex(unit, target, tex, U, name){ gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, tex); gl.uniform1i(U[name], unit); }
 function sceneUniforms(prog, st, T, store, E, opts){
   const sc = st.scene, U = prog.U; gl.useProgram(prog.p);
-  const pk = packObjects(st.objects, store, st.t, st.motion.loop);
+  const pk = packObjects(st.objects, store, st.t, st.motion.loop, prog);
+  if(prog.nk){ if(U.uNP) gl.uniform4fv(U.uNP, NPBUF); if(U.uNI) gl.uniform4fv(U.uNI, NIBUF); if(U.uN4) gl.uniform1i(U.uN4, 4); }
   const cb = camBasis(sc.cam, opts.camExtra);
   gl.uniform2f(U.uRes, T.w, T.h);
   gl.uniform3fv(U.uCamPos, cb.pos);
@@ -2042,7 +2617,8 @@ function sceneUniforms(prog, st, T, store, E, opts){
   return pk;
 }
 function drawScene(st, T, store, E, opts){
-  const pk = sceneUniforms(PR.scene, st, T, store, E, opts), U = PR.scene.U;
+  const prog = st.objects === P.objects ? nodeProg(!!opts.sync) : PR.scene;
+  const pk = sceneUniforms(prog, st, T, store, E, opts), U = prog.U;
   gl.bindFramebuffer(gl.FRAMEBUFFER, T.scene);
   gl.disable(gl.BLEND);
   const tile = opts.tile || 0;
@@ -2056,6 +2632,7 @@ function drawScene(st, T, store, E, opts){
     }
     gl.disable(gl.SCISSOR_TEST);
   }
+  if(prog.nk && !prog.warm) nodeWarm(prog);
   return pk;
 }
 function fxPass(T, srcTex, dstFbo, code, f, d, st){
@@ -2171,8 +2748,10 @@ function resize(){
 }
 function fitCanvas(){
   const st = $("stage"); const r = st.getBoundingClientRect();
-  let aw = r.width - (isEmbed ? 0 : 36), ah = (isEmbed ? window.innerHeight : r.height - 82);
-  if(layout === "float" && !isEmbed){ aw = window.innerWidth - 48; ah = window.innerHeight - (window.innerWidth < 760 ? 200 : 176); }
+  let aw = r.width - (isEmbed ? 0 : 36), ah = (isEmbed ? window.innerHeight : r.height - 82 - nxInset());
+  if(layout === "float" && !isEmbed){ aw = window.innerWidth - 48; ah = window.innerHeight - (window.innerWidth < 760 ? 200 : 176) - nxInset(); }
+  if(layout !== "float" && !isEmbed && nxInset()) ah = Math.min(ah, window.innerHeight - (r.top + window.scrollY) - 98 - nxInset());   // classic: canvas and editor share the window
+  ah = Math.max(ah, 90);
   const a = out.width/out.height; let w = aw, h = aw/a; if(h > ah){ h = ah; w = ah*a; }
   out.style.width = Math.floor(w) + "px"; out.style.height = Math.floor(h) + "px";
 }
@@ -2517,6 +3096,602 @@ const ICO = {
   prim:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4z"/><path d="M4 7.4 12 12l8-4.6M12 12v9.2"/></svg>',
   image:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>',
 };
+/* ================= nodes: presets, thumbnails, editor, pane ================= */
+ICO.nodes = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="6" height="6" rx="1.5"/><rect x="3" y="14" width="6" height="6" rx="1.5"/><rect x="15" y="9" width="6" height="6" rx="1.5"/><path d="M9 7h2a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 1.5 1.5H15M9 17h2a2 2 0 0 0 2-2v-1.5"/></svg>';
+ICO.plus = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+ICO.fit = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M20 9V5a1 1 0 0 0-1-1h-4M4 15v4a1 1 0 0 0 1 1h4M20 15v4a1 1 0 0 1-1 1h-4"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>';
+ICO.tidy = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="5" rx="1.2"/><rect x="3" y="12" width="7" height="5" rx="1.2"/><rect x="14" y="7" width="7" height="5" rx="1.2"/><path d="M10 5.5h2v9h-2M12 9.5h2"/></svg>';
+ICO.full = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M9 20H5a1 1 0 0 1-1-1v-4M15 20h4a1 1 0 0 0 1-1v-4"/></svg>';
+ICO.trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.8a.8.8 0 0 1 .8-.8h4.4a.8.8 0 0 1 .8.8V7M6.5 7l.8 12a1 1 0 0 0 1 1h7.4a1 1 0 0 0 1-1l.8-12M10 11v5M14 11v5"/></svg>';
+ICO.bake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>';
+ICO.loop = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12c3-7 6-7 9 0s6 7 9 0"/></svg>';
+
+/* ---------- presets: every one is a graph written as nested calls ---------- */
+const N = (t, p, ...ins) => ({ t, p:p || {}, ins });
+const nodeH = n => { const d = NT[n.t]; return 37 + d.ins.length*22 + d.p.length*26 + d.e.reduce((s, q) => s + 24 + Math.ceil(q[2].length/4)*22, 0) + (d.ref ? 46 : 0) + 8; };
+/* layered left-to-right layout: column = longest distance to «Вихід» */
+function gLayout(g, hOf){
+  hOf = hOf || nodeH;
+  const by = new Map(g.nodes.map(n => [n.id, n])), ins = new Map();
+  g.links.forEach(l => { if(!ins.has(l.t)) ins.set(l.t, []); ins.get(l.t).push(l); });
+  const depth = new Map(), seq = [], on = new Set();
+  const walk = (id, d) => { if(on.has(id)) return; if(!depth.has(id)) seq.push(id); if(depth.has(id) && depth.get(id) >= d) return; depth.set(id, d); on.add(id);
+    const n = by.get(id), dd = NT[n.t], keys = dd.ins.map(i => i[0]).concat(dd.p.map(q => q.k)); (ins.get(id) || []).slice().sort((a, b) => keys.indexOf(a.i) - keys.indexOf(b.i)).forEach(l => walk(l.f, d + 1)); on.delete(id); };
+  const out = g.nodes.find(n => n.t === "out"); if(out) walk(out.id, 0);
+  let maxD = Math.max(0, ...depth.values());
+  g.nodes.forEach(n => { if(!depth.has(n.id)){ depth.set(n.id, maxD + 1); seq.push(n.id); } });
+  maxD = Math.max(0, ...depth.values());
+  const cols = []; seq.forEach(id => { const d = depth.get(id); (cols[d] = cols[d] || []).push(by.get(id)); });
+  cols.forEach((col, d) => { if(!col) return; const tot = col.reduce((s, n) => s + hOf(n) + 18, -18); let y = -tot/2; col.forEach(n => { n.x = Math.round((maxD - d)*236); n.y = Math.round(y); y += hOf(n) + 18; }); });
+  return g;
+}
+function flatGraph(root){
+  const nodes = [], links = [], seen = new Map();
+  const add = d => { if(seen.has(d)) return seen.get(d); const n = mkNode(d.t), def = NT[d.t]; seen.set(d, n);
+    for(const k in d.p){ const v = d.p[k]; if(v && typeof v === "object"){ links.push({ f:add(v).id, t:n.id, i:k }); } else n.p[k] = v; }
+    d.ins.forEach((c, j) => { if(c) links.push({ f:add(c).id, t:n.id, i:def.ins[j][0] }); });
+    nodes.push(n); return n; };
+  const r = add(root), o = mkNode("out"); nodes.push(o); links.push({ f:r.id, t:o.id, i:"a" });
+  return gLayout(normGraph({ nodes, links }));
+}
+const NP_SCENE = { bg:{ mode:2, c1:"#23232b", c2:"#07070a" }, env:{ preset:0 }, floor:{ mode:1, shadow:.5, y:-1.35 }, cam:{ pitch:10, dist:6.4 } };
+const NPRESETS = (() => {
+  const mv = (x, y, z, a) => N("move", { x, y, z }, a), rt = (x, y, z, a) => N("rot", { x, y, z }, a);
+  const lfo = (a, o, c, ph, w) => N("lfo", { a, o:o || 0, c:c || 1, ph:ph || 0, w:w || 0 }), tm = (m, o) => N("time", { m:m == null ? 360 : m, o:o || 0 });
+  const sph = r => N("sphere", { r }), box = (x, y, z, r) => N("box", { x, y, z, r:r == null ? .04 : r });
+  const cyl = (r, h, ax, rd) => N("cyl", { r, h, rd:rd == null ? .02 : rd, ax:ax == null ? 1 : ax }), cap = (h, r, ax) => N("capsule", { h, r, ax:ax == null ? 1 : ax });
+  const tor = (R, r, ax) => N("torus", { R, r, ax:ax == null ? 2 : ax }), pol = (n, r, ax, a) => N("polar", { n, r, ax }, a);
+  const U = (...a) => N("union", 0, ...a), SU = (k, ...a) => N("sunion", { k }, ...a);
+  const dark = (c1, c2) => ({ bg:{ mode:2, c1, c2 } }), light = (c1, c2) => ({ bg:{ mode:1, c1, c2 }, env:{ preset:5 }, floor:{ mode:1, shadow:.4, y:-1.35 } });
+  const L = [];
+  const add = (id, n, g, o, x) => L.push(Object.assign({ id, n, g, o:o || {} }, x || {}));
+  add("gyro", "Гіроїдна сфера", () => N("inter", 0, sph(1.08), N("gyroid", { s:6.2, t:.045, bi:0 })),
+    { mat:"gold", motion:{ type:1 } }, { s:dark("#2a1c0a", "#040302"), fx:[["bloom", { thr:.75, int:.35 }]] });
+  add("twist", "Скручений тор", () => N("twist", { k:lfo(1.5), ax:1 }, tor(.8, .26)),
+    { mat:"candy" }, { s:dark("#2a1230", "#06030a"), anim:1 });
+  add("cube", "Порожній куб", () => U(N("sub", 0, box(.82, .82, .82, .07), sph(1.06)), sph(.42)),
+    { mat:{ preset:"plastic", col:"#ff5a2b" }, rot:[18, 30, 0], motion:{ type:1 } }, { s:light("#f3efe8", "#d9d2c6") });
+  add("chain", "Ланцюг", () => { const lk = () => N("link", { le:.16, R:.2, r:.055, ax:1 }); return N("bend", { k:lfo(.32), ax:0 }, U(N("grid", { nx:1, ny:3, nz:1, sy:1.22 }, lk()), N("grid", { nx:1, ny:2, nz:1, sy:1.22 }, rt(0, 90, 0, lk())))); },
+    { mat:"chrome", scale:.9, rot:[0, 20, 0] }, { anim:1 });
+  add("gear", "Шестерня", () => N("sub", 0, N("chamfer", { r:.03 }, cyl(.78, .13, 2), pol(14, .84, 2, box(.1, .085, .13, .02))), U(cyl(.26, .3, 2, 0), pol(6, .52, 2, cyl(.1, .3, 2, 0)))),
+    { mat:"alu", rot:[-16, 26, 0], motion:{ type:3 } });
+  add("atom", "Атом", () => { const orb = (z, ph) => rt(72, 0, z, U(tor(1, .02, 1), rt(0, tm(360, ph), 0, mv(1, 0, 0, sph(.085))))); return U(sph(.28), orb(0, 0), orb(60, 120), orb(-60, 240)); },
+    { mat:"neonblue" }, { s:dark("#0c1226", "#020205"), fx:[["bloom", { thr:.45, int:.7 }]], anim:1 });
+  add("honey", "Стільники", () => { const h = () => N("hex", { r:.17, h:.3, rd:0, ax:2 }); return N("sub", 0, N("hex", { r:1.02, h:.1, rd:.02, ax:2 }), U(N("grid", { nx:3, ny:5, nz:1, sx:.693, sy:.4 }, h()), N("grid", { nx:4, ny:6, nz:1, sx:.693, sy:.4 }, h()))); },
+    { mat:"gold", rot:[10, -24, 0], motion:{ type:4, amt:.5 } }, { s:dark("#2b1a05", "#050301") });
+  add("tower", "Спіральна вежа", () => U(N("slice", { t:.13, g:.07, o:0, ax:1 }, N("taper", { k:-.28, ax:1 }, N("twist", { k:1.7, ax:1 }, box(.42, 1.15, .42, .02)))), cyl(.2, 1.15, 1)),
+    { mat:"ceramic", scale:.95, pos:[0, -.05, 0], motion:{ type:1 } }, { s:light("#eef1f6", "#c9d2e0") });
+  add("lattice", "Кристалічна ґратка", () => N("inter", 0, N("grid", { nx:3, ny:3, nz:3, sx:.62, sy:.62, sz:.62 }, U(sph(.13), cap(.31, .03, 0), cap(.31, .03, 1), cap(.31, .03, 2))), box(.8, .8, .8, 0)),
+    { mat:"chrome", rot:[24, 34, 0], motion:{ type:1 } });
+  add("drop", "Крапля в кільці", () => U(tor(1.02, .06, 2), mv(0, lfo(.14, -.08), 0, SU(.22, sph(.4), mv(0, .52, 0, N("cone", { r1:.2, r2:.015, h:.62, ax:1 }))))),
+    { mat:"lq_blue" }, { s:{ bg:{ mode:1, c1:"#dff1ff", c2:"#5f9dff" }, env:{ preset:9 }, floor:{ mode:1, shadow:.3, y:-1.3 }, refrEnv:.2 }, anim:1 });
+  add("star", "Морська зірка", () => N("noise", { am:.018, f:16, sp:0 }, N("scale", { s:1, x:1, y:1, z:.55 }, SU(.18, pol(5, .48, 2, N("cone", { r1:.3, r2:.07, h:.85, ax:0 })), sph(.36)))),
+    { mat:{ preset:"softtouch", col:"#ff7a5c" }, rot:[-18, 0, 12], motion:{ type:9, amt:.22 } }, { s:light("#e8f6f4", "#a9d8d2") });
+  add("onion", "Цибулеві оболонки", () => U(N("cut", { h:0, ax:2, sd:0 }, N("shell", { t:.028 }, N("shell", { t:.11 }, N("shell", { t:.26 }, sph(.62))))), sph(.1)),
+    { mat:"pearl", rot:[8, -32, 0], motion:{ type:4, amt:.35 } });
+  add("perf", "Перфорована сфера", () => U(N("sub", 0, N("shell", { t:.035 }, sph(1)), N("grid", { nx:5, ny:5, nz:5, sx:.5, sy:.5, sz:.5 }, sph(.2))), sph(.5)),
+    { mat:"rosegold", rot:[20, 28, 0], motion:{ type:8 } }, { m:{ loop:10 } });
+  add("spring", "Пружина", () => N("scale", { s:1, x:1, y:lfo(.2, 1, 2), z:1 }, U(N("helix", { R:.5, pt:.3, r:.06, h:1, ax:1 }), mv(0, 1.02, 0, cyl(.6, .035, 1)), mv(0, -1.02, 0, cyl(.6, .035, 1)))),
+    { mat:"blackchrome", scale:.85, rot:[0, 0, -8] }, { s:light("#f1f1f3", "#cfd0d6"), anim:1 });
+  add("mol", "Молекула", () => SU(.06, pol(6, .8, 2, sph(.21)), rt(0, 0, 30, pol(6, .693, 2, cap(.2, .05, 1))), pol(6, 1.3, 2, sph(.12)), pol(6, 1.05, 2, cap(.13, .04, 0))),
+    { mat:"candy", scale:.9, rot:[-14, 24, 0], motion:{ type:1 } }, { s:dark("#2a0f22", "#060208") });
+  add("meta", "Метаболи", () => SU(.5, mv(lfo(.55, 0, 1, 0), lfo(.4, 0, 2, .25), 0, sph(.42)), mv(lfo(.5, 0, 1, .5), lfo(.45, 0, 1, .3), lfo(.3, 0, 2, 0), sph(.36)), mv(lfo(.45, 0, 2, .15), lfo(.5, 0, 1, .7), 0, sph(.3)), sph(.34)),
+    { mat:"chrome" }, { s:Object.assign(dark("#141c2e", "#030408"), { env:{ preset:4, int:1.1 } }), anim:1 });
+  add("nut", "Гайка", () => N("sub", 0, N("inter", 0, N("hex", { r:.82, h:.34, rd:.02, ax:1 }), sph(.99)), U(cyl(.44, .5, 1, 0), N("helix", { R:.44, pt:.1, r:.035, h:.5, ax:1 }))),
+    { mat:"alu", rot:[62, 0, 12], motion:{ type:1 } });
+  add("vase", "Ваза", () => { const body = SU(.32, mv(0, -.3, 0, N("ell", { x:.68, y:.62, z:.68 })), mv(0, .5, 0, cyl(.2, .42, 1, .05)), mv(0, .95, 0, tor(.3, .07, 1)));
+      const facet = N("taper", { k:.12, ax:1 }, N("twist", { k:1.3, ax:1 }, N("hex", { r:.6, h:1.4, rd:.06, ax:1 })));
+      return U(N("cut", { h:.98, ax:1, sd:0 }, N("shell", { t:.028 }, N("sinter", { k:.06 }, body, facet))), mv(0, .98, 0, tor(.285, .04, 1))); },
+    { mat:"ceramic", pos:[0, -.1, 0], motion:{ type:1 } }, { s:{ bg:{ mode:2, c1:"#efe9e1", c2:"#cfc5b8" }, env:{ preset:5 }, floor:{ mode:1, shadow:.5, y:-1.05 }, cam:{ pitch:14, dist:6.4 } } });
+  add("crown", "Корона", () => SU(.04, N("sub", 0, cyl(.8, .2, 1, .03), cyl(.72, .5, 1, 0)), pol(8, .76, 1, U(mv(0, .5, 0, N("cone", { r1:.13, r2:.03, h:.5, ax:1 })), mv(0, .8, 0, sph(.07)), mv(.05, 0, 0, sph(.06))))),
+    { mat:"gold", scale:1.1, rot:[14, 0, 0], pos:[0, -.2, 0], motion:{ type:1 } }, { s:dark("#2a1706", "#020100"), fx:[["bloom", { thr:.75, int:.4 }]] });
+  add("flower", "Квітка", () => SU(.08, pol(8, lfo(.06, .56), 2, rt(0, lfo(14, -18), 0, N("ell", { x:.42, y:.19, z:.05 }))), rt(0, 0, 22.5, pol(8, .34, 2, rt(0, -32, 0, N("ell", { x:.3, y:.15, z:.05 })))), mv(0, 0, .08, N("scale", { s:1, x:1, y:1, z:.6 }, sph(.2)))),
+    { mat:{ preset:"softtouch", col:"#ff6fae" }, scale:1.15, rot:[-10, 16, 0] }, { s:light("#fff0f6", "#ffc2dc"), anim:1 });
+  add("turbine", "Турбіна", () => U(rt(0, 0, tm(360), U(pol(9, .6, 2, N("twist", { k:1.5, ax:0 }, box(.4, .15, .022, .01))), cyl(.24, .14, 2, .04), mv(0, 0, .14, sph(.17)))), N("sub", 0, cyl(1.08, .13, 2), cyl(1.01, .3, 2, 0))),
+    { mat:"titan", rot:[0, -26, 0] }, { anim:1 });
+  add("dna", "Спіраль ДНК", () => rt(0, tm(360), 0, N("twist", { k:3.4, ax:1 }, U(mv(.42, 0, 0, cap(1.15, .075, 1)), mv(-.42, 0, 0, cap(1.15, .075, 1)), N("grid", { nx:1, ny:9, nz:1, sy:.27 }, cap(.42, .032, 0))))),
+    { mat:"balloon", scale:.95, rot:[0, 0, -16] }, { s:dark("#0d1630", "#020309"), anim:1 });
+  add("coral", "Корал", () => { const twig = () => pol(3, 0, 1, rt(0, 0, -38, mv(0, .26, 0, cap(.22, .06, 1))));
+      return N("noise", { am:.03, f:11, sp:0 }, SU(.14, mv(0, -.55, 0, cap(.4, .15, 1)), mv(0, -.25, 0, pol(5, 0, 1, rt(0, 0, -36, mv(0, .5, 0, SU(.1, cap(.42, .1, 1), mv(0, .5, 0, twig())))))))); },
+    { mat:{ preset:"softtouch", col:"#ff5f57" }, scale:.95, pos:[0, .05, 0], motion:{ type:4, amt:.4 } }, { s:light("#e4f3f7", "#9fd0dc") });
+  add("maze", "Гіроїдний лабіринт", () => U(N("inter", 0, box(.82, .82, .82, .1), N("gyroid", { s:7.5, t:.045, bi:lfo(.6) })), N("frame", { x:.86, y:.86, z:.86, t:.03, r:.01 })),
+    { mat:"mirror", rot:[22, 34, 0] }, { anim:1 });
+  add("planet", "Планета з кільцями", () => U(N("blob", { r:.62, a:.025, f:7, sp:0 }), rt(20, 0, 14, U(N("sub", 0, cyl(1.24, .012, 1, 0), cyl(1.04, .1, 1, 0)), N("sub", 0, cyl(1, .012, 1, 0), cyl(.84, .1, 1, 0)), rt(0, tm(360), 0, mv(1.45, 0, 0, sph(.085)))))),
+    { mat:{ preset:"marble", col:"#f1d6b0", col2:"#a8683e" } }, { s:Object.assign(dark("#14173a", "#020207"), { floor:{ mode:0 } }), anim:1 });
+  add("pulse", "Пульсуючий блоб", () => N("blob", { r:.78, a:lfo(.09, .26, 2), f:2.3, sp:1 }),
+    { mat:"jelly" }, { s:Object.assign(dark("#2a1608", "#050302"), { floor:{ mode:0 } }), fx:[["bloom", { thr:.7, int:.35 }]], anim:1 });
+  add("logo", "Лого крізь скрут", () => N("twist", { k:lfo(1.3), ax:0 }, N("layer", { s:1.3 })),
+    { mat:"chrome" }, { x:[["text", { text:"KLIK", font:"Archivo Black", depth:.2, bevel:.045, visible:false, name:"Текст для ноди" }]], anim:1 });
+  add("stairs", "Сходинки", () => N("stairs", { r:.42, n:6 }, mv(0, -.55, 0, box(.95, .12, .95, .02)), sph(.58)),
+    { mat:{ preset:"matte", col:"#f3efe6" }, rot:[14, 30, 0], motion:{ type:1 } }, { s:light("#f4f1ea", "#d8d2c5") });
+  add("wire", "Дротяна сфера", () => U(N("pipe", { r:.028 }, sph(1), N("gyroid", { s:4.2, t:0, bi:0 })), sph(.28)),
+    { mat:"copper", motion:{ type:8 } }, { m:{ loop:10 }, s:dark("#2a1408", "#040201") });
+  add("cage", "Каркаси", () => { const a = tm(360), b = tm(-360); return U(N("frame", { x:.9, y:.9, z:.9, t:.035, r:.01 }), rt(a, a, 0, N("frame", { x:.62, y:.62, z:.62, t:.03, r:.01 })), rt(0, b, a, N("frame", { x:.4, y:.4, z:.4, t:.026, r:.01 })), sph(.16)); },
+    { mat:"rosegold", rot:[18, 28, 0] }, { anim:1 });
+  add("engrave", "Гравійована куля", () => N("groove", { ra:.035, rb:.03 }, sph(1), N("schwarz", { s:5.5, t:0, bi:0 })),
+    { mat:"ceramic", motion:{ type:1 } }, { s:light("#eef0f3", "#c8cdd6") });
+  add("cross", "Хрестовина", () => N("chamfer", { r:.1 }, N("chamfer", { r:.1 }, box(.95, .26, .26, .03), box(.26, .95, .26, .03)), box(.26, .26, .95, .03)),
+    { mat:{ preset:"balloon", col:"#3f6dff" }, rot:[24, 34, 0], motion:{ type:8 } }, { m:{ loop:8 }, s:light("#eef2ff", "#c3cff5") });
+  add("morph", "Морфінг куба у сферу", () => N("morph", { t:lfo(.5, .5) }, box(.72, .72, .72, .06), sph(.92)),
+    { mat:{ preset:"plastic", col:"#ffd23f" }, rot:[20, 32, 0] }, { s:light("#fff6dc", "#ffd98a"), anim:1, tt:.53 });
+  add("ripple", "Хвиляста плитка", () => N("wave", { am:.055, f:8, sp:1 }, box(.9, .9, .13, .1)),
+    { mat:"chrome", rot:[-52, 28, 0] }, { anim:1 });
+  return L;
+})();
+let nodeReplace = true; try{ nodeReplace = localStorage.getItem("volumeNodesReplace") !== "0"; }catch(e){}
+function nodePresetObjs(pr){
+  const o = newObj("nodes", Object.assign({ name:pr.n, scale:1, mat:"chrome" }, pr.o)); o.graph = flatGraph(pr.g());
+  return [o].concat((pr.x || []).map(([k, ex]) => newObj(k, ex)));
+}
+function applyNodePreset(i, force){
+  const pr = NPRESETS[i]; if(!pr) return; const objs = nodePresetObjs(pr), cur = curObj();
+  if(force || nodeReplace || !P.objects.length){
+    P.scene = deepAssign(deepAssign(clone(DEF_SCENE), NP_SCENE), pr.s || {}); P.motion = deepAssign(clone(DEF_MOTION), pr.m || {}); P.objects = objs; P.fx = (pr.fx || []).map(([t, v]) => newFx(t, v)); P.sel = 0;
+    envDirty = true; resize(); t0 = performance.now(); curT = 0;
+    document.querySelectorAll(".thumb[data-i]").forEach(t => t.classList.remove("active"));
+  } else if(isNodes(cur)){
+    cur.graph = objs[0].graph; cur.name = pr.n; cur.mat = objs[0].mat; cur.motion = objs[0].motion; cur.rot = objs[0].rot; cur.scale = objs[0].scale; gTouch(cur);
+    objs.slice(1).forEach(x => { if(P.objects.length < MAXO) P.objects.push(x); });
+  } else {
+    if(P.objects.length + objs.length > MAXO){ alert("Максимум 6 шарів у сцені."); return; }
+    const n = P.objects.length; objs[0].pos = [clamp((n % 2 ? 1 : -1)*Math.ceil(n/2)*.35, -2, 2), objs[0].pos[1], 0];
+    P.sel = P.objects.length; P.objects.push(...objs);
+  }
+  document.querySelectorAll("#npresets .thumb").forEach(t => t.classList.toggle("active", +t.dataset.np === i));
+  syncAll(); renderLayers(); renderFx(); scheduleMasks(0); scheduleHist(); scheduleSave(); dirty = true;
+}
+function addNodeLayer(){
+  if(P.objects.length >= MAXO){ alert("Максимум 6 шарів у сцені."); return; }
+  addLayer(newObj("nodes", { mat:curObj() ? curObj().mat.preset : "chrome" })); showNodesPane(); NX.shut = false; nxOpen(true);
+}
+
+/* ---------- preset thumbnails: one small interpreter shader with plain lighting, rendered lazily one preset at a time ---------- */
+const NTH = { size:176, tex:null, fb:null, prog:null, cache:{}, busy:false, ver:"" };
+{ let h = 7; const src = NPRESETS.map(p => p.id + String(p.g) + JSON.stringify(p.o) + (p.tt || "")).join(""); for(let i = 0; i < src.length; i++) h = (h*31 + src.charCodeAt(i)) | 0; NTH.ver = "n4." + NPV + "." + (h >>> 0).toString(36); }
+const SH_NTHUMB = () => `#version 300 es
+precision highp float; precision highp int; precision highp sampler2DArray;
+out vec4 o;
+uniform vec2 uRes; uniform sampler2DArray uSdf; uniform mat3 uRot; uniform vec4 uCam; uniform float uBnd;
+uniform vec3 uCol, uTint, uEmi; uniform vec4 uMat;
+${GLSL_COMMON}
+float gInfl = 0.;
+float smin(float a, float b, float k){ float h = max(k-abs(a-b),0.)/k; return min(a,b) - h*h*k*.25; }
+vec2 sdfTex(vec2 uv, float layer){ return textureLod(uSdf, vec3(uv, layer), 0.).rg; }
+float sdRoundCone(vec3 p, float r1, float r2, float h){ float b = (r1-r2)/h; float a = sqrt(max(1.-b*b, 0.)); vec2 q = vec2(length(p.xz), p.y); float k = dot(q, vec2(-b,a));
+  if(k < 0.) return length(q) - r1; if(k > a*h) return length(q-vec2(0.,h)) - r2; return dot(q, vec2(a,b)) - r1; }
+float sdOcta(vec3 p, float s){ p = abs(p); float m = p.x+p.y+p.z-s; vec3 q;
+  if(3.*p.x < m) q = p.xyz; else if(3.*p.y < m) q = p.yzx; else if(3.*p.z < m) q = p.zxy; else return m*.57735027;
+  float k = clamp(.5*(q.z-q.y+s), 0., s); return length(vec3(q.x, q.y-s+k, q.z-k)); }
+${GLSL_VM}
+uniform int uNN;
+float map(vec3 p){ return sdNodes(0, uNN, uRot*p); }
+vec3 env(vec3 d){
+  vec3 c = mix(vec3(.04, .04, .055), vec3(.5, .56, .7), smoothstep(-.3, 1., d.y));
+  c += vec3(2.8)*smoothstep(.84, .97, dot(d, normalize(vec3(.45, .8, .4))));
+  c += vec3(1., .82, .66)*smoothstep(.72, .95, dot(d, normalize(vec3(-.8, .25, .35))))*.9;
+  c += vec3(.3, .36, .55)*smoothstep(.22, 0., abs(d.y + .12))*.6;
+  return c;
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy*2. - uRes)/uRes.y;
+  float cy = cos(uCam.y), sy = sin(uCam.y), cp = cos(uCam.z), sp = sin(uCam.z);
+  vec3 ro = uCam.x*vec3(sy*cp, sp, cy*cp), f = normalize(-ro), r = normalize(cross(f, vec3(0., 1., 0.))), u = cross(r, f);
+  vec3 rd = normalize(f*3.7 + r*uv.x + u*uv.y);
+  vec3 bg = mix(vec3(.05, .05, .062), vec3(.135, .135, .165), smoothstep(1.35, 0., length(uv)));
+  float t = max(uCam.x - uBnd, 0.), tmax = uCam.x + uBnd; bool hit = false;
+  for(int i = 0; i < 150; i++){ float d = map(ro + rd*t); if(d < .0012*t){ hit = true; break; } t += d*uCam.w; if(t > tmax) break; }
+  vec3 col = bg;
+  if(hit){
+    vec3 p = ro + rd*t; vec2 e = vec2(1., -1.)*max(.0016*t, .0012);
+    vec3 n = vec3(0.); for(int j = 0; j < uN4; j++){ vec3 kk = j == 0 ? e.xyy : j == 1 ? e.yyx : j == 2 ? e.yxy : e.xxx; n += kk*map(p + kk); } n = normalize(n);
+    float ao = .2; for(int j = 2; j < uN4; j++){ float h = j == 2 ? .1 : .3; ao += clamp(map(p + n*h)/h, 0., 1.)*(j == 2 ? .55 : .25); }
+    vec3 l = normalize(vec3(.45, .8, .4)); float dif = max(dot(n, l), 0.), fr = pow(1. - max(dot(n, -rd), 0.), 5.);
+    vec3 er = env(reflect(rd, n));
+    vec3 di = uCol*(dif*.9 + .2 + .22*max(n.y, 0.))*ao + er*mix(.04, .55, fr)*(1. - uMat.y*.75)*ao;
+    vec3 me = uCol*er*(1.2 - uMat.y*.35)*ao + uCol*fr*.25;
+    col = mix(di, me, uMat.x);
+    if(uMat.z > .01){ vec3 gl = (bg*1.6 + env(refract(rd, n, .7))*.5)*uTint*(1. - fr) + er*(fr + .1)*1.1; col = mix(col, gl, uMat.z); }
+    col += uEmi*uMat.w;
+  }
+  col = col/(1. + col*.4); o = vec4(pow(col, vec3(.4545)), 1.);
+}`;
+function linkAsync(p){ return new Promise(res => { const t0 = performance.now(); const go = () => { if(NPR.ext && !gl.getProgramParameter(p, NPR.ext.COMPLETION_STATUS_KHR) && performance.now() - t0 < 20000){ setTimeout(go, 12); return; } res(gl.getProgramParameter(p, gl.LINK_STATUS)); }; go(); }); }
+async function nodeThumbProg(){
+  if(NTH.prog) return NTH.prog;
+  const fs = gl.createShader(gl.FRAGMENT_SHADER); gl.shaderSource(fs, SH_NTHUMB()); gl.compileShader(fs);
+  const p = gl.createProgram(); gl.attachShader(p, VS); gl.attachShader(p, fs); gl.linkProgram(p);
+  if(!(await linkAsync(p))){ const log = gl.getShaderInfoLog(fs) || gl.getProgramInfoLog(p); gl.deleteShader(fs); gl.deleteProgram(p); throw new Error("node thumb shader: " + log); }
+  gl.deleteShader(fs); return NTH.prog = p;
+}
+async function nodeThumb(pr){
+  const objs = nodePresetObjs(pr), o = objs[0], an = gAnalyze(o.graph); if(!an.ok) return null;
+  const p = await nodeThumbProg();
+  if(objs.length > 1){
+    for(const x of objs) if(x.kind === "text") await fontReady(x.font, x.weight, x.text);
+    assignSlots(objs, SDF_T);
+    for(const x of objs){ if(!LAYER_KINDS.includes(x.kind)) continue; for(const id in SDF_T.info) if(SDF_T.info[id].key.endsWith("#" + x._slot)) delete SDF_T.info[id]; await buildMask(x, SDF_T, x._slot); }
+  }
+  const S = NTH.size; if(!NTH.tex){ NTH.tex = texRT(S, S, gl.RGBA8, false); NTH.fb = fbo([NTH.tex]); }
+  const buf = new Float32Array(NPV*4), ib = new Float32Array(NIV*4), t01 = pr.tt == null ? .18 : pr.tt; ib.set(an.prog);
+  const r = gEval(an, { t01, ph:TAU*t01, store:SDF_T, objs }, buf, 0), b = r.box || bx(.5, .5, .5);
+  const h = [bAbs(b, 0), bAbs(b, 1), bAbs(b, 2)], R = Math.min(Math.hypot(h[0], h[1], h[2]), Math.max(h[0], h[1], h[2])*1.3, 3.6);
+  const U = n => gl.getUniformLocation(p, n), m = o.mat, M = rotMat(o.rot[0]*DEG, o.rot[1]*DEG, o.rot[2]*DEG);
+  gl.useProgram(p); gl.bindFramebuffer(gl.FRAMEBUFFER, NTH.fb); gl.viewport(0, 0, S, S); gl.disable(gl.BLEND);
+  gl.uniform2f(U("uRes"), S, S); gl.uniform4fv(U("uNP"), buf); gl.uniform4fv(U("uNI"), ib); gl.uniform1i(U("uNN"), an.nI); gl.uniform1i(U("uN4"), 4);
+  gl.uniformMatrix3fv(U("uRot"), false, [M[0][0], M[0][1], M[0][2], M[1][0], M[1][1], M[1][2], M[2][0], M[2][1], M[2][2]]);
+  gl.uniform4f(U("uCam"), R*4.3, .44, .2, Math.max(.9/r.lip, .14)); gl.uniform1f(U("uBnd"), R*1.05);
+  gl.uniform3fv(U("uCol"), lin(hex2rgb(m.col))); gl.uniform3fv(U("uTint"), lin(hex2rgb(m.tint)).map(v => .35 + v*.65)); gl.uniform3fv(U("uEmi"), lin(hex2rgb(m.emi)));
+  gl.uniform4f(U("uMat"), m.metal, m.rough, m.trans, m.emiS*.5);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, SDF_T.tex); gl.uniform1i(U("uSdf"), 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const px = new Uint8ClampedArray(S*S*4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  dirty = true; objs.forEach(x => { delete SDF_T.info[x.id]; });
+  const c = document.createElement("canvas"); c.width = c.height = S; const tmp = document.createElement("canvas"); tmp.width = tmp.height = S;
+  tmp.getContext("2d").putImageData(new ImageData(px, S, S), 0, 0); const x = c.getContext("2d"); x.translate(0, S); x.scale(1, -1); x.drawImage(tmp, 0, 0);
+  return c.toDataURL("image/jpeg", .8);
+}
+function nodeThumbSet(i, url){
+  const t = document.querySelector(`#npresets .thumb[data-np="${i}"]`); if(!t || !url) return;
+  const ph = t.querySelector(".ph"); if(ph) ph.remove();
+  let im = t.querySelector("img"); if(!im){ im = new Image(); im.alt = ""; t.insertBefore(im, t.firstChild); } im.src = url;
+}
+function nodeThumbsCached(){
+  try{ const sv = JSON.parse(localStorage.getItem("volumeNodeThumbs") || "null"); if(sv && sv.v === NTH.ver) NTH.cache = sv.t || {}; }catch(e){}
+  NPRESETS.forEach((pr, i) => nodeThumbSet(i, NTH.cache[pr.id]));
+}
+async function nodeThumbs(){
+  if(NTH.busy) return; NTH.busy = true; let fresh = 0;
+  for(let i = 0; i < NPRESETS.length; i++){
+    const pr = NPRESETS[i]; if(NTH.cache[pr.id]) continue;
+    while(busy) await new Promise(r => setTimeout(r, 300));
+    let url = null; try{ url = await nodeThumb(pr); }catch(e){ console.warn("node thumb", pr.id, e); }
+    if(url){ NTH.cache[pr.id] = url; fresh++; nodeThumbSet(i, url); }
+    await new Promise(r => setTimeout(r, 24));
+  }
+  if(fresh) try{ localStorage.setItem("volumeNodeThumbs", JSON.stringify({ v:NTH.ver, t:NTH.cache })); }catch(e){}
+  NTH.busy = false;
+}
+
+/* ---------- graph editing ---------- */
+const gNode = (o, id) => o.graph.nodes.find(n => n.id === id);
+function gUp(g, id){ const s = new Set(), q = [id]; while(q.length){ const c = q.pop(); g.links.forEach(l => { if(l.t === c && !s.has(l.f)){ s.add(l.f); q.push(l.f); } }); } return s; }
+function gAdd(o, t, x, y){ let n; do n = mkNode(t, x, y); while(o.graph.nodes.some(q => q.id === n.id)); o.graph.nodes.push(n); gTouch(o); return n; }
+function gDel(o, ids){ const s = new Set(ids), g = o.graph; g.nodes = g.nodes.filter(n => !s.has(n.id) || n.t === "out"); const keep = new Set(g.nodes.map(n => n.id)); g.links = g.links.filter(l => keep.has(l.f) && keep.has(l.t)); gTouch(o); }
+function gDup(o, ids){
+  const g = o.graph, map = new Map();
+  ids.forEach(id => { const n = gNode(o, id); if(!n || n.t === "out") return; let c; do c = mkNode(n.t, n.x + 36, n.y + 36, clone(n.p)); while(g.nodes.some(q => q.id === c.id)); map.set(id, c); });
+  g.links.slice().forEach(l => { if(map.has(l.t)) g.links.push({ f:map.has(l.f) ? map.get(l.f).id : l.f, t:map.get(l.t).id, i:l.i }); });
+  map.forEach(c => g.nodes.push(c)); if(map.size) gTouch(o);
+  return [...map.values()].map(c => c.id);
+}
+function gCanLink(o, f, t, key){ const a = gNode(o, f), b = gNode(o, t); return !!a && !!b && a !== b && sockType(b, key) === NT[a.t].o && f !== t && !gUp(o.graph, f).has(t); }
+function gLink(o, f, t, key){ if(!gCanLink(o, f, t, key)) return false; const g = o.graph; g.links = g.links.filter(l => !(l.t === t && l.i === key)); g.links.push({ f, t, i:key }); gTouch(o); return true; }
+function gCut(o, t, key){ const g = o.graph, n = g.links.length; g.links = g.links.filter(l => !(l.t === t && l.i === key)); if(g.links.length !== n) gTouch(o); }
+
+/* ---------- editor ---------- */
+const NX = { open:false, full:false, h:340, obj:null, rver:-1, view:{ x:60, y:60, k:1 }, views:{}, sel:new Set(), pos:new Map(), act:null, menuAt:null, live:0 };
+try{ NX.h = clamp(+localStorage.getItem("volumeNodesH") || 340, 200, 900); }catch(e){}
+const nxFmt = (q, v) => { const dc = decOf(q.st); return (+v).toFixed(Math.abs(v) >= 100 ? Math.min(dc, 1) : dc); };
+function nxInset(){ return NX.open && !NX.full && !isEmbed ? NX.h : 0; }
+function nxApply(){
+  const st = $("stage"), nx = $("nx"); if(!nx) return;
+  const maxH = Math.max(200, (layout === "float" ? window.innerHeight - 170 : st.getBoundingClientRect().height - 60) - 150);
+  NX.h = clamp(NX.h, 200, maxH);
+  st.classList.toggle("nx-open", NX.open); st.classList.toggle("nx-full", NX.open && NX.full);
+  document.querySelectorAll("[data-nx-open]").forEach(b => { const t = NX.open ? "Сховати редактор" : "Відкрити редактор"; if(b.textContent !== t) b.textContent = t; });
+  document.body.classList.toggle("nx-on", NX.open && !NX.full); document.body.classList.toggle("nx-full", NX.open && NX.full); document.body.style.setProperty("--nxh", NX.h + "px");
+  nx.style.bottom = layout === "float" ? "" : st.querySelector(".stage-bar").offsetHeight + "px";
+  const ins = nxInset(); st.style.paddingBottom = ins ? (layout === "float" ? ins + 8 : ins + 64) + "px" : "";
+  $("nxFull").classList.toggle("on", NX.full);
+  nx.classList.toggle("narrow", NX.open && nx.clientWidth > 0 && nx.clientWidth < 800);
+  document.querySelectorAll("[data-nx-open]").forEach(b => b.classList.toggle("on", NX.open));
+  fitCanvas(); dirty = true;
+}
+function nxOpen(focusNodes){
+  if(isEmbed) return;
+  if(focusNodes && !isNodes(curObj())){ const i = P.objects.findIndex(isNodes); if(i >= 0) select(i); }
+  const was = NX.open; NX.open = true; nxApply(); nxSync(true);
+  if(!was && NX.obj && !NX.views[NX.obj.id]) nxFit();
+}
+function nxClose(){ NX.open = false; NX.full = false; nxMenu(false); nxApply(); dirty = true; nodeState(); }
+function nxSave(){ if(NX.obj) NX.views[NX.obj.id] = Object.assign({}, NX.view); }
+function nxXf(){ $("nxWorld").style.transform = `translate(${NX.view.x}px,${NX.view.y}px) scale(${NX.view.k})`; $("nxView").style.backgroundSize = (22*NX.view.k) + "px " + (22*NX.view.k) + "px"; $("nxView").style.backgroundPosition = NX.view.x + "px " + NX.view.y + "px"; }
+function nxWorldPt(cx, cy){ const r = $("nxView").getBoundingClientRect(); return [(cx - r.left - NX.view.x)/NX.view.k, (cy - r.top - NX.view.y)/NX.view.k]; }
+function nxCard(n){
+  const d = NT[n.t], c = el("div", "nd c-" + d.c); c.dataset.id = n.id; c.style.left = n.x + "px"; c.style.top = n.y + "px";
+  let h = `<div class="nd-h"><span class="nd-dot"></span><span class="nd-n">${d.n}</span>${d.t !== "out" ? `<span class="sk out ${d.o}" data-out="1"></span>` : ""}</div>`;
+  d.ins.forEach(([k, l]) => { h += `<div class="nd-in"><span class="sk in sdf" data-in="${k}"></span><span>${l}</span></div>`; });
+  d.p.forEach(q => { h += `<div class="nd-p" data-k="${q.k}"><span class="sk in num" data-in="${q.k}"></span><div class="nd-sl"><span class="nd-fill"></span><span class="nd-l">${q.l}</span><b class="nd-v"></b></div></div>`; });
+  d.e.forEach(q => { h += `<div class="nd-e" data-k="${q[0]}"><span class="nd-el">${q[1]}</span><div class="nd-pills">${q[2].map(o => `<span class="pill" data-v="${o[1]}">${o[0]}</span>`).join("")}</div></div>`; });
+  if(d.ref) h += `<div class="nd-e nd-ref"><span class="nd-el">Шар</span><div class="nd-pills"></div></div>`;
+  c.innerHTML = h; return c;
+}
+function nxRender(){
+  const w = $("nxWorld"), o = NX.obj; w.querySelectorAll(".nd").forEach(c => c.remove()); NX.pos.clear();
+  if(!o){ nxWires(); return; }
+  o.graph.nodes.forEach(n => w.appendChild(nxCard(n)));
+  w.querySelectorAll(".nd").forEach(c => { const m = {}; c.querySelectorAll(".sk").forEach(s => { m[s.dataset.out ? "@" : s.dataset.in] = [s.offsetLeft + s.offsetWidth/2 + 1, s.offsetTop + s.offsetHeight/2 + 1]; }); m.h = c.offsetHeight; NX.pos.set(c.dataset.id, m); });
+  NX.sel.forEach(id => { if(!gNode(o, id)) NX.sel.delete(id); });
+  NX.rver = gRT(o).ver; nxVals(); nxWires(); nxMark(); nxState();
+}
+function nxVals(){
+  const o = NX.obj; if(!o) return; const an = gRT(o).an, objs = P.objects.filter(x => LAYER_KINDS.includes(x.kind));
+  $("nxWorld").querySelectorAll(".nd").forEach(c => {
+    const n = gNode(o, c.dataset.id); if(!n) return; const d = NT[n.t], m = an.inl.get(n.id) || {}, lv = an.live.get(n.id);
+    c.querySelectorAll(".nd-p").forEach(r => { const q = d.p.find(x => x.k === r.dataset.k), drv = m[q.k] != null, v = drv && lv ? lv[q.k] : n.p[q.k];
+      r.classList.toggle("drv", drv); r.querySelector(".nd-v").textContent = nxFmt(q, v == null ? q.df : v); r.querySelector(".nd-fill").style.width = clamp((n.p[q.k] - q.mn)/(q.mx - q.mn)*100, 0, 100) + "%"; });
+    c.querySelectorAll(".nd-e:not(.nd-ref)").forEach(r => r.querySelectorAll(".pill").forEach(p => p.classList.toggle("on", String(n.p[r.dataset.k]) === p.dataset.v)));
+    const rf = c.querySelector(".nd-ref .nd-pills");
+    if(rf){ const cur = (objs.find(x => x.id === n.p.ref) || objs[0] || {}).id, key = objs.map(x => x.id + objLabel(x)).join("|") + "#" + cur;
+      if(rf.dataset.key !== key){ rf.dataset.key = key; rf.innerHTML = ""; if(!objs.length) rf.appendChild(el("span", "nd-none", "Немає шару з текстом чи формою")); objs.forEach(x => { const p = el("span", "pill" + (x.id === cur ? " on" : "")); p.dataset.ref = x.id; p.textContent = objLabel(x); rf.appendChild(p); }); } }
+  });
+}
+function nxWirePath(a, b){ const dx = Math.max(36, Math.abs(b[0] - a[0])*.5); return `M${a[0]} ${a[1]}C${a[0] + dx} ${a[1]} ${b[0] - dx} ${b[1]} ${b[0]} ${b[1]}`; }
+function nxSock(id, key){ const o = NX.obj, n = o && gNode(o, id), m = NX.pos.get(id); return n && m && m[key] ? [n.x + m[key][0], n.y + m[key][1]] : null; }
+function nxWires(){
+  const svg = $("nxWires"), o = NX.obj; let h = "";
+  $("nxWorld").querySelectorAll(".sk.on").forEach(s => s.classList.remove("on"));
+  if(o) o.graph.links.forEach(l => { const a = nxSock(l.f, "@"), b = nxSock(l.t, l.i), n = gNode(o, l.f); if(!a || !b) return; h += `<path class="${NT[n.t].o}" d="${nxWirePath(a, b)}"/>`;
+    const ca = $("nxWorld").querySelector(`.nd[data-id="${l.f}"] .sk.out`), cb = $("nxWorld").querySelector(`.nd[data-id="${l.t}"] .sk[data-in="${l.i}"]`); if(ca) ca.classList.add("on"); if(cb) cb.classList.add("on"); });
+  const w = NX.act && NX.act.type === "wire" ? NX.act : null;
+  if(w && w.a && w.b) h += `<path class="${w.kind} tmp" d="${nxWirePath(w.a, w.b)}"/>`;
+  svg.innerHTML = h;
+}
+function nxMark(){ $("nxWorld").querySelectorAll(".nd").forEach(c => c.classList.toggle("sel", NX.sel.has(c.dataset.id))); const any = [...NX.sel].some(id => NX.obj && gNode(NX.obj, id) && gNode(NX.obj, id).t !== "out"); $("nxDup").disabled = $("nxDel").disabled = !any; renderNodeProps(); }
+function nxBounds(){ const o = NX.obj; if(!o || !o.graph.nodes.length) return null; let b = [1e9, 1e9, -1e9, -1e9]; o.graph.nodes.forEach(n => { const h = (NX.pos.get(n.id) || {}).h || nodeH(n); b = [Math.min(b[0], n.x), Math.min(b[1], n.y), Math.max(b[2], n.x + 184), Math.max(b[3], n.y + h)]; }); return b; }
+function nxFit(){
+  const b = nxBounds(), r = $("nxView").getBoundingClientRect(); if(!b || r.width < 40) return;
+  const k = clamp(Math.min((r.width - 56)/(b[2] - b[0]), (r.height - 56)/(b[3] - b[1])), .3, 1);
+  NX.view = { k, x:(r.width - (b[0] + b[2])*k)/2, y:(r.height - (b[1] + b[3])*k)/2 }; nxXf(); nxSave();
+}
+function nxTidy(){ const o = NX.obj; if(!o) return; gLayout(o.graph, n => (NX.pos.get(n.id) || {}).h || nodeH(n)); gTouch(o); nxRender(); nxFit(); }
+function nxState(){
+  const st = $("nxSt"), er = $("nxErr"); if(!st) return; const o = NX.obj, an = o ? gRT(o).an : null;
+  const cur = NPR.last, vm = NPR.mode === "vm";
+  const pend = !!NPR.bkPend || !!NPR.vmPend || NPR.mode === "wait" || (!!NPR.mode && !!cur && !cur.warm), bad = !!NPR.err && !pend;
+  st.className = "nx-st" + (pend ? " busy" : bad ? " bad" : vm ? " live" : "");
+  st.innerHTML = `<span class="d"></span><span>${pend ? "Компіляція шейдера…" : bad ? "Помилка шейдера" : vm ? "Живий перегляд" : "Шейдер готовий"}</span>` + (!pend && !bad && an && an.ok ? `<b>${an.nI}</b><span>кроків</span>` : "");
+  const bk = $("nxBake"); if(bk) bk.classList.toggle("none", !(vm && !pend && NX.open));
+  let msg = "", soft = true;
+  if(bad){ msg = NPR.err.msg; soft = false; }
+  else if(an && an.cyc) msg = "У графі є цикл — розірви один зі звʼязків.";
+  else if(an && an.root < 0) msg = "Підʼєднай форму до ноди «Вихід» — поки граф нічого не малює.";
+  else if(an && (an.big || an.deep)) msg = "Граф завеликий для шейдера — спрости його або прибери зайві гілки.";
+  else if(NPR.over) msg = "У сцені забагато нод — частина нод-обʼєктів не малюється.";
+  er.textContent = msg; er.className = "nx-err" + (msg ? " on" : "") + (soft ? " soft" : "");
+  const ps = $("nstat"); if(ps){ ps.className = "nstat" + (pend ? " busy" : bad ? " bad" : vm ? " live" : ""); ps.innerHTML = st.innerHTML; }
+}
+NPR.onState = nxState;
+/* keep the editor in step with the studio (selection, undo, presets) */
+function nxSync(force){
+  const nx = $("nx"); if(!nx) return; const cur = isNodes(curObj()) ? curObj() : null;
+  if(cur !== NX.obj){
+    const same = cur && NX.obj && cur.id === NX.obj.id; nxSave(); NX.obj = cur; if(!same) NX.sel.clear();
+    if(cur){ const v = NX.views[cur.id]; if(v) NX.view = Object.assign({}, v); }
+    nx.classList.toggle("none", !cur); $("nxName").textContent = cur ? objLabel(cur) : "";
+    if(NX.open){ nxRender(); nxXf(); if(cur && !NX.views[cur.id]) nxFit(); } else NX.rver = -1;
+  } else if(cur && NX.open && (force || NX.rver !== gRT(cur).ver)){ nxRender(); nxXf(); }
+  else if(cur && NX.open) nxVals();
+  if(cur) $("nxName").textContent = objLabel(cur);
+  nx.classList.toggle("none", !cur); nxState(); renderNodeProps();
+}
+function nxMenu(show, cx, cy, wpt){
+  const m = $("nxMenu"); if(!m) return;
+  if(!show){ m.classList.remove("open"); return; }
+  const r = $("nx").getBoundingClientRect(), q = $("nxQ"); NX.menuAt = wpt; m.classList.add("open"); q.value = ""; nxMenuList("");
+  m.style.left = clamp(cx - r.left, 8, r.width - m.offsetWidth - 8) + "px"; m.style.top = clamp(cy - r.top, 8, Math.max(8, r.height - m.offsetHeight - 8)) + "px";
+  setTimeout(() => q.focus(), 0);
+}
+function nxMenuList(f){
+  const box = $("nxMl"); f = f.trim().toLowerCase();
+  if(!box.children.length){
+    NCAT.forEach(([c, cl]) => { const h = el("div", "nx-mc", cl); h.dataset.c = c; box.appendChild(h);
+      Object.values(NT).filter(d => d.c === c).forEach(d => { const it = el("div", "nx-mi c-" + d.c); it.dataset.t = d.t; it.dataset.c = c; it.innerHTML = `<span class="nd-dot"></span><span>${d.n}</span>`; box.appendChild(it); }); });
+    const no = el("div", "nx-mc nx-no", "Нічого не знайдено"); box.appendChild(no);
+  }
+  let first = null; const seen = {};
+  box.querySelectorAll(".nx-mi").forEach(it => { const d = NT[it.dataset.t], ok = !f || (d.n + " " + d.t + " " + it.textContent).toLowerCase().includes(f); it.classList.toggle("hide", !ok); it.classList.remove("hi"); if(ok){ seen[it.dataset.c] = 1; if(!first) first = it; } });
+  box.querySelectorAll(".nx-mc").forEach(h => h.classList.toggle("hide", h.classList.contains("nx-no") ? !!first : !seen[h.dataset.c]));
+  if(first && f) first.classList.add("hi"); box.scrollTop = 0;
+}
+function nxAddAt(t){
+  const o = NX.obj; if(!o || !NT[t]) return; const r = $("nxView").getBoundingClientRect();
+  const w = NX.menuAt || nxWorldPt(r.left + r.width/2, r.top + r.height/2);
+  const n = gAdd(o, t, w[0] - 92, w[1] - 16); NX.sel = new Set([n.id]); nxMenu(false); nxRender(); $("nx").focus();
+}
+function nxBuild(){
+  const nx = el("div", "nx none"); nx.id = "nx"; nx.tabIndex = 0; nx.setAttribute("data-ui-skip", "");
+  nx.innerHTML = `<div class="nx-rz" id="nxRz" title="Тягни, щоб змінити висоту"></div>
+  <div class="nx-bar"><span class="nx-ttl">${ICO.nodes}<b>Ноди</b><i id="nxName"></i></span>
+    <button class="nx-b" id="nxAdd" title="Додати ноду (подвійний клік на полі)">${ICO.plus}<span>Нода</span></button>
+    <button class="nx-b" id="nxLay" title="Розкласти ноди по колонках">${ICO.tidy}<span>Розкласти</span></button>
+    <button class="nx-b" id="nxFit" title="Показати весь граф">${ICO.fit}<span>Вмістити</span></button>
+    <button class="nx-b ic" id="nxDup" title="Дублювати вибрані ноди (⌘D)">${ICO.dup}</button>
+    <button class="nx-b ic" id="nxDel" title="Видалити вибрані ноди (⌫)">${ICO.trash}</button>
+    <span class="nx-st" id="nxSt"></span>
+    <button class="nx-b none" id="nxBake" title="Зібрати шейдер під цей граф: кадр рахуватиметься швидше">${ICO.bake}<span>Запекти</span></button><span class="nx-sp"></span>
+    <button class="nx-b ic" id="nxFull" title="На весь екран">${ICO.full}</button>
+    <button class="nx-b ic" id="nxClose" title="Закрити редактор нод">${ICO.del}</button></div>
+  <div class="nx-view" id="nxView"><div class="nx-world" id="nxWorld"><svg class="nx-wires" id="nxWires"></svg></div><div class="nx-mq" id="nxMq"></div>
+    <div class="nx-empty"><div>Вибраний шар не є нод-обʼєктом.</div><button class="btn primary" id="nxNew">Додати нод-обʼєкт</button></div>
+    <div class="nx-tip"><span>подвійний клік — додати ноду</span><span>тягни від гнізда до гнізда — зʼєднати</span><span>колесо — масштаб</span><span>⇧ тягни — рамка</span></div></div>
+  <div class="nx-err" id="nxErr"></div>
+  <div class="nx-menu" id="nxMenu"><input class="txt" id="nxQ" placeholder="Пошук ноди…"><div class="nx-ml" id="nxMl"></div></div>`;
+  $("stage").appendChild(nx);
+  const view = $("nxView");
+  $("nxAdd").addEventListener("click", e => { const r = e.currentTarget.getBoundingClientRect(); nxMenu(true, r.left, r.bottom + 6, null); });
+  $("nxLay").addEventListener("click", nxTidy); $("nxFit").addEventListener("click", nxFit);
+  $("nxBake").addEventListener("click", () => { NPR.force = true; dirty = true; });
+  $("nxDup").addEventListener("click", () => nxKey("dup")); $("nxDel").addEventListener("click", () => nxKey("del"));
+  $("nxFull").addEventListener("click", () => { NX.full = !NX.full; nxApply(); nxFit(); });
+  $("nxClose").addEventListener("click", () => { NX.shut = true; nxClose(); }); $("nxNew").addEventListener("click", addNodeLayer);
+  $("nxQ").addEventListener("input", e => nxMenuList(e.target.value));
+  $("nxQ").addEventListener("keydown", e => { e.stopPropagation(); if(e.key === "Enter"){ const it = $("nxMl").querySelector(".nx-mi.hi") || $("nxMl").querySelector(".nx-mi:not(.hide)"); if(it) nxAddAt(it.dataset.t); } if(e.key === "Escape"){ nxMenu(false); nx.focus(); } });
+  $("nxMl").addEventListener("click", e => { const it = e.target.closest(".nx-mi"); if(it) nxAddAt(it.dataset.t); });
+  nx.addEventListener("pointerdown", e => { if(!e.target.closest("#nxMenu, #nxAdd")) nxMenu(false); });
+  /* resize by the top edge */
+  $("nxRz").addEventListener("pointerdown", e => { e.preventDefault(); const y0 = e.clientY, h0 = NX.h, rz = e.currentTarget; rz.setPointerCapture(e.pointerId);
+    const mv = ev => { NX.h = h0 + (y0 - ev.clientY); nxApply(); }, up = () => { rz.removeEventListener("pointermove", mv); rz.removeEventListener("pointerup", up); try{ localStorage.setItem("volumeNodesH", String(Math.round(NX.h))); }catch(_){} };
+    rz.addEventListener("pointermove", mv); rz.addEventListener("pointerup", up); });
+  view.addEventListener("pointerdown", e => {
+    nx.focus({ preventScroll:true });
+    const o = NX.obj; if(!o || e.button === 2) return;
+    const sk = e.target.closest(".sk"), card = e.target.closest(".nd"), sl = e.target.closest(".nd-sl"), n = card && gNode(o, card.dataset.id);
+    if(e.target.closest(".pill")) return;
+    if(sk && n){
+      const w = nxWorldPt(e.clientX, e.clientY);
+      if(sk.dataset.out) NX.act = { type:"wire", kind:NT[n.t].o, from:n.id, a:nxSock(n.id, "@"), b:w };
+      else { const key = sk.dataset.in, l = o.graph.links.find(x => x.t === n.id && x.i === key), kind = sockType(n, key);
+        if(l){ const src = l.f; gCut(o, n.id, key); NX.act = { type:"wire", kind, from:src, a:nxSock(src, "@"), b:w, cut:1 }; nxVals(); }
+        else NX.act = { type:"wire", kind, to:n.id, key, a:w, b:nxSock(n.id, key) }; }
+      view.classList.add("wiring", "w-" + NX.act.kind); nxWires();
+    } else if(sl && n){
+      const key = sl.parentNode.dataset.k, q = NT[n.t].p.find(x => x.k === key); if((gRT(o).an.inl.get(n.id) || {})[key] != null) return;
+      NX.act = { type:"sl", n, q, x0:e.clientX, v0:n.p[key], w:sl.getBoundingClientRect().width/NX.view.k, moved:false };
+      if(!NX.sel.has(n.id)){ NX.sel = new Set([n.id]); nxMark(); }
+    } else if(n){
+      if(e.shiftKey){ NX.sel.has(n.id) ? NX.sel.delete(n.id) : NX.sel.add(n.id); } else if(!NX.sel.has(n.id)) NX.sel = new Set([n.id]);
+      nxMark(); NX.act = { type:"move", x0:e.clientX, y0:e.clientY, moved:false, st:[...NX.sel].map(id => gNode(o, id)).filter(Boolean).map(q => ({ n:q, x:q.x, y:q.y })) };
+    } else if(e.shiftKey){ const r = view.getBoundingClientRect(); NX.act = { type:"mq", x0:e.clientX - r.left, y0:e.clientY - r.top, base:new Set(NX.sel) };
+    } else { NX.act = { type:"pan", x0:e.clientX, y0:e.clientY, vx:NX.view.x, vy:NX.view.y, moved:false }; view.classList.add("pan"); }
+    if(NX.act) view.setPointerCapture(e.pointerId);
+  });
+  view.addEventListener("pointermove", e => {
+    const a = NX.act, o = NX.obj; if(!a || !o) return;
+    if(a.type === "pan"){ NX.view.x = a.vx + e.clientX - a.x0; NX.view.y = a.vy + e.clientY - a.y0; if(Math.abs(e.clientX - a.x0) + Math.abs(e.clientY - a.y0) > 3) a.moved = true; nxXf(); }
+    else if(a.type === "move"){ const dx = (e.clientX - a.x0)/NX.view.k, dy = (e.clientY - a.y0)/NX.view.k; if(Math.abs(dx) + Math.abs(dy) > 2) a.moved = true;
+      a.st.forEach(s => { s.n.x = Math.round(s.x + dx); s.n.y = Math.round(s.y + dy); const c = $("nxWorld").querySelector(`.nd[data-id="${s.n.id}"]`); if(c){ c.style.left = s.n.x + "px"; c.style.top = s.n.y + "px"; } }); nxWires(); }
+    else if(a.type === "sl"){ const q = a.q; let v = a.v0 + (e.clientX - a.x0)/NX.view.k/a.w*(q.mx - q.mn)*(e.shiftKey ? .1 : 1); v = clamp(Math.round(v/q.st)*q.st, q.mn, q.mx); v = +v.toFixed(4);
+      if(Math.abs(e.clientX - a.x0) > 2) a.moved = true; if(v !== a.n.p[q.k]){ a.n.p[q.k] = v; gTouch(o); NX.rver = gRT(o).ver; nxVals(); renderNodeProps(); } }
+    else if(a.type === "wire"){ const w = nxWorldPt(e.clientX, e.clientY); if(a.from) a.b = w; else a.a = w; nxWires(); }
+    else if(a.type === "mq"){ const r = view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, mq = $("nxMq"), L = Math.min(x, a.x0), T = Math.min(y, a.y0), W = Math.abs(x - a.x0), H = Math.abs(y - a.y0);
+      Object.assign(mq.style, { display:"block", left:L + "px", top:T + "px", width:W + "px", height:H + "px" });
+      const s = new Set(a.base); o.graph.nodes.forEach(n => { const h = (NX.pos.get(n.id) || {}).h || 60, x0 = n.x*NX.view.k + NX.view.x, y0 = n.y*NX.view.k + NX.view.y; if(x0 < L + W && x0 + 184*NX.view.k > L && y0 < T + H && y0 + h*NX.view.k > T) s.add(n.id); });
+      NX.sel = s; $("nxWorld").querySelectorAll(".nd").forEach(c => c.classList.toggle("sel", s.has(c.dataset.id))); }
+  });
+  const end = e => {
+    const a = NX.act, o = NX.obj; NX.act = null; view.classList.remove("pan", "wiring", "w-sdf", "w-num"); if(!a) return;
+    try{ view.releasePointerCapture(e.pointerId); }catch(_){}
+    if(!o){ nxWires(); return; }
+    if(a.type === "pan"){ if(!a.moved && NX.sel.size){ NX.sel.clear(); nxMark(); } nxSave(); }
+    else if(a.type === "move"){ if(a.moved){ gTouch(o); NX.rver = gRT(o).ver; } }
+    else if(a.type === "mq"){ $("nxMq").style.display = "none"; nxMark(); }
+    else if(a.type === "wire"){
+      const t = document.elementFromPoint(e.clientX, e.clientY), sk = t && t.closest && t.closest(".sk"), card = sk && sk.closest(".nd");
+      if(sk && card && e.type === "pointerup"){ if(a.from && sk.dataset.in) gLink(o, a.from, card.dataset.id, sk.dataset.in); else if(a.to && sk.dataset.out) gLink(o, card.dataset.id, a.to, a.key); }
+      nxRender();
+    }
+  };
+  view.addEventListener("pointerup", end); view.addEventListener("pointercancel", end);
+  view.addEventListener("wheel", e => { e.preventDefault(); const r = view.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, k0 = NX.view.k, k = clamp(k0*Math.exp(-e.deltaY*(e.ctrlKey ? .01 : .0016)), .25, 1.8);
+    NX.view.x = mx - (mx - NX.view.x)*k/k0; NX.view.y = my - (my - NX.view.y)*k/k0; NX.view.k = k; nxXf(); nxSave(); }, { passive:false });
+  view.addEventListener("dblclick", e => {
+    const o = NX.obj; if(!o) return; const sl = e.target.closest(".nd-sl"), card = e.target.closest(".nd");
+    if(sl && card){ const n = gNode(o, card.dataset.id), q = NT[n.t].p.find(x => x.k === sl.parentNode.dataset.k); if(n && q && (gRT(o).an.inl.get(n.id) || {})[q.k] == null){ n.p[q.k] = q.df; gTouch(o); NX.rver = gRT(o).ver; nxVals(); renderNodeProps(); } return; }
+    if(card) return; nxMenu(true, e.clientX, e.clientY, nxWorldPt(e.clientX, e.clientY));
+  });
+  view.addEventListener("contextmenu", e => { e.preventDefault(); if(NX.obj && !e.target.closest(".nd")) nxMenu(true, e.clientX, e.clientY, nxWorldPt(e.clientX, e.clientY)); });
+  view.addEventListener("click", e => {
+    const o = NX.obj, p = e.target.closest(".pill"), card = e.target.closest(".nd"); if(!o || !p || !card) return; const n = gNode(o, card.dataset.id); if(!n) return;
+    if(p.dataset.ref) n.p.ref = p.dataset.ref; else { const k = p.closest(".nd-e").dataset.k, q = NT[n.t].e.find(x => x[0] === k), ov = q[2].find(x => String(x[1]) === p.dataset.v); if(!ov || n.p[k] === ov[1]) return; n.p[k] = ov[1]; }
+    gTouch(o); NX.rver = gRT(o).ver; nxVals(); renderNodeProps();
+  });
+  nx.addEventListener("keydown", e => {
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName), mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+    if(typing) return;
+    if(mod && k === "z") return;
+    if(k === " ") return;
+    e.stopPropagation();
+    if(k === "delete" || k === "backspace"){ e.preventDefault(); nxKey("del"); }
+    else if(mod && k === "d"){ e.preventDefault(); nxKey("dup"); }
+    else if(mod && k === "a"){ e.preventDefault(); if(NX.obj){ NX.sel = new Set(NX.obj.graph.nodes.map(n => n.id)); nxMark(); } }
+    else if(k === "escape"){ if($("nxMenu").classList.contains("open")) nxMenu(false); else if(NX.full){ NX.full = false; nxApply(); } else if(NX.sel.size){ NX.sel.clear(); nxMark(); } }
+    else if(k === "f"){ nxFit(); }
+  });
+  document.addEventListener("pointerdown", e => { if(e.target.closest("#nx")) return; nxMenu(false); if(document.activeElement === nx) nx.blur(); });
+  window.addEventListener("resize", () => { if(NX.open) nxApply(); });
+  setInterval(() => { if(NX.open && NX.obj && playing && !NX.act) nxVals(); }, 140);
+  reg({ el:nx, sync(){ nxSync(); } });
+}
+function nxKey(a){
+  const o = NX.obj; if(!o) return; const ids = [...NX.sel].filter(id => gNode(o, id) && gNode(o, id).t !== "out"); if(!ids.length) return;
+  if(a === "del"){ gDel(o, ids); NX.sel.clear(); } else NX.sel = new Set(gDup(o, ids));
+  nxRender();
+}
+
+/* ---------- «Ноди» pane ---------- */
+function renderNodeProps(){
+  const box = $("nprops"); if(!box) return; const o = NX.obj, id = NX.sel.size === 1 ? [...NX.sel][0] : null, n = o && id ? gNode(o, id) : null;
+  const key = (o ? o.id : "-") + "/" + (n ? n.id + JSON.stringify(gRT(o).an.inl.get(n.id) || {}) : "");
+  if(box.dataset.key === key){
+    if(n){ box.querySelectorAll("input[type=range]").forEach(inp => { if(document.activeElement !== inp && +inp.value !== n.p[inp.dataset.k]){ inp.value = n.p[inp.dataset.k]; inp._fill(); } });
+      box.querySelectorAll(".presets").forEach(sg => sg.querySelectorAll(".preset").forEach(b => b.classList.toggle("active", String(n.p[sg.dataset.k]) === b.dataset.v))); }
+    return;
+  }
+  box.dataset.key = key; box.innerHTML = "";
+  if(!n){ box.appendChild(el("div", "note", o ? "Клікни ноду в редакторі — її параметри зʼявляться тут." : "Параметри ноди зʼявляться тут, коли вибрано нод-обʼєкт.")); return; }
+  const d = NT[n.t], m = gRT(o).an.inl.get(n.id) || {}, ch = () => { gTouch(o); NX.rver = gRT(o).ver; if(NX.open) nxVals(); };
+  box.appendChild(el("div", "nt c-" + d.c, `<span class="nd-dot"></span><span>${d.n}</span>`));
+  d.p.forEach(q => {
+    const w = el("div", "prm rng"), dc = decOf(q.st), drv = m[q.k] != null;
+    w.innerHTML = `<div class="row"><label class="lbl">${q.l}</label><span class="val"></span></div><input type="range" min="${q.mn}" max="${q.mx}" step="${q.st}" value="${n.p[q.k]}" data-default="${q.df}" data-k="${q.k}"${drv ? " disabled" : ""}>`;
+    const inp = w.querySelector("input"), val = w.querySelector(".val");
+    inp._fill = () => { inp.style.setProperty("--p", clamp((+inp.value - q.mn)/(q.mx - q.mn)*100, 0, 100).toFixed(1) + "%"); val.textContent = drv ? "" : (+inp.value).toFixed(dc); }; inp._fill();
+    inp.addEventListener("input", () => { n.p[q.k] = parseFloat(inp.value); inp._fill(); ch(); });
+    inp.addEventListener("dblclick", () => { if(drv) return; n.p[q.k] = q.df; inp.value = q.df; inp._fill(); ch(); });
+    box.appendChild(w);
+    if(drv){ const src = gNode(o, m[q.k]), nt = el("div", "note drvn"); nt.appendChild(el("span", null, "Керує нода")); nt.appendChild(el("b", null, src ? NT[src.t].n : "")); box.appendChild(nt); }
+  });
+  d.e.forEach(q => {
+    const w = el("div", "prm"); w.appendChild(el("div", "seg-lbl", q[1])); const sg = el("div", "presets c" + Math.min(q[2].length, 4)); sg.dataset.k = q[0];
+    q[2].forEach(([lab, v]) => { const b = el("div", "preset sm" + (n.p[q[0]] === v ? " active" : ""), lab); b.dataset.v = v; b.addEventListener("click", () => { if(n.p[q[0]] === v) return; n.p[q[0]] = v; ch(); renderNodeProps(); }); sg.appendChild(b); });
+    w.appendChild(sg); box.appendChild(w);
+  });
+  if(d.ref) box.appendChild(el("div", "note", "Нода бере силует із шару з текстом, формою чи лого. Глибину, фаску й надування задає сам шар у вкладці «Обʼєкт»."));
+  if(!d.p.length && !d.e.length && !d.ref) box.appendChild(el("div", "note", "У цієї ноди немає параметрів."));
+}
+function buildNodePane(){
+  const host = $("panes"), p = el("div"); p.dataset.pane = "nodes"; host.appendChild(p); PANES.nodes = p;
+  const none = el("div", "note", "Нод-обʼєкт — фігура, зібрана з нод: форми, комбінування, трансформації, модифікатори й анімовані значення. Вибери пресет нижче або додай порожній нод-обʼєкт.");
+  reg({ el:none, show:() => !isNodes(curObj()), sync(){} });
+  const stat = el("div", "nstat"); stat.id = "nstat"; reg({ el:stat, show:() => isNodes(curObj()), sync(){} });
+  const props = el("div", "nprops"); props.id = "nprops";
+  const gal = el("div", "thumbs"); gal.id = "npresets";
+  NPRESETS.forEach((pr, i) => { const t = el("div", "thumb"); t.dataset.np = i; t.innerHTML = `<div class="ph"></div><span>${pr.n}</span>` + (pr.anim ? `<i class="anim" title="Анімований пресет">${ICO.loop}</i>` : ""); t.addEventListener("click", () => { applyNodePreset(i); if(!NX.shut) nxOpen(true); if(NX.open && NX.obj) nxFit(); }); gal.appendChild(t); });
+  const rep = cSwitchRaw("Замінювати сцену пресетом", nodeReplace, v => { nodeReplace = v; try{ localStorage.setItem("volumeNodesReplace", v ? "1" : "0"); }catch(e){} });
+  const btns = el("div", "btns-grid"); btns.style.marginTop = "12px";
+  const b1 = el("button", "btn primary", "Відкрити редактор"); b1.setAttribute("data-nx-open", ""); b1.addEventListener("click", () => { if(NX.open){ NX.shut = true; nxClose(); } else { NX.shut = false; nxOpen(true); } });
+  const b2 = el("button", "btn", "Додати нод-обʼєкт"); b2.addEventListener("click", addNodeLayer);
+  btns.appendChild(b1); btns.appendChild(b2);
+  p.appendChild(group("Нод-обʼєкт", [none, stat, btns]));
+  p.appendChild(group("Вибрана нода", [props], () => isNodes(curObj())));
+  p.appendChild(group("Пресети з нод", [rep, gal, el("div", "note", "Кожен пресет — готовий граф з матеріалом і рухом. Відкрий редактор, щоб перебудувати його під себе.")]));
+  /* a shortcut in the «Обʼєкт» pane */
+  const og = group("Нод-обʼєкт", [el("div", "note", "Форму цього шару задає граф нод."), cBtns([["Відкрити редактор нод", () => { showNodesPane(); nxOpen(true); }, "primary full"]], "")], () => isNodes(curObj()));
+  PANES.obj.insertBefore(og, PANES.obj.children[1] || null);
+}
+/* thumbnails wait until the gallery is on screen: people who never open «Ноди» never pay for its shader */
+function nodeThumbsLazy(){ const g = $("npresets"); if(g && g.getClientRects().length && Object.keys(NTH.cache).length < NPRESETS.length) nodeThumbs().catch(e => console.warn(e)); }
+function showNodesPane(){
+  if(layout === "float"){ if(!$("fp-nodes").classList.contains("open")) openFP("nodes"); }
+  else { const t = document.querySelector('#tabs .tab[data-tab="nodes"]'); if(t) t.click(); }
+}
+function nodeUiInit(){
+  buildNodePane(); nxBuild(); nodeThumbsCached();
+  $("addNodes").addEventListener("click", addNodeLayer);
+  window.addEventListener("hashchange", () => nodeDeepLink(new URLSearchParams(location.hash.slice(1))));
+  document.addEventListener("click", () => setTimeout(nodeThumbsLazy, 120));
+}
+/* #nodes opens the tab with the editor, #node-<preset> loads a preset */
+function nodeDeepLink(hash){
+  if(isEmbed) return false; let pid = null; for(const k of hash.keys()) if(k.startsWith("node-")) pid = k.slice(5);
+  const i = pid ? NPRESETS.findIndex(p => p.id === pid) : -1;
+  if(i < 0 && !hash.has("nodes")) return false;
+  if(i >= 0) applyNodePreset(i, true);
+  showNodesPane(); nxOpen(true); if(NX.obj) setTimeout(nxFit, 60);
+  return true;
+}
+
 function renderFx(){
   const box = $("fxList"); if(!box) return; box.innerHTML = "";
   if(!P.fx.length) box.appendChild(el("div", "note", "Поки без ефектів — додай нижче."));
@@ -2593,7 +3768,7 @@ function renderLayers(){
     r.addEventListener("dblclick", () => { const n = prompt("Назва шару", objLabel(o)); if(n != null){ o.name = n.trim(); renderLayers(); scheduleSave(); } });
     box.appendChild(r);
   });
-  ["addText", "addShape", "addPrim", "addImage"].forEach(id => $(id).disabled = P.objects.length >= MAXO);
+  ["addText", "addShape", "addPrim", "addImage", "addNodes"].forEach(id => $(id).disabled = P.objects.length >= MAXO);
   const o = curObj();
   if($("fLayerName")){ $("fLayerName").textContent = o ? objLabel(o) : "Шари"; $("fLayerIco").innerHTML = o ? ICO[o.kind] : ICO.layers || ""; }
 }
@@ -2712,7 +3887,7 @@ function pick(cx, cy){
 function bindStage(){
   const st = $("stage");
   st.addEventListener("pointerdown", e => {
-    if(e.target.closest(".stage-bar") || e.target.closest(".err")) return;
+    if(e.target.closest(".stage-bar") || e.target.closest(".err") || e.target.closest(".nx")) return;
     drag.mode = (preview || isEmbed) ? "ia" : (e.shiftKey || e.button === 1 || e.button === 2) ? "pan" : (tool === "move" && curObj()) ? "move" : "orbit";
     drag.x = drag.sx = e.clientX; drag.y = drag.sy = e.clientY; drag.moved = false;
     IA.down = true; st.setPointerCapture(e.pointerId); st.classList.add("grabbing"); $("hint").style.opacity = 0;
@@ -2741,7 +3916,7 @@ function bindStage(){
   st.addEventListener("pointerup", up); st.addEventListener("pointercancel", up);
   st.addEventListener("contextmenu", e => e.preventDefault());
   st.addEventListener("wheel", e => {
-    if(isEmbed) return;
+    if(isEmbed || e.target.closest(".nx")) return;
     e.preventDefault();
     if(tool === "move" && curObj()){ const o = curObj(); o.scale = clamp(+(o.scale*Math.exp(-e.deltaY*.0012)).toFixed(3), .1, 5); selFlash = performance.now(); }
     else P.scene.cam.dist = clamp(P.scene.cam.dist*Math.exp(e.deltaY*.0012), 1.5, 25);
@@ -2873,7 +4048,7 @@ async function renderImage(w, h, transparent, ssaa){
   const TE = mkTargets(w*k, h*k); TE.finT = texRT(w, h, gl.RGBA8, false); TE.fin = fbo([TE.finT]);
   if(envDirty){ bakeEnv(P.scene, ENV); envDirty = false; }
   const st = stateNow(); st.frame = frame;
-  drawScene(st, TE, SDF, ENV, { q:2, camExtra:camExtraAt(curT), transparent, tile:Math.max(w, h)*k > 1400 ? 384 : 0 });
+  drawScene(st, TE, SDF, ENV, { q:2, camExtra:camExtraAt(curT), transparent, tile:Math.max(w, h)*k > 1400 ? 384 : 0, sync:true });
   const src = runFx(st, TE);
   drawFinal(TE, src, TE.fin, w, h, { flip:true, straight:true });
   const px = new Uint8ClampedArray(w*h*4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -2918,7 +4093,7 @@ async function exportMp4(){
     for(let i = hasTrail ? -FPS : 0; i < total && !err && !vidAbort; i++){
       const t = ((i/FPS) % L + L) % L;
       const st = stateNow(t); st.frame = i;
-      drawScene(st, TV, SDF, ENV, { q:2, camExtra:camExtraAt(t) });
+      drawScene(st, TV, SDF, ENV, { q:2, camExtra:camExtraAt(t), sync:true });
       const src = runFx(st, TV);
       drawFinal(TV, src, null, w, h, {});
       if(i < 0) continue;
@@ -2960,9 +4135,9 @@ async function export3d(kind){
   const vis = P.objects.filter(o => o.visible); if(!vis.length){ alert("Сцена порожня."); return; }
   busy = true; status("Сітка…", true); await new Promise(r => setTimeout(r, 30));
   try{
-    if(!PR_GRID) PR_GRID = program(SH_GRID);
+    const GP = nodeGrid(nodeProg(true));
     const N = P.ex.mres;
-    const st = stateNow(); const pk = packObjects(st.objects, SDF, st.t, st.motion.loop);
+    const st = stateNow(); const pk = packObjects(st.objects, SDF, st.t, st.motion.loop, GP);
     let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     for(let i = 0; i < pk.n; i++){ const b = UB.bnd.subarray(i*4, i*4 + 4); for(let k = 0; k < 3; k++){ mn[k] = Math.min(mn[k], b[k] - b[3]); mx[k] = Math.max(mx[k], b[k] + b[3]); } }
     const span = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2])*1.04; const c = mn.map((v, k) => (v + mx[k])/2);
@@ -2971,8 +4146,8 @@ async function export3d(kind){
     const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, TW, TH);
     const fb = fbo([tex]);
     const fake = { w:TW, h:TH };
-    sceneUniforms(PR_GRID, st, fake, SDF, ENV, { q:2, camExtra:{ yaw:0, pitch:0 } });
-    const U = PR_GRID.U;
+    sceneUniforms(GP, st, fake, SDF, ENV, { q:2, camExtra:{ yaw:0, pitch:0 } });
+    const U = GP.U;
     gl.uniform3fv(U.uGMin, g0); gl.uniform3f(U.uGStep, step, step, step); gl.uniform1f(U.uGN, N); gl.uniform1f(U.uGCols, cols);
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, TW, TH); gl.drawArrays(gl.TRIANGLES, 0, 3);
     const data = new Float32Array(TW*TH*4); gl.readPixels(0, 0, TW, TH, gl.RGBA, gl.FLOAT, data);
@@ -3110,8 +4285,8 @@ async function openShare(){
 
 /* ================= floating layout ================= */
 let layout = "classic";
-const FP = { shapes:["fp-shapes"], templates:["fp-templates"], mat:["fp-matlib", "fp-matprops"], fx:["fp-fx"], obj:["fp-obj"], motion:["fp-motion"], scene:["fp-scene"], layers:["fp-layers"], export:["fp-export"] };
-const FP_SIDE = { shapes:"L", templates:"L", mat:"L", fx:"L", obj:"R", motion:"R", scene:"R", layers:"C", export:"T" };
+const FP = { shapes:["fp-shapes"], templates:["fp-templates"], mat:["fp-matlib", "fp-matprops"], fx:["fp-fx"], obj:["fp-obj"], motion:["fp-motion"], scene:["fp-scene"], nodes:["fp-nodes"], layers:["fp-layers"], export:["fp-export"] };
+const FP_SIDE = { shapes:"L", templates:"L", mat:"L", fx:"L", obj:"R", motion:"R", scene:"R", nodes:"R", layers:"C", export:"T" };
 const MOVED = [];
 function moveInto(node, host){ if(!node) return; MOVED.push({ node, parent:node.parentNode, next:node.nextSibling }); host.appendChild(node); }
 function fpBody(id){ return $(id).querySelector(".fpb"); }
@@ -3132,7 +4307,7 @@ function setLayout(m){
     const groups = left.querySelectorAll(":scope > .group");
     moveInto(groups[0], fpBody("fp-layers")); moveInto(groups[1], fpBody("fp-templates"));
     const mg = [...PANES.mat.children]; moveInto(mg[0], fpBody("fp-matlib")); moveInto(mg[1], fpBody("fp-matprops"));
-    ["obj", "motion", "scene", "fx", "export"].forEach(k => moveInto(PANES[k], fpBody("fp-" + k)));
+    ["obj", "motion", "scene", "fx", "export", "nodes"].forEach(k => moveInto(PANES[k], fpBody("fp-" + k)));
     document.body.classList.add("ui-float");
   } else {
     while(MOVED.length){ const r = MOVED.pop(); r.parent.insertBefore(r.node, r.next); }
@@ -3142,7 +4317,7 @@ function setLayout(m){
   }
   layout = m; try{ localStorage.setItem("volumeLayout", m); }catch(e){}
   $("fQuality").value = String(quality);
-  markFP(); syncAll(); fitCanvas(); dirty = true;
+  markFP(); syncAll(); fitCanvas(); nxApply(); dirty = true;
 }
 /* ---------- shapes library (built-in, Iconify search, my library) ---------- */
 const SHP = { tab:"base", q:"", web:[], busy:false };
@@ -3276,8 +4451,8 @@ function bindFloat(){
   }));
   menu.querySelectorAll("[data-add]").forEach(b => b.addEventListener("click", () => {
     menu.classList.remove("open"); const k = b.dataset.add;
-    ({ text:"addText", shape:"addShape", prim:"addPrim", image:"addImage", svg:"addSvgCode" })[k] && $(({ text:"addText", shape:"addShape", prim:"addPrim", image:"addImage", svg:"addSvgCode" })[k]).click();
-    if(k !== "image" && k !== "svg") setTimeout(() => { if(!$("fp-obj").classList.contains("open")) openFP("obj"); }, 0);
+    ({ text:"addText", shape:"addShape", prim:"addPrim", image:"addImage", svg:"addSvgCode", nodes:"addNodes" })[k] && $(({ text:"addText", shape:"addShape", prim:"addPrim", image:"addImage", svg:"addSvgCode", nodes:"addNodes" })[k]).click();
+    if(k !== "image" && k !== "svg" && k !== "nodes") setTimeout(() => { if(!$("fp-obj").classList.contains("open")) openFP("obj"); }, 0);
   }));
   document.addEventListener("pointerdown", e => { if(!e.target.closest("#fAddMenu") && !e.target.closest("[data-menu]")) menu.classList.remove("open"); });
   window.addEventListener("keydown", e => { if(e.key === "Escape"){ menu.classList.remove("open"); if(layout === "float"){ document.querySelectorAll(".fpanel.open").forEach(p => p.classList.remove("open")); markFP(); } } });
@@ -3327,7 +4502,7 @@ async function boot(){
   const hash = new URLSearchParams(location.hash.slice(1));
   isEmbed = hash.get("embed") === "1";
   if(isEmbed) document.body.classList.add("embed");
-  buildPanes(); renderTemplates(); bindUi(); bindStage(); bindFiles(); bindFloat();
+  buildPanes(); nodeUiInit(); renderTemplates(); bindUi(); bindStage(); bindFiles(); bindFloat();
   let loaded = false;
   if(hash.get("s")){
     try{ const d = await unpackScene(hash.get("s")); Object.assign(BLOBS, d.b || {}); restore(JSON.stringify(d.s)); loaded = true; }
@@ -3342,10 +4517,13 @@ async function boot(){
   setLayout(isEmbed ? "classic" : lay);
   resize(); fitCanvas(); syncAll(); renderLayers(); renderFx(); pushHist();
   setPlaying(true);
-  if(!isEmbed) setTimeout(() => makeThumbs().catch(e => console.warn(e)), 400);
+  const deep = nodeDeepLink(hash);
+  if(!isEmbed) setTimeout(() => (deep ? nodeThumbs().then(makeThumbs) : makeThumbs().then(nodeThumbsLazy)).catch(e => console.warn(e)), 400);
 }
 window.VOLUME = { get P(){ return P; }, setK, syncAll, applyTemplate, renderLayers, renderFx, newObj, newFx, addLayer, select, get T(){ return T; },
-  set quality(v){ quality = v; resize(); }, get dirty(){ return dirty; }, set dirty(v){ dirty = v; }, set envDirty(v){ envDirty = v; }, scheduleMasks, SDF, FX, MATS, renderImage, setPlaying, bench(n){ const px = new Uint8Array(4); renderMain(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); for(let i = 0; i < n; i++){ curT = (curT + .033) % P.motion.loop; renderMain(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t)/n; }, handleFile, exportPng, exportMp4, export3d, openShare, packScene, get curT(){ return curT; }, set curT(v){ curT = v; dirty = true; } };
+  set quality(v){ quality = v; resize(); }, get dirty(){ return dirty; }, set dirty(v){ dirty = v; }, set envDirty(v){ envDirty = v; }, scheduleMasks, SDF, FX, MATS, renderImage, setPlaying, undo, redo, snap, restore, setLayout, seek(t){ curT = t; t0 = performance.now() - t*1000; dirty = true; }, frame(){ renderMain(); }, pushHist,
+  nodes:{ NT, NCAT, NPRESETS, NPR, NX, NTH, N, flat:flatGraph, apply:applyNodePreset, open:nxOpen, close:nxClose, rt:gRT, touch:gTouch, prog:nodeProg, thumbs:nodeThumbs, thumb:nodeThumb, analyze:gAnalyze, bake:gBake, VM:GLSL_VM, NPV, NIV, dbg:{ src:() => SH_SCENE, program, nodeSrc }, evalG:gEval, sync:nxSync, render:nxRender, fit:nxFit },
+  bench(n){ const px = new Uint8Array(4); renderMain(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); for(let i = 0; i < n; i++){ curT = (curT + .033) % P.motion.loop; renderMain(); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - t)/n; }, handleFile, exportPng, exportMp4, export3d, openShare, packScene, get curT(){ return curT; }, set curT(v){ curT = v; dirty = true; } };
 boot();
 
 })();

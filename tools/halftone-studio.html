@@ -64,6 +64,7 @@
             <div class="preset" data-src="sonar">Сонар</div>
             <div class="preset" data-src="text">Текст</div>
             <div class="preset" data-src="media">Фото / відео</div>
+            <div class="preset" data-src="solid">3D-форма</div>
           </div>
         </div>
         <div class="group" id="textGroup" style="display:none">
@@ -117,6 +118,47 @@
           <div class="row mt"><label class="lbl">Центр Y</label><span class="val" id="vCy">0.00</span></div>
           <input type="range" id="cy" min="-0.8" max="0.8" step="0.01" value="0">
         </div>
+        <div class="group" id="solidGroup" style="display:none">
+          <h2>3D-форма</h2>
+          <div class="presets c3" id="solids">
+            <div class="preset" data-solid="sphere">Сфера</div>
+            <div class="preset" data-solid="cube">Куб</div>
+            <div class="preset" data-solid="pyramid">Піраміда</div>
+            <div class="preset" data-solid="octa">Октаедр</div>
+            <div class="preset" data-solid="torus">Тор</div>
+            <div class="preset" data-solid="capsule">Пігулка</div>
+          </div>
+          <div class="note">Позначте одну фігуру або кілька: кілька перетікають одна в одну по черзі й за луп повертаються до першої.</div>
+          <div class="row mt"><label class="lbl">Розмір фігури</label><span class="val" id="vSSize">0.34</span></div>
+          <input type="range" id="sSize" min="0.08" max="0.8" step="0.01" value="0.34">
+          <div class="row mt"><label class="lbl">Плавність морфінгу</label><span class="val" id="vSMorph">0.55</span></div>
+          <input type="range" id="sMorph" min="0.1" max="1" step="0.01" value="0.55">
+          <div class="row mt"><label class="lbl">Обертів навколо X (за луп)</label><span class="val" id="vSTurnX">1</span></div>
+          <input type="range" id="sTurnX" min="-3" max="3" step="1" value="1">
+          <div class="row mt"><label class="lbl">Обертів навколо Y (за луп)</label><span class="val" id="vSTurnY">1</span></div>
+          <input type="range" id="sTurnY" min="-3" max="3" step="1" value="1">
+          <div class="row mt"><label class="lbl">Обертів навколо Z (за луп)</label><span class="val" id="vSTurnZ">0</span></div>
+          <input type="range" id="sTurnZ" min="-3" max="3" step="1" value="0">
+          <div class="row mt"><label class="lbl">Нахил X</label><span class="val" id="vSTiltX">25</span></div>
+          <input type="range" id="sTiltX" min="-90" max="90" step="1" value="25">
+          <div class="row mt"><label class="lbl">Нахил Y</label><span class="val" id="vSTiltY">35</span></div>
+          <input type="range" id="sTiltY" min="-90" max="90" step="1" value="35">
+          <div class="row mt"><label class="lbl">Позиція X</label><span class="val" id="vSX">0.00</span></div>
+          <input type="range" id="sX" min="-0.8" max="0.8" step="0.01" value="0">
+          <div class="row mt"><label class="lbl">Позиція Y</label><span class="val" id="vSY">0.00</span></div>
+          <input type="range" id="sY" min="-0.8" max="0.8" step="0.01" value="0">
+          <div class="row mt"><label class="lbl">Дрейф по кадру</label><span class="val" id="vSMove">0.00</span></div>
+          <input type="range" id="sMove" min="0" max="1" step="0.01" value="0">
+          <div class="row mt"><label class="lbl">Напрям світла</label><span class="val" id="vSLightAz">120</span></div>
+          <input type="range" id="sLightAz" min="-180" max="180" step="1" value="120">
+          <div class="row mt"><label class="lbl">Світло спереду</label><span class="val" id="vSLightEl">40</span></div>
+          <input type="range" id="sLightEl" min="0" max="90" step="1" value="40">
+          <div class="row mt"><label class="lbl">Контраст граней</label><span class="val" id="vSFace">0.85</span></div>
+          <input type="range" id="sFace" min="0" max="1" step="0.01" value="0.85">
+          <div class="row mt"><label class="lbl">Ореол довкола</label><span class="val" id="vSSoft">0.14</span></div>
+          <input type="range" id="sSoft" min="0" max="0.6" step="0.01" value="0.14">
+          <div class="note">Тон грані стає розміром точки: освітлена грань дає найбільші точки, тіньові — менші, тож куб читається трьома тонами. Цілі оберти замикають луп без шва.</div>
+        </div>
         <div class="group">
           <h2>Поле</h2>
           <div class="row"><label class="lbl">Масштаб плям</label><span class="val" id="vFScale">4.00</span></div>
@@ -159,6 +201,18 @@
           <input type="range" id="cells" min="6" max="160" step="1" value="48">
           <div class="row mt"><label class="lbl">Кут сітки</label><span class="val" id="vAngle">0</span></div>
           <input type="range" id="angle" min="-90" max="90" step="1" value="0">
+          <div class="row mt"><label class="lbl">Поля сітки</label><span class="val" id="vGMargin">0.00</span></div>
+          <input type="range" id="gMargin" min="0" max="0.3" step="0.005" value="0">
+        </div>
+        <div class="group">
+          <h2>Вигин сітки</h2>
+          <div class="row"><label class="lbl">Опуклість</label><span class="val" id="vGWarp">0.00</span></div>
+          <input type="range" id="gWarp" min="-4" max="4" step="0.05" value="0">
+          <div class="row mt"><label class="lbl">Закрут</label><span class="val" id="vGTwist">0.00</span></div>
+          <input type="range" id="gTwist" min="-4" max="4" step="0.05" value="0">
+          <div class="row mt"><label class="lbl">Радіус вигину (комірок)</label><span class="val" id="vGWarpBlur">3.0</span></div>
+          <input type="range" id="gWarpBlur" min="1" max="8" step="0.1" value="3">
+          <div class="note">Сітка гнеться за полем: плюс — ряди випинаються довкола світлих місць, як під лінзою, мінус — стягуються до них; «Закрут» веде ряди по колу. Точки повертаються разом із рядами.</div>
         </div>
         <div class="group">
           <h2>Форма точки</h2>
@@ -174,6 +228,8 @@
           <input type="range" id="round" min="0" max="1" step="0.01" value="0.62">
           <div class="row mt"><label class="lbl">Пропорція</label><span class="val" id="vProp">0.35</span></div>
           <input type="range" id="prop" min="0.1" max="1.6" step="0.01" value="0.35">
+          <div class="row mt"><label class="lbl">Видовження точки</label><span class="val" id="vElong">1.00</span></div>
+          <input type="range" id="elong" min="1" max="2" step="0.01" value="1">
           <div class="note">Пропорція: для хреста — товщина променів, для кільця — товщина обідка, для штриха — довжина (≥ 1 — штрихи зливаються в лінії, як line screen).</div>
         </div>
         <div class="group">
@@ -181,7 +237,7 @@
           <div class="row"><label class="lbl">Мінімум</label><span class="val" id="vMinS">0.00</span></div>
           <input type="range" id="minS" min="0" max="1" step="0.01" value="0">
           <div class="row mt"><label class="lbl">Максимум</label><span class="val" id="vMaxS">1.12</span></div>
-          <input type="range" id="maxS" min="0.1" max="2" step="0.01" value="1.12">
+          <input type="range" id="maxS" min="0.1" max="2.6" step="0.01" value="1.12">
           <div class="row mt"><label class="lbl">Поріг</label><span class="val" id="vThresh">0.33</span></div>
           <input type="range" id="thresh" min="0" max="0.95" step="0.01" value="0.33">
           <div class="row mt"><label class="lbl">Межа росту</label><span class="val" id="vSizeSat">0.80</span></div>
@@ -201,12 +257,46 @@
           <div class="row mt"><label class="lbl">Сила злиття</label><span class="val" id="vGooK">0.30</span></div>
           <input type="range" id="gooK" min="0.02" max="0.8" step="0.01" value="0.3">
           <div class="note">Сусідні точки зливаються в краплі через smooth-min їхніх контурів — метаболи з сітки.</div>
+          <div class="note">Ланцюжки, як у друкарському растрі: «Ромб» + «Видовження точки» понад 1 — точки спершу зчіплюються кутами вздовж одного напрямку сітки, а злиття робить перемички хвилястими.</div>
         </div>
       </div>
 
       <!-- ============ COLOR ============ -->
       <div data-pane="color">
         <div class="group">
+          <h2>Заливка точок</h2>
+          <div class="presets c2" id="fills">
+            <div class="preset active" data-fill="palette">Палітра</div>
+            <div class="preset" data-fill="picture">Картинка</div>
+          </div>
+        </div>
+        <div class="group" id="picGroup" style="display:none">
+          <h2>Картинка в точках</h2>
+          <div class="presets c3" id="pics">
+            <div class="preset active" data-pic="head">Голограма</div>
+            <div class="preset" data-pic="blob">Краплі</div>
+            <div class="preset" data-pic="media">Своє фото / відео</div>
+          </div>
+          <div class="btns-grid" id="picLoadBox" style="margin-top:10px;display:none"><button class="btn primary full" id="picLoad">Завантажити фото чи відео</button></div>
+          <div class="presets c2" id="picSamples" style="margin-top:10px">
+            <div class="preset active" data-sample="window">Вікно</div>
+            <div class="preset" data-sample="flat">Колір точки</div>
+          </div>
+          <div class="switch-row"><span class="lbl">Розмір точок з яскравості картинки</span>
+            <label class="switch"><input type="checkbox" id="sizeFromPic"><span class="track"></span></label></div>
+          <div id="picDemoBox">
+            <div class="row mt"><label class="lbl">Масштаб картинки</label><span class="val" id="vPicZoom">1.00</span></div>
+            <input type="range" id="picZoom" min="0.5" max="2.5" step="0.01" value="1">
+            <div class="row mt"><label class="lbl">Рух картинки (циклів за луп)</label><span class="val" id="vPicSpeed">1</span></div>
+            <input type="range" id="picSpeed" min="0" max="4" step="1" value="1">
+            <div class="row mt"><label class="lbl">Смуги райдуги</label><span class="val" id="vPicBands">1.60</span></div>
+            <input type="range" id="picBands" min="0.3" max="4" step="0.05" value="1.6">
+            <div class="row mt"><label class="lbl">Зсув райдуги</label><span class="val" id="vPicHue">0.00</span></div>
+            <input type="range" id="picHue" min="0" max="1" step="0.01" value="0">
+          </div>
+          <div class="note">«Вікно» — кожна точка показує свій шматок картинки, а там, де точки більші за комірку, вони зливаються в суцільне зображення. «Колір точки» — одна барва на точку, як мозаїка. Розмір точок задає джерело з першої вкладки або яскравість самої картинки. Своє фото можна тягати по превʼю і масштабувати коліщатком.</div>
+        </div>
+        <div class="group" id="palGroup">
           <h2>Палітра</h2>
           <div class="presets c2" id="palettes"></div>
           <div class="colors c3" id="customColors" style="margin-top:10px">
@@ -339,6 +429,13 @@
     bloom:0.45, bloomThr:0.75, bloomRad:1.5, grain:0.02,
     bg:"#000000", transparent:false,
     aspect:"1:1", dur:8, loops:1, bitrate:16,
+    /* 3D-форма як поле */
+    solids:["sphere","cube","pyramid"], sSize:0.34, sMorph:0.55, sTurnX:1, sTurnY:1, sTurnZ:0, sTiltX:25, sTiltY:35,
+    sX:0, sY:0, sMove:0, sLightAz:120, sLightEl:40, sFace:0.85, sSoft:0.14,
+    /* вигин сітки, видовження точки */
+    gWarp:0, gTwist:0, gWarpBlur:3, elong:1, gMargin:0,
+    /* картинка в точках */
+    fill:"palette", pic:"head", picSample:"window", sizeFromPic:false, picZoom:1, picSpeed:1, picBands:1.6, picHue:0,
   };
   const DEFAULTS = JSON.parse(JSON.stringify(P));
 
@@ -352,6 +449,7 @@
     candy:  { name:"Candy",    cols:["#ff6b5e","#ffd23f","#1d5cff","#0f9a73","#f7b7a3","#2a2c7c"] },
     ink:    { name:"Ink",      cols:["#141414","#141414","#1e1e1e"] },
     orange: { name:"Orange",   cols:["#ea5a2e","#e24c27","#d23e1f"] },
+    black:  { name:"Black",    cols:["#000000","#000000"] },
     custom: { name:"Свої кольори", cols:null },
   };
 
@@ -382,6 +480,40 @@
     { name:"Text Glow", p:{ source:"text", text:"GLOW", font:"Anton", tSize:0.36, fBlur:0.8, noiseMix:0.3, warp:0.25,
         fContrast:1.15, cells:80, maxS:0.96, thresh:0.22, gamma:0.9, sizeSat:0.7, palette:"violet", cGamma:1, rim:0.2, soft:0.35,
         bloom:0.5, bloomThr:0.6, bloomRad:1.4, bg:"#030008" } },
+    /* картинка в точках (за піном «instanced circle grid») і плоский растр від 3D-форми */
+    { name:"Circle Grid", p:{ fill:"picture", pic:"head", picSample:"window", picZoom:1.7, sizeFromPic:false, source:"balls", balls:2, ballSize:1.1,
+        fContrast:1.2, fBias:-0.05, warp:0.3, noiseMix:0, speed:1, cells:10, shape:"circle",
+        minS:0.08, maxS:1.75, thresh:0.1, gamma:1.3, sizeSat:0.95, blend:"max", rim:0, soft:0, bloom:0, grain:0, bg:"#ffffff" } },
+    { name:"Lime Solid", p:{ source:"solid", solids:["sphere","cube","pyramid"], sSize:0.3, sMorph:0.5, sTurnX:1, sTurnY:1, sTurnZ:0,
+        sTiltX:25, sTiltY:35, sMove:0.55, sLightAz:125, sLightEl:45, sFace:1, sSoft:0.42, fContrast:0.7, fBlur:1, warp:0.12,
+        speed:1, cells:17, angle:-45, gMargin:0.07, shape:"diamond", round:0.45, elong:1.6, minS:0.1, maxS:1.34, thresh:0,
+        gamma:1.1, sizeSat:1, gooey:true, gooK:0.2, gWarp:-1.4, gTwist:-3, gWarpBlur:4.5, palette:"black", cGamma:1, blend:"max",
+        rim:0, soft:0, bloom:0, grain:0, bg:"#cdee00" } },
+    { name:"Holo Balls", p:{ fill:"picture", pic:"blob", picSample:"window", source:"balls", balls:5, ballSize:0.75, speed:1,
+        fContrast:1.5, warp:0.25, cells:16, layout:"hex", shape:"circle", minS:0.05, maxS:1.5, thresh:0.16, gamma:1.5, sizeSat:0.9,
+        blend:"max", rim:0, soft:0, bloom:0, grain:0, bg:"#f4f2ec" } },
+    { name:"Holo Sonar", p:{ fill:"picture", pic:"head", picSample:"window", picZoom:1.25, source:"sonar", rings:2.5, ringSharp:1.6,
+        ringFade:0.5, speed:1, fContrast:1.2, warp:0.2, cells:22, shape:"circle", minS:0.06, maxS:1.5, thresh:0.08, gamma:1.3,
+        sizeSat:0.9, blend:"max", rim:0, soft:0, bloom:0, grain:0, bg:"#0b0b10" } },
+    { name:"Holo Mosaic", p:{ fill:"picture", pic:"head", picSample:"flat", sizeFromPic:true, picZoom:1.15, fContrast:1.3,
+        fBias:0.05, warp:0, cells:34, angle:45, shape:"diamond", round:0.2, minS:0.18, maxS:1.36, thresh:0.05, gamma:1.1,
+        sizeSat:0.95, blend:"max", rim:0, soft:0, bloom:0, grain:0.02, bg:"#101014" } },
+    { name:"Ink Cube", p:{ source:"solid", solids:["cube"], sSize:0.36, sTurnX:0, sTurnY:1, sTurnZ:0, sTiltX:28, sTiltY:30,
+        sLightAz:140, sLightEl:40, sFace:1, sSoft:0.12, fContrast:0.8, warp:0, speed:1, cells:40, angle:45, shape:"circle",
+        minS:0.1, maxS:1.36, thresh:0, gamma:1.3, sizeSat:1, palette:"black", cGamma:1, blend:"max", rim:0, soft:0, bloom:0,
+        grain:0.03, bg:"#efebe2" } },
+    { name:"Ink Pyramid", p:{ source:"solid", solids:["pyramid","octa"], sSize:0.4, sMorph:0.4, sTurnX:1, sTurnY:0, sTurnZ:1,
+        sTiltX:20, sTiltY:20, sMove:0.25, sLightAz:60, sLightEl:55, sFace:1, sSoft:0.28, fContrast:0.7, fBlur:1, warp:0.1,
+        speed:1, cells:28, angle:-20, shape:"diamond", round:0.4, elong:1.4, minS:0.1, maxS:1.35, thresh:0, gamma:1.2,
+        sizeSat:1, gooey:true, gooK:0.22, gWarp:-1.5, gTwist:3, gWarpBlur:4.5, palette:"custom",
+        cols:["#1d2bff","#1d2bff","#1d2bff","#1d2bff","#1d2bff","#1d2bff"], nStops:2, cGamma:1, blend:"max", rim:0, soft:0,
+        bloom:0, grain:0, bg:"#ffc9de" } },
+    { name:"Torus Chain", p:{ source:"solid", solids:["torus","capsule"], sSize:0.42, sMorph:0.5, sTurnX:1, sTurnY:1, sTurnZ:0,
+        sTiltX:55, sTiltY:10, sLightAz:100, sLightEl:62, sFace:0.9, sSoft:0.22, fContrast:0.75, fBlur:0.8, warp:0.2, speed:1,
+        cells:26, angle:-45, shape:"diamond", round:0.5, elong:1.5, minS:0.07, maxS:1.25, thresh:0, gamma:1.25, sizeSat:1,
+        gooey:true, gooK:0.22, gWarp:0.5, gTwist:-3.5, gWarpBlur:6, palette:"custom",
+        cols:["#f4f1e8","#f4f1e8","#f4f1e8","#f4f1e8","#f4f1e8","#f4f1e8"], nStops:2, cGamma:1, blend:"max", rim:0, soft:0,
+        bloom:0, grain:0.02, bg:"#0d0d0c" } },
   ];
 
   const $ = id => document.getElementById(id);
@@ -453,8 +585,26 @@ uniform vec2 u_ctr;
 uniform float u_rings, u_rsharp, u_rfade, u_rph;
 uniform sampler2D u_src;
 uniform vec4 u_rect;
+uniform mat3 u_sRot;
+uniform vec4 u_sShape, u_sPar;      // (фігура A, фігура B, змішування, розмір), (x, y, ореол, контраст граней)
+uniform vec3 u_sLight;
 out vec4 o;
 ${COMMON}
+/* 3D-форма: одиничні фігури приблизно одного габариту */
+float sdSolid(vec3 p, float id){
+  if(id < 0.5) return length(p) - 0.9;                                                        // сфера
+  if(id < 1.5){ vec3 q = abs(p) - vec3(0.64); return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - 0.05; }   // куб
+  if(id < 2.5) return (max(max(-p.x - p.y - p.z, p.x + p.y - p.z), max(-p.x + p.y + p.z, p.x - p.y + p.z)) - 0.56)*0.57735 - 0.04;  // піраміда (тетраедр)
+  if(id < 3.5){ vec3 q = abs(p); return (q.x + q.y + q.z - 1.12)*0.57735 - 0.03; }            // октаедр
+  if(id < 4.5){ vec2 q = vec2(length(p.xz) - 0.68, p.y); return length(q) - 0.29; }           // тор
+  vec3 q = p; q.y -= clamp(q.y, -0.52, 0.52); return length(q) - 0.48;                        // капсула
+}
+float mapSolid(vec3 p){
+  vec3 q = u_sRot*p;
+  float a = sdSolid(q, u_sShape.x);
+  if(u_sShape.z > 0.001) a = mix(a, sdSolid(q, u_sShape.y), u_sShape.z);
+  return a;
+}
 void main(){
   vec2 uv = gl_FragCoord.xy/u_fres;
   vec2 p = (uv - 0.5)*u_asp;                                  // коротка сторона = 1
@@ -475,6 +625,7 @@ void main(){
   n = clamp(n, 0.0, 1.0);
   if(u_mode != 0){
     vec2 pw = p + vec2(c*w.x - s*w.y, s*w.x + c*w.y)*0.15;    // деформація як зсув у екранних осях
+    float subj = 0.0;
     if(u_mode == 1){
       float f = 0.0;
       for(int i = 0; i < 12; i++){
@@ -487,15 +638,37 @@ void main(){
       float r = length(pw - u_ctr);
       float k = 0.5 + 0.5*cos(6.2831853*(r*u_rings - u_rph));
       v = pow(k, u_rsharp)*exp(-r*u_rfade);
+    } else if(u_mode == 5){
+      vec3 ro = vec3((pw - u_sPar.xy)/u_sShape.w, 2.4);                                       // ортографічна камера
+      float tt = 0.0, md = 1e3, hit = 0.0;
+      if(length(ro.xy) < 2.6){
+        for(int i = 0; i < 56; i++){
+          float d = mapSolid(ro - vec3(0.0, 0.0, tt));
+          md = min(md, d);
+          if(d < 0.0015){ hit = 1.0; break; }
+          tt += d*0.9;
+          if(tt > 4.8) break;
+        }
+      } else md = length(ro.xy) - 1.3;
+      if(hit > 0.5){
+        vec3 ps = ro - vec3(0.0, 0.0, tt); vec2 e = vec2(0.006, 0.0);
+        vec3 nn = normalize(vec3(mapSolid(ps + e.xyy) - mapSolid(ps - e.xyy), mapSolid(ps + e.yxy) - mapSolid(ps - e.yxy),
+                                 mapSolid(ps + e.yyx) - mapSolid(ps - e.yyx)));
+        float l = clamp(dot(nn, u_sLight), 0.0, 1.0);
+        v = mix(1.0, 0.36 + 0.64*pow(l, 1.3), u_sPar.w);                                      // тон грані
+      } else {
+        v = u_sPar.z > 0.001 ? 0.34*exp(-max(md, 0.0)*u_sShape.w/u_sPar.z) : 0.0;             // ореол довкола силуету
+      }
     } else {
       vec2 suv = (pw/u_asp - u_rect.xy)/u_rect.zw + 0.5;
       v = 0.0;
       if(suv.x >= 0.0 && suv.y >= 0.0 && suv.x <= 1.0 && suv.y <= 1.0){
         vec4 t = texture(u_src, suv);
-        v = dot(t.rgb, vec3(0.299, 0.587, 0.114))*t.a;
+        v = u_mode == 6 ? t.a : dot(t.rgb, vec3(0.299, 0.587, 0.114))*t.a;         // 6 — підказка розміру з альфи вбудованої картинки
+        if(u_mode == 6) subj = smoothstep(0.75, 1.0, t.a);                         // сама скульптура: шум її не ховає повністю
       }
     }
-    if(u_nmix > 0.0) v = mix(v, v*n*2.0, u_nmix);
+    if(u_nmix > 0.0) v = mix(v, v*(u_mode == 6 ? max(n*2.0, 0.6*subj) : n*2.0), u_nmix);
   }
   if(u_invert == 1) v = 1.0 - v;
   /* контраст — S-крива (tanh), нормована так, що 0 і 1 лишаються на місці: піки не зрізаються в плато */
@@ -533,8 +706,31 @@ uniform float u_cell, u_ang, u_round, u_prop;
 uniform int u_hex, u_shape, u_gooey, u_blend;
 uniform float u_minS, u_maxS, u_gamma, u_thresh, u_sat, u_sizeRand, u_pulse, u_ph, u_gooK;
 uniform float u_core, u_rim, u_soft, u_colRand, u_cgamma;
+uniform sampler2D u_fieldW, u_pic;
+uniform int u_fill, u_gwOn, u_picA; // заливка: 0 палітра, 1 картинка-вікно, 2 картинка-колір точки; u_picA — чи є в картинки прозорість
+uniform vec4 u_prect;
+uniform vec3 u_gw;                  // опуклість, закрут, крок градієнта (у комірках)
+uniform float u_elong, u_margin;
 out vec4 o;
 ${COMMON}
+vec4 picAt(vec2 px){
+  vec2 suv = (px/u_res - 0.5 - u_prect.xy)/u_prect.zw + 0.5;
+  if(suv.x < 0.0 || suv.y < 0.0 || suv.x > 1.0 || suv.y > 1.0) return vec4(0.0);
+  vec4 c = texture(u_pic, suv);
+  if(u_picA == 0) c.a = 1.0;
+  return c;
+}
+/* зсув простору сітки (у комірках) за градієнтом розмитого поля; z — локальний поворот сітки */
+vec3 warpD(vec2 px){
+  vec2 uv = px/u_res, e = u_gw.z*u_cell/u_res;
+  vec4 f = vec4(texture(u_fieldW, uv + vec2(e.x, 0.0)).r, texture(u_fieldW, uv - vec2(e.x, 0.0)).r,
+                texture(u_fieldW, uv + vec2(0.0, e.y)).r, texture(u_fieldW, uv - vec2(0.0, e.y)).r);
+  float f0 = texture(u_fieldW, uv).r;
+  f *= f; f0 *= f0;                                                            // квадрат поля: гнеться довкола яскравого ядра, далекі краї лишаються рівними
+  vec2 g = vec2(f.x - f.y, f.z - f.w)/(2.0*u_gw.z);
+  float lap = (f.x + f.y + f.z + f.w - 4.0*f0)/(u_gw.z*u_gw.z);
+  return vec3(g*u_gw.x + vec2(-g.y, g.x)*u_gw.y, 0.5*u_gw.y*lap);
+}
 float sdRB(vec2 p, vec2 b, float r){
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -563,11 +759,15 @@ void main(){
   vec2 fc = gl_FragCoord.xy;
   float ca = cos(u_ang), sa = sin(u_ang);
   vec2 rel = (fc - 0.5*u_res)/u_cell;
+  vec3 wd = vec3(0.0);
+  if(u_gwOn == 1){ wd = warpD(fc); rel += wd.xy; }
   vec2 q = vec2(ca*rel.x + sa*rel.y, -sa*rel.x + ca*rel.y);                   // простір сітки
   float rowH = u_hex == 1 ? 0.8660254 : 1.0;
   float jb = floor(q.y/rowH + 0.5);
   vec3 C = vec3(0.0); float A = 0.0;
   float gd = 1e5, gt = 0.0, gr = 0.0;
+  vec4 gp = vec4(0.0), picW = vec4(0.0);
+  if(u_fill == 1) picW = picAt(fc);
   for(int dy = -1; dy <= 1; dy++){
     float jj = jb + float(dy);
     float sh = u_hex == 1 ? 0.5*mod(jj, 2.0) : 0.0;
@@ -575,7 +775,27 @@ void main(){
     for(int dx = -1; dx <= 1; dx++){
       float ii = ib + float(dx);
       vec2 cc = vec2(ii + sh, jj*rowH);
-      vec2 cpx = 0.5*u_res + vec2(ca*cc.x - sa*cc.y, sa*cc.x + ca*cc.y)*u_cell;
+      vec2 cpx, dd;
+      if(u_gwOn == 1){                                                         // вигнута сітка: шукаємо екранний центр точки (два уточнення),
+        vec2 dq = cc - q, dr = vec2(ca*dq.x - sa*dq.y, sa*dq.x + ca*dq.y);     // сама точка лишається цілою — лише зсувається й повертається
+        cpx = fc + dr*u_cell;
+        vec3 w1 = warpD(cpx);
+        cpx = fc + (dr - (w1.xy - wd.xy))*u_cell;
+        w1 = warpD(cpx);
+        cpx = fc + (dr - (w1.xy - wd.xy))*u_cell;
+        vec2 del = (fc - cpx)/u_cell;
+        float cr = cos(w1.z), sr = sin(w1.z);
+        vec2 rd = vec2(cr*del.x - sr*del.y, sr*del.x + cr*del.y);
+        dd = vec2(ca*rd.x + sa*rd.y, -sa*rd.x + ca*rd.y);
+      } else {
+        cpx = 0.5*u_res + vec2(ca*cc.x - sa*cc.y, sa*cc.x + ca*cc.y)*u_cell;
+        dd = q - cc;
+      }
+      if(u_margin > 0.0){                                                      // поля: точки лише всередині рамки (за невигнутою сіткою)
+        vec2 bp = vec2(ca*cc.x - sa*cc.y, sa*cc.x + ca*cc.y)*u_cell;
+        vec2 mm = 0.5*u_res - abs(bp);
+        if(min(mm.x, mm.y) < u_margin*min(u_res.x, u_res.y)) continue;
+      }
       float v = texture(u_field, cpx/u_res).r;
       float t = clamp((v - u_thresh)/max(1.0 - u_thresh, 1e-3), 0.0, 1.0);
       float size = mix(u_minS, u_maxS, pow(min(t/u_sat, 1.0), u_gamma));
@@ -584,12 +804,24 @@ void main(){
       if(u_pulse > 0.0) size *= 1.0 - u_pulse*(0.5 + 0.5*sin(6.2831853*(u_ph + hr*3.7)));
       if(size <= 0.003) continue;
       float r = 0.5*size;
-      float sd = dotSDF(q - cc, r);
+      dd.x /= 1.0 + (u_elong - 1.0)*smoothstep(0.25, 0.85, size);   // видовження вздовж осі сітки: дрібні точки лишаються рівними
+      float sd = dotSDF(dd, r);
       float ci = mix(pow(t, u_cgamma), hash2(vec2(ii, jj), 23.0), u_colRand);
+      vec4 pc = picW;
+      if(u_fill == 2) pc = picAt(cpx);
       if(u_gooey == 1){
         float h = clamp(0.5 + 0.5*(sd - gd)/u_gooK, 0.0, 1.0);                  // smooth-min контурів
         gd = mix(sd, gd, h) - u_gooK*h*(1.0 - h);
         gt = mix(ci, gt, h); gr = mix(r, gr, h);
+        if(u_fill == 2) gp = mix(pc, gp, h);
+      } else if(u_fill != 0){
+        float wpx = 1.0 + u_soft*r*u_cell;
+        float al = clamp(0.5 - sd*u_cell/wpx, 0.0, 1.0);
+        al = al*al*(3.0 - 2.0*al)*pc.a;
+        if(al <= 0.0) continue;
+        vec3 col = shade(pc.rgb, clamp(-sd/max(r, 1e-3), 0.0, 1.0));
+        C = C*(1.0 - al) + col*al;                                             // непрозора картинка: over
+        A = A + al - A*al;
       } else {
         float wpx = 1.0 + u_soft*r*u_cell;                                     // ширина мʼякого краю, px
         float al = clamp(0.5 - sd*u_cell/wpx, 0.0, 1.0);
@@ -608,9 +840,104 @@ void main(){
     float wpx = 1.0 + u_soft*gr*u_cell;
     float al = clamp(0.5 - gd*u_cell/wpx, 0.0, 1.0);
     al = al*al*(3.0 - 2.0*al);
-    C = shade(pal(gt), clamp(-gd/max(gr, 1e-3), 0.0, 1.0))*al; A = al;
+    if(u_fill == 0){ C = shade(pal(gt), clamp(-gd/max(gr, 1e-3), 0.0, 1.0))*al; A = al; }
+    else {
+      vec4 pc = u_fill == 1 ? picW : gp;
+      al *= pc.a;
+      C = shade(pc.rgb, clamp(-gd/max(gr, 1e-3), 0.0, 1.0))*al; A = al;
+    }
   }
   o = vec4(C, A);
+}`;
+
+  /* 3b. вбудована картинка для заливки «Картинка»: райдужна плівка на голові-манекені або на краплях, мʼяке різнобарвне тло */
+  const FS_PIC = `#version 300 es
+precision highp float;
+uniform vec2 u_res, u_asp;
+uniform float u_ph, u_zoom, u_cyc, u_bands, u_hue;
+uniform int u_kind;
+out vec4 o;
+const float TAU = 6.2831853;
+float smin(float a, float b, float k){ float h = clamp(0.5 + 0.5*(b - a)/k, 0.0, 1.0); return mix(b, a, h) - k*h*(1.0 - h); }
+float smax(float a, float b, float k){ return -smin(-a, -b, k); }
+float ell(vec3 p, vec3 r){ float k0 = length(p/r), k1 = length(p/(r*r)); return k0*(k0 - 1.0)/k1; }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+float sdHead(vec3 p){
+  p.x = abs(p.x);
+  float d = ell(p - vec3(0.0, 0.20, -0.06), vec3(0.55, 0.60, 0.64));                 // череп
+  d = smin(d, ell(p - vec3(0.0, -0.20, 0.10), vec3(0.41, 0.50, 0.46)), 0.20);        // обличчя
+  d = smin(d, ell(p - vec3(0.0, -0.56, 0.24), vec3(0.19, 0.15, 0.19)), 0.16);        // підборіддя
+  d = smin(d, ell(p - vec3(0.19, 0.14, 0.47), vec3(0.19, 0.05, 0.10)), 0.10);        // надбрівʼя
+  d = smin(d, ell(p - vec3(0.0, -0.05, 0.55), vec3(0.062, 0.21, 0.13)), 0.08);       // спинка носа
+  d = smin(d, length(p - vec3(0.0, -0.205, 0.652)) - 0.062, 0.07);                   // кінчик носа
+  d = smin(d, length(p - vec3(0.062, -0.245, 0.575)) - 0.038, 0.05);                 // крила носа
+  d = smax(d, -ell(p - vec3(0.205, 0.0, 0.53), vec3(0.12, 0.07, 0.10)), 0.05);       // очна западина
+  d = smin(d, length(p - vec3(0.205, -0.005, 0.44)) - 0.074, 0.012);                 // очне яблуко
+  d = smin(d, ell(p - vec3(0.205, 0.042, 0.475), vec3(0.105, 0.03, 0.06)), 0.03);    // верхня повіка
+  d = smin(d, ell(p - vec3(0.0, -0.385, 0.50), vec3(0.15, 0.05, 0.09)), 0.045);      // губи
+  d = smax(d, -ell(p - vec3(0.0, -0.39, 0.61), vec3(0.13, 0.010, 0.06)), 0.018);     // лінія рота
+  d = smin(d, ell(p - vec3(0.55, -0.03, -0.03), vec3(0.05, 0.15, 0.10)), 0.05);      // вухо
+  vec3 q = p - vec3(0.0, -0.95, -0.10);
+  d = smin(d, max(length(q.xz) - 0.24, abs(q.y) - 0.45), 0.16);                      // шия
+  d = smin(d, ell(p - vec3(0.0, -1.55, -0.12), vec3(1.05, 0.36, 0.48)), 0.28);       // плечі
+  return d;
+}
+float sdBlobs(vec3 p, float a){
+  float d = 1e3;
+  for(int i = 0; i < 6; i++){
+    float f = float(i);
+    vec3 c = vec3(sin(a*(1.0 + mod(f, 2.0)) + f*1.7)*0.62, cos(a*(1.0 + mod(f, 3.0)) + f*2.3)*0.52, sin(a + f*0.9)*0.3);
+    d = smin(d, length(p - c) - (0.30 + 0.10*sin(f*3.1)), 0.34);
+  }
+  return d;
+}
+float map(vec3 p, float a){
+  if(u_kind == 1) return sdBlobs(p, a);
+  p.xz = rot(0.85*sin(a))*p.xz;                                                      // профіль ↔ три чверті
+  p.yz = rot(0.10*sin(a*2.0 + 0.7))*p.yz;
+  return sdHead(p);
+}
+vec3 film(float t){                                                                  // циклічна плівка: лайм → жовтий → рожевий → білий → фіолет → мʼята
+  vec3 c[6] = vec3[6](vec3(0.68, 0.94, 0.16), vec3(0.96, 0.95, 0.24), vec3(1.0, 0.50, 0.80), vec3(0.98, 0.93, 0.98),
+                      vec3(0.45, 0.36, 0.98), vec3(0.26, 0.86, 0.62));
+  float x = fract(t)*6.0, f = fract(x); int i = int(floor(x));
+  f = f*f*(3.0 - 2.0*f);
+  return mix(c[i % 6], c[(i + 1) % 6], f);
+}
+void main(){
+  vec2 uv = gl_FragCoord.xy/u_res;
+  vec2 p = (uv - 0.5)*u_asp;
+  float a = TAU*u_ph*u_cyc;
+  float b1 = 0.5 + 0.5*sin(p.x*3.3 + a + 1.3*sin(p.y*2.4 - a));
+  float b2 = 0.5 + 0.5*sin(p.y*3.9 - a + 1.7 + 1.2*sin(p.x*2.7 + a));
+  vec3 bgc = mix(mix(vec3(0.42, 0.36, 0.80), vec3(0.27, 0.60, 0.55), b1), mix(vec3(0.84, 0.47, 0.18), vec3(0.47, 0.47, 0.16), b1), b2*b2);
+  vec2 pan = u_kind == 1 ? vec2(0.0) : vec2(0.10*sin(a + 0.6), -0.05 + 0.12*sin(a*2.0));
+  float zm = u_zoom*(u_kind == 1 ? 1.0 : 1.0 + 0.16*sin(a + 2.1));
+  vec3 ro = vec3(pan, 3.4), rd = normalize(vec3(p/zm, -1.55));
+  float t = 1.6, hit = 0.0;
+  for(int i = 0; i < 72; i++){
+    float d = map(ro + rd*t, a);
+    if(d < 0.0015*t){ hit = 1.0; break; }
+    t += d*0.85;
+    if(t > 6.5) break;
+  }
+  vec3 col = bgc;
+  float hint = 0.46 + 0.24*b1*b2;                                                    // альфа = підказка розміру точок: тло
+  if(hit > 0.5){
+    hint = 1.0;                                                                      // … і сам предмет
+    vec3 ps = ro + rd*t; vec2 e = vec2(0.003, 0.0);
+    vec3 n = normalize(vec3(map(ps + e.xyy, a) - map(ps - e.xyy, a), map(ps + e.yxy, a) - map(ps - e.yxy, a),
+                            map(ps + e.yyx, a) - map(ps - e.yyx, a)));
+    float ndv = clamp(dot(n, -rd), 0.0, 1.0);
+    float ao = clamp(map(ps + n*0.10, a)/0.10, 0.0, 1.0)*clamp(0.5 + map(ps + n*0.28, a)/0.56, 0.0, 1.0);
+    float ft = u_hue + u_bands*((1.0 - ndv)*0.62 + 0.20*n.y + 0.14*n.x + 0.07*sin(ps.y*4.0 + ps.x*2.0 + a));
+    col = film(ft);
+    float spec = pow(clamp(dot(reflect(rd, n), normalize(vec3(-0.45, 0.65, 0.62))), 0.0, 1.0), 14.0);
+    col = mix(col, vec3(0.28, 0.31, 0.36), (1.0 - ao)*0.9);                           // хромові западини
+    col = mix(col, bgc*0.9 + 0.1, pow(1.0 - ndv, 2.5)*0.45);                          // край бере колір тла
+    col += spec*0.55;
+  }
+  o = vec4(clamp(col, 0.0, 1.0), hint);
 }`;
 
   /* 4. зменшення ×4/×2 з порогом яскравості (bloom) */
@@ -678,7 +1005,8 @@ void main(){
     return { p, U };
   }
   const prField = program(FS_FIELD), prBlur = program(FS_BLUR), prHT = program(FS_HT), prDown = program(FS_DOWN), prComp = program(FS_COMP);
-  if(!prField || !prBlur || !prHT || !prDown || !prComp){ $("statusTxt").textContent = "Помилка шейдера"; return; }
+  const prPic = program(FS_PIC);
+  if(!prField || !prBlur || !prHT || !prDown || !prComp || !prPic){ $("statusTxt").textContent = "Помилка шейдера"; return; }
 
   /* ---------- текстури й рендер-таргети ---------- */
   function texParams(filter){
@@ -716,7 +1044,8 @@ void main(){
     Object.values(T).forEach(dropTarget);
     const fw = Math.round(W/3), fh = Math.round(H/3);
     const w4 = Math.ceil(W/4), h4 = Math.ceil(H/4), w8 = Math.ceil(W/8), h8 = Math.ceil(H/8);
-    T = { fieldA:target(fw, fh, true), fieldB:target(fw, fh, true), scene:target(W, H, true),
+    T = { fieldA:target(fw, fh, true), fieldB:target(fw, fh, true), fieldW:target(fw, fh, true),
+          pic:target(Math.round(W*0.6), Math.round(H*0.6), false), scene:target(W, H, true),
           b4a:target(w4, h4, true), b4b:target(w4, h4, true), b8a:target(w8, h8, true), b8b:target(w8, h8, true) };
     $("dims").textContent = `${W}×${H}`;
     buildText();
@@ -819,6 +1148,14 @@ void main(){
       bindTex(0, a.tex, U.u_tex); draw();
     }
   }
+  function blurTo(src, tmp, dst, sigma){                      // src лишається недоторканим
+    const step = Math.max(1, sigma/4), U = prBlur.U;
+    for(const [a, b, dx, dy] of [[src, tmp, 1, 0], [tmp, dst, 0, 1]]){
+      use(prBlur, b);
+      gl.uniform2f(U.u_res, b.w, b.h); gl.uniform2f(U.u_dir, dx*step/a.w, dy*step/a.h); gl.uniform1f(U.u_sig, Math.max(0.3, sigma/step));
+      bindTex(0, a.tex, U.u_tex); draw();
+    }
+  }
   function down(src, dst, bright){
     const U = use(prDown, dst);
     gl.uniform2f(U.u_res, dst.w, dst.h); gl.uniform2f(U.u_tx, 1/src.w, 1/src.h);
@@ -826,19 +1163,61 @@ void main(){
     bindTex(0, src.tex, U.u_tex); draw();
   }
 
-  const MODES = { noise:0, balls:1, sonar:2, text:3, media:4 };
+  const MODES = { noise:0, balls:1, sonar:2, text:3, media:4, solid:5 };
+  const SOLID_ID = { sphere:0, cube:1, pyramid:2, octa:3, torus:4, capsule:5 };
+  const DEG = Math.PI/180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const usesMedia = () => P.source === "media" || (P.fill === "picture" && P.pic === "media");
+  /* стан 3D-форми на фазі ph: пара фігур + частка морфінгу, матриця оберту (цілі оберти за луп), позиція */
+  const sRot = new Float32Array(9);
+  function solidState(ph){
+    const seq = (P.solids || []).filter(k => k in SOLID_ID);
+    if(!seq.length) seq.push("sphere");
+    const n = seq.length; let a = SOLID_ID[seq[0]], b = a, m = 0;
+    if(n > 1){
+      const x = ph*n, k = Math.floor(x) % n, f = x - Math.floor(x), w = clamp(P.sMorph, 0.05, 1);
+      const u = clamp((f - (1 - w))/w, 0, 1);
+      a = SOLID_ID[seq[k]]; b = SOLID_ID[seq[(k + 1) % n]]; m = u*u*(3 - 2*u);
+    }
+    const ax = (P.sTiltX + 360*P.sTurnX*ph)*DEG, ay = (P.sTiltY + 360*P.sTurnY*ph)*DEG, az = 360*P.sTurnZ*ph*DEG;
+    const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay), cz = Math.cos(az), sz = Math.sin(az);
+    /* M = Rz·Ry·Rx, передається по стовпцях */
+    sRot.set([cz*cy, sz*cy, -sy,  cz*sy*sx - sz*cx, sz*sy*sx + cz*cx, cy*sx,  cz*sy*cx + sz*sx, sz*sy*cx - cz*sx, cy*cx]);
+    const hx = W/Math.min(W, H)/2, hy = H/Math.min(W, H)/2;
+    const px = P.sX + P.sMove*hx*0.62*Math.sin(TAU*ph), py = -P.sY + P.sMove*hy*0.5*Math.sin(TAU*(2*ph + 0.15));
+    const el = P.sLightEl*DEG, lz = P.sLightAz*DEG;
+    return { a, b, m, px, py, light:[Math.cos(el)*Math.cos(lz), Math.cos(el)*Math.sin(lz), Math.sin(el)] };
+  }
   const SHAPES = { rsquare:0, circle:1, diamond:2, cross:3, bar:4, ring:5 };
   function renderFrame(t){
     const ph = frac(t/P.dur);
     const minWH = Math.min(W, H), cellPx = minWH/P.cells;
     let mode = MODES[P.source] || 0;
     if(mode === 4 && !media) mode = 0;
-    if(mode === 4 && media.video && media.el.readyState >= 2) upload(mediaTex, media.el);
+    const picOn = P.fill === "picture", picMedia = picOn && P.pic === "media" && !!media;
+    if((mode === 4 || picMedia) && media.video && media.el.readyState >= 2) upload(mediaTex, media.el);
     buildPalette();
     gl.disable(gl.BLEND);
+    let U;
+
+    /* 0. вбудована картинка (райдужна плівка) */
+    if(picOn && !picMedia){
+      U = use(prPic, T.pic);
+      gl.uniform2f(U.u_res, T.pic.w, T.pic.h);
+      gl.uniform2f(U.u_asp, W/minWH, H/minWH);
+      gl.uniform1f(U.u_ph, ph);
+      gl.uniform1f(U.u_zoom, P.picZoom);
+      gl.uniform1f(U.u_cyc, P.picSpeed);
+      gl.uniform1f(U.u_bands, P.picBands);
+      gl.uniform1f(U.u_hue, P.picHue);
+      gl.uniform1i(U.u_kind, P.pic === "blob" ? 1 : 0);
+      draw();
+    }
+    const sizePic = picOn && P.sizeFromPic;                   // розмір точок — з яскравості самої картинки
+    const srcDemo = sizePic && !picMedia;
+    if(sizePic) mode = srcDemo ? 6 : 4;
 
     /* 1. поле */
-    let U = use(prField, T.fieldA);
+    U = use(prField, T.fieldA);
     gl.uniform2f(U.u_fres, T.fieldA.w, T.fieldA.h);
     gl.uniform2f(U.u_asp, W/minWH, H/minWH);
     gl.uniform1i(U.u_mode, mode);
@@ -864,11 +1243,22 @@ void main(){
     gl.uniform1f(U.u_rfade, P.ringFade);
     gl.uniform1f(U.u_rph, ph*P.speed);
     if(mode === 4) gl.uniform4f(U.u_rect, ...mediaRect()); else gl.uniform4f(U.u_rect, 0, 0, 1, 1);
-    bindTex(0, mode === 4 ? mediaTex : textTex, U.u_src);
+    if(mode === 5){
+      const st = solidState(ph);
+      gl.uniformMatrix3fv(U.u_sRot, false, sRot);
+      gl.uniform4f(U.u_sShape, st.a, st.b, st.m, P.sSize);
+      gl.uniform4f(U.u_sPar, st.px, st.py, P.sSoft, P.sFace);
+      gl.uniform3f(U.u_sLight, ...st.light);
+    }
+    bindTex(0, mode === 6 ? T.pic.tex : mode === 4 ? mediaTex : textTex, U.u_src);
     draw();
 
     /* 2. попереднє розмиття поля */
     if(P.fBlur > 0.01) blur(T.fieldA, T.fieldB, P.fBlur*cellPx/3*0.6);
+
+    /* 2b. сильно розмите поле — рельєф, за яким гнеться сітка */
+    const gwOn = Math.abs(P.gWarp) > 0.001 || Math.abs(P.gTwist) > 0.001;
+    if(gwOn) blurTo(T.fieldA, T.fieldB, T.fieldW, P.gWarpBlur*cellPx/3);
 
     /* 3. растр */
     U = use(prHT, T.scene);
@@ -895,8 +1285,17 @@ void main(){
     gl.uniform1f(U.u_soft, P.soft);
     gl.uniform1f(U.u_colRand, P.colRand);
     gl.uniform1f(U.u_cgamma, P.cGamma);
+    gl.uniform1i(U.u_fill, picOn ? (P.picSample === "flat" ? 2 : 1) : 0);
+    gl.uniform1i(U.u_gwOn, gwOn ? 1 : 0);
+    gl.uniform1i(U.u_picA, picMedia ? 1 : 0);
+    gl.uniform3f(U.u_gw, P.gWarp*2.5*P.gWarpBlur, P.gTwist*2.5*P.gWarpBlur, Math.max(1, P.gWarpBlur*0.5));
+    gl.uniform1f(U.u_elong, P.elong);
+    gl.uniform1f(U.u_margin, P.gMargin);
+    if(picMedia) gl.uniform4f(U.u_prect, ...mediaRect()); else gl.uniform4f(U.u_prect, 0, 0, 1, 1);
     bindTex(0, T.fieldA.tex, U.u_field);
     bindTex(1, palTex, U.u_pal);
+    bindTex(2, T.fieldW.tex, U.u_fieldW);
+    bindTex(3, picMedia ? mediaTex : T.pic.tex, U.u_pic);
     draw();
 
     /* 4. bloom: ¼ → середня яскравість у межах комірки → поріг → ⅛ → широке розмиття.
@@ -932,7 +1331,10 @@ void main(){
   let busy = false;
   const curT = () => playing ? now() - t0 : tPause;
   function animated(){
-    return P.speed > 0 || P.drift > 0 || P.pulse > 0 || P.grain > 0 || (P.source === "media" && media && media.video);
+    const pic = P.fill === "picture";
+    if(pic && P.pic !== "media" && P.picSpeed > 0) return true;
+    if(P.source === "solid" && !(pic && P.sizeFromPic) && (P.sTurnX || P.sTurnY || P.sTurnZ || P.sMove > 0 || P.solids.length > 1)) return true;
+    return P.speed > 0 || P.drift > 0 || P.pulse > 0 || P.grain > 0 || !!(usesMedia() && media && media.video);
   }
   function tick(){
     requestAnimationFrame(tick);
@@ -948,13 +1350,14 @@ void main(){
     playing = !playing;
     $("icoPause").classList.toggle("hide", !playing);
     $("icoPlay").classList.toggle("hide", playing);
-    if(media && media.video){ if(playing) media.el.play().catch(() => {}); else media.el.pause(); }
+    syncVideo();
     needRender = true;
   });
+  function syncVideo(){ if(media && media.video){ if(usesMedia() && playing) media.el.play().catch(() => {}); else media.el.pause(); } }
 
   /* ================= exports ================= */
   function status(m, r){ $("statusTxt").textContent = m || "Готово"; $("statusDot").classList.toggle("rec", !!r); }
-  function downloadBlob(b, n){ const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500); }
+  function downloadBlob(b, n){ if(typeof window.HALFTONE_DL === "function"){ window.HALFTONE_DL(b, n); return; } const u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1500); }
   const fname = ext => `halftone-${(P.source === "text" ? P.text : P.source).replace(/[^\wЀ-ӿ-]+/g, "") || "field"}.${ext}`;
 
   $("exPng").addEventListener("click", () => { renderFrame(curT()); out.toBlob(b => { if(b) downloadBlob(b, fname("png")); }, "image/png"); });
@@ -985,7 +1388,7 @@ void main(){
     if(!("VideoEncoder" in window) || typeof Mp4Muxer === "undefined"){ alert("Цей браузер не підтримує локальне H.264-кодування (WebCodecs)."); return; }
     busy = true; mp4Abort = false;
     $("mp4Label").textContent = "■ Скасувати";
-    const vid = P.source === "media" && media && media.video ? media.el : null;
+    const vid = usesMedia() && media && media.video ? media.el : null;
     if(vid) vid.pause();
     const tr = P.transparent; P.transparent = false;       // H.264 без альфи
     let err = null;
@@ -1046,8 +1449,14 @@ void main(){
   });
 
   /* ================= своє фото / відео ================= */
-  function loadMedia(file){
+  let loadTarget = "source";                                  // куди піде файл: у поле розміру чи в заливку «Картинка»
+  function mediaLoaded(target){
+    if(target === "pic"){ P.fill = "picture"; P.pic = "media"; } else P.source = "media";
+    syncUI(); needRender = true; status("");
+  }
+  function loadMedia(file, target){
     if(!file) return;
+    target = target || (P.fill === "picture" && P.source !== "media" ? "pic" : "source");
     const url = URL.createObjectURL(file);
     if(/^video\//.test(file.type)){
       const v = document.createElement("video");
@@ -1055,7 +1464,7 @@ void main(){
       v.onloadeddata = () => {
         if(media && media.video) media.el.pause();
         media = { el:v, w:v.videoWidth || 16, h:v.videoHeight || 9, video:true };
-        P.source = "media"; syncUI(); needRender = true; status("");
+        mediaLoaded(target);
         if(playing) v.play().catch(() => {});
       };
       v.onerror = () => alert("Не вдалося відкрити відео.");
@@ -1068,13 +1477,36 @@ void main(){
       if(media && media.video) media.el.pause();
       media = { el:im, w:im.naturalWidth || 1000, h:im.naturalHeight || 1000, video:false };
       upload(mediaTex, im);
-      P.source = "media"; syncUI(); needRender = true; status("");
+      mediaLoaded(target);
     };
     im.onerror = () => alert("Не вдалося відкрити файл як зображення.");
     im.src = url;
   }
-  $("mediaLoad").addEventListener("click", () => $("file").click());
-  $("file").addEventListener("change", e => { loadMedia(e.target.files[0]); e.target.value = ""; });
+  $("mediaLoad").addEventListener("click", () => { loadTarget = "source"; $("file").click(); });
+  $("picLoad").addEventListener("click", () => { loadTarget = "pic"; $("file").click(); });
+  $("file").addEventListener("change", e => { loadMedia(e.target.files[0], loadTarget); e.target.value = ""; });
+  /* фото в кадрі: тягнути по превʼю — зсув, коліщатко — масштаб */
+  let drag = null;
+  const setFrame = () => { for(const [id, vid] of [["mScale","vMScale"], ["mX","vMX"], ["mY","vMY"]]){ $(id).value = P[id]; $(vid).textContent = P[id].toFixed(2); } needRender = true; };
+  out.addEventListener("pointerdown", e => {
+    if(!media || !usesMedia()) return;
+    drag = { x:e.clientX, y:e.clientY, mx:P.mX, my:P.mY };
+    try{ out.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  out.addEventListener("pointermove", e => {
+    if(!drag) return;
+    const r = out.getBoundingClientRect();
+    P.mX = clamp(drag.mx + (e.clientX - drag.x)/r.width, -0.5, 0.5);
+    P.mY = clamp(drag.my + (e.clientY - drag.y)/r.height, -0.5, 0.5);
+    setFrame();
+  });
+  ["pointerup","pointercancel"].forEach(ev => out.addEventListener(ev, () => { drag = null; }));
+  out.addEventListener("wheel", e => {
+    if(!media || !usesMedia()) return;
+    e.preventDefault();
+    P.mScale = clamp(P.mScale*Math.exp(-e.deltaY*0.0015), 0.3, 3);
+    setFrame();
+  }, { passive:false });
   const stage = $("stage");
   ["dragenter","dragover"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.add("dragging"); }));
   ["dragleave","drop"].forEach(ev => stage.addEventListener(ev, e => { e.preventDefault(); stage.classList.remove("dragging"); }));
@@ -1112,16 +1544,22 @@ void main(){
   });
 
   const stBox = $("styles");
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  /* пресет за номером або за назвою з адреси (#circle-grid, #lime-solid …) */
+  function applyPreset(k){
+    const i = typeof k === "number" ? k : STYLES.findIndex(s => slug(s.name) === slug(k));
+    const s = STYLES[i]; if(!s) return false;
+    const keep = { aspect:P.aspect, dur:P.dur, loops:P.loops, bitrate:P.bitrate, fit:P.fit, mScale:P.mScale, mX:P.mX, mY:P.mY };
+    Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS)), keep, JSON.parse(JSON.stringify(s.p)));
+    applyPalette();
+    stBox.querySelectorAll(".preset").forEach((x, j) => x.classList.toggle("active", j === i));
+    syncUI(); syncVideo(); rebuildText(); needRender = true;
+    return true;
+  }
   STYLES.forEach((s, i) => {
     const el = document.createElement("div");
     el.className = "preset"; el.textContent = s.name; el.dataset.i = i;
-    el.addEventListener("click", () => {
-      const keep = { aspect:P.aspect, dur:P.dur, loops:P.loops, bitrate:P.bitrate, fit:P.fit, mScale:P.mScale, mX:P.mX, mY:P.mY };
-      Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS)), keep, JSON.parse(JSON.stringify(s.p)));
-      applyPalette();
-      stBox.querySelectorAll(".preset").forEach(x => x.classList.toggle("active", x === el));
-      syncUI(); rebuildText(); needRender = true;
-    });
+    el.addEventListener("click", () => applyPreset(i));
     stBox.appendChild(el);
   });
 
@@ -1133,11 +1571,25 @@ void main(){
     }));
   }
   bindPresets("#sources", "source", "src", () => {
-    if(P.source === "media" && !media) $("file").click();
+    if(P.source === "media" && !media){ loadTarget = "source"; $("file").click(); }
     if(P.source === "text") rebuildText();
-    if(media && media.video){ if(P.source === "media" && playing) media.el.play().catch(() => {}); else media.el.pause(); }
+    syncVideo();
     syncUI();
   });
+  bindPresets("#fills", "fill", "fill", () => { syncVideo(); syncUI(); });
+  bindPresets("#pics", "pic", "pic", () => {
+    if(P.pic === "media" && !media){ loadTarget = "pic"; $("file").click(); }
+    syncVideo(); syncUI();
+  });
+  bindPresets("#picSamples", "picSample", "sample");
+  /* фігури 3D-форми: кілька позначених = послідовність морфінгу (у порядку плиток) */
+  document.querySelectorAll("#solids .preset").forEach(el => el.addEventListener("click", () => {
+    const k = el.dataset.solid, on = P.solids.includes(k);
+    if(on && P.solids.length === 1) return;
+    const set = on ? P.solids.filter(x => x !== k) : P.solids.concat(k);
+    P.solids = Object.keys(SOLID_ID).filter(x => set.includes(x));
+    syncUI(); needRender = true;
+  }));
   bindPresets("#fonts", "font", "font", rebuildText);
   bindPresets("#fits", "fit", "fit");
   bindPresets("#layouts", "layout", "layout");
@@ -1159,6 +1611,11 @@ void main(){
     ["nStops","vNStops",null,"pal"], ["cGamma","vCGamma",f2], ["colRand","vColRand",f2], ["core","vCore",f2], ["rim","vRim",f2], ["soft","vSoft",f2],
     ["bloom","vBloom",f2], ["bloomThr","vBloomThr",f2], ["bloomRad","vBloomRad",f2], ["grain","vGrain",f3],
     ["dur","vDur",null], ["loops","vLoops",null], ["bitrate","vBitrate",null],
+    ["sSize","vSSize",f2], ["sMorph","vSMorph",f2], ["sTurnX","vSTurnX",null], ["sTurnY","vSTurnY",null], ["sTurnZ","vSTurnZ",null],
+    ["sTiltX","vSTiltX",null], ["sTiltY","vSTiltY",null], ["sX","vSX",f2], ["sY","vSY",f2], ["sMove","vSMove",f2],
+    ["sLightAz","vSLightAz",null], ["sLightEl","vSLightEl",null], ["sFace","vSFace",f2], ["sSoft","vSSoft",f2],
+    ["gWarp","vGWarp",f2], ["gTwist","vGTwist",f2], ["gWarpBlur","vGWarpBlur",f1], ["elong","vElong",f2], ["gMargin","vGMargin",f2],
+    ["picZoom","vPicZoom",f2], ["picSpeed","vPicSpeed",null], ["picBands","vPicBands",f2], ["picHue","vPicHue",f2],
   ];
   for(const [id, vid, fmt, kind] of RANGES){
     $(id).addEventListener("input", e => {
@@ -1177,6 +1634,7 @@ void main(){
   $("transparent").addEventListener("change", e => { P.transparent = e.target.checked; needRender = true; });
   $("invert").addEventListener("change", e => { P.invert = e.target.checked; needRender = true; });
   $("gooey").addEventListener("change", e => { P.gooey = e.target.checked; needRender = true; });
+  $("sizeFromPic").addEventListener("change", e => { P.sizeFromPic = e.target.checked; needRender = true; });
 
   function syncUI(){
     for(const [id, vid, fmt] of RANGES){ $(id).value = P[id]; $(vid).textContent = fmt ? fmt(P[id]) : P[id]; }
@@ -1188,8 +1646,18 @@ void main(){
     mark("#sources", "src", P.source); mark("#fonts", "font", P.font); mark("#fits", "fit", P.fit);
     mark("#layouts", "layout", P.layout); mark("#shapes", "shape", P.shape); mark("#blends", "blend", P.blend);
     mark("#aspects", "aspect", P.aspect); mark("#palettes", "pal", P.palette);
+    const picOn = P.fill === "picture";
+    $("sizeFromPic").checked = P.sizeFromPic;
+    mark("#fills", "fill", P.fill); mark("#pics", "pic", P.pic); mark("#picSamples", "sample", P.picSample);
+    document.querySelectorAll("#solids .preset").forEach(x => x.classList.toggle("active", P.solids.includes(x.dataset.solid)));
+    $("solidGroup").style.display = P.source === "solid" ? "block" : "none";
+    $("picGroup").style.display = picOn ? "block" : "none";
+    $("palGroup").style.display = picOn ? "none" : "block";
+    $("blends").style.display = picOn ? "none" : "";
+    $("picLoadBox").style.display = P.pic === "media" ? "" : "none";
+    $("picDemoBox").style.display = P.pic === "media" ? "none" : "";
     $("textGroup").style.display = P.source === "text" ? "block" : "none";
-    $("mediaGroup").style.display = P.source === "media" ? "block" : "none";
+    $("mediaGroup").style.display = usesMedia() ? "block" : "none";
     $("ballsGroup").style.display = P.source === "balls" ? "block" : "none";
     $("sonarGroup").style.display = P.source === "sonar" ? "block" : "none";
     paintPalSwatches(); palKey = "";
@@ -1197,14 +1665,23 @@ void main(){
   $("reset").addEventListener("click", () => {
     Object.assign(P, JSON.parse(JSON.stringify(DEFAULTS)));
     stBox.querySelectorAll(".preset").forEach((x, i) => x.classList.toggle("active", i === 0));
-    if(media && media.video) media.el.pause();
-    syncUI(); resize(); rebuildText(); needRender = true;
+    syncUI(); syncVideo(); resize(); rebuildText(); needRender = true;
   });
 
   /* ================= boot ================= */
   stBox.firstChild.classList.add("active");
   resize(); syncUI(); rebuildText();
+  const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); if(h) applyPreset(h); };
+  fromHash();
+  window.addEventListener("hashchange", fromHash);
   if(document.fonts) document.fonts.ready.then(rebuildText);
+  /* для налагодження й тестів */
+  window.HALFTONE = {
+    P, STYLES, DEFAULTS, applyPreset, renderFrame, syncUI, resize, loadMedia,
+    get W(){ return W; }, get H(){ return H; },
+    render(){ needRender = true; },
+    bench(n = 20){ renderFrame(0); gl.finish(); const t = performance.now(); for(let i = 0; i < n; i++) renderFrame(i/FPS); gl.finish(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); return (performance.now() - t)/n; },
+  };
   tick();
 })();
 </script>

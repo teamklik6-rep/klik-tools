@@ -88,12 +88,14 @@
      Назви й стартові значення — з панелі референсу «Rerun artwork visualizer 1.0»:
      Media Source (blurStrength 20, waveSpeed 0.05, waveLength 4, waveStretch 2, radialCenter 1.5 / −0.5),
      Media Gradient (Color Stop 0–4, Displacement Scale 500, noise 0.1, speed 5, amount 0.5, scale 3, octaves 2, mode 1),
-     Background Gradient (Render Gradient). */
+     Background Gradient (Render Gradient).
+     Два значення підігнані під вигляд відео, бо одиниці панелі невідомі: розмиття 46 (плями тепла виходять далеко за силует)
+     і шум 0.22 (кольорові зони помітно мандрують кадром). */
   const OUTPUT = { ratio:"16:9", res:1200, exScale:2, fps:30, dur:8, bitrate:16 };
   const BASE = {
-    maskOnly:false, blur:20, waveSpeed:0.05, waveLen:4, waveStretch:2, cx:1.5, cy:-0.5,
+    maskOnly:false, blur:46, waveSpeed:0.05, waveLen:4, waveStretch:2, cx:1.5, cy:-0.5,
     withVideo:true, grad:true, c0:"#186ae0", c1:"#9bbfda", c2:"#f6da7a", c3:"#d72f2a", c4:"#186ae0",
-    disp:500, noise:0.1, speed:5, amount:0.5, scale:3, octaves:2, mode:1,
+    disp:500, noise:0.22, speed:5, amount:0.5, scale:3, octaves:2, mode:1,
     offset:0.2, cycle:0, wrap:true, hard:0,
     bgGrad:true, bg:"#0a0a0c", grain:0, grainSize:1, vig:0,
   };
@@ -133,9 +135,9 @@
     grid:    { name:"Сітка",      p:{ lines:true, lineOver:true, lineA:0.5, gridCols:6, gridRows:4, tiles:true, tSnap:true, tCount:6, tSeed:4, tFramed:1, tMin:0.24, tMax:0.5 } },
     cover:   { name:"Обкладинка", p:{ fScale:0.86, lines:true, blk:true, blkW:0.5, blkH:0.5, blkFs:0.12 } },
   };
-  const SOURCES = [["arm","Маніпулятор"],["gears","Шестерні"],["blobs","Краплі"],["petals","Пелюстки"],["text","Текст"],["media","Фото / відео"]];
-  const SRC_ID = { media:0, text:0, arm:1, gears:2, blobs:3, petals:4 };
-  const DEFAULTS = Object.assign({ source:"arm", fit:"cover", text:"HEAT", invert:false, con:1, bri:0, period:8 }, BASE, COMP, OUTPUT);
+  const SOURCES = [["robot","Робот"],["arm","Маніпулятор"],["gears","Шестерні"],["blobs","Краплі"],["petals","Пелюстки"],["text","Текст"],["media","Фото / відео"]];
+  const SRC_ID = { media:0, text:0, arm:1, gears:2, blobs:3, petals:4, robot:5 };
+  const DEFAULTS = Object.assign({ source:"robot", fit:"cover", text:"HEAT", invert:false, con:1, bri:0, period:8 }, BASE, COMP, OUTPUT);
   const P = JSON.parse(JSON.stringify(DEFAULTS));
 
   /* ================= WebGL ================= */
@@ -267,7 +269,70 @@ float mapBlobs(vec3 p){
     d=i==0?s:smin(d,s,.5); }
   return d;
 }
-float map(vec3 p){ if(u_src==2)return mapGears(p); if(u_src==3)return mapBlobs(p); return mapArm(p); }
+/* робот: округлий корпус плеча з моторами, рука, пальник із соплом, два шланги; канавки й ребра дають «тиснення» */
+float sdEll(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/k1;}
+float sdCylZ(vec3 p,float r,float h){vec2 d=vec2(length(p.xy)-r,abs(p.z)-h);return min(max(d.x,d.y),0.)+length(max(d,0.));}
+float sdTaper(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(ra,rb,h);}
+vec3 bez(vec3 a,vec3 b,vec3 c,vec3 d,float t){float s=1.-t;return s*s*s*a+3.*s*s*t*b+3.*s*t*t*c+t*t*t*d;}
+float hose(vec3 p,vec3 a,vec3 b,vec3 c,vec3 d,float r){
+  float m=1e9; vec3 q0=a;
+  for(int i=1;i<=7;i++){ vec3 q1=bez(a,b,c,d,float(i)/7.); m=min(m,sdCap(p,q0,q1,r)); q0=q1; }
+  return m;
+}
+float mapRobot(vec3 p){
+  float u=u_time;
+  p.xz=rot(.5+.55*sin(TAU*u))*p.xz;
+  /* основа й пʼєдестал */
+  float d=sdCyl(p-vec3(0.,-1.32,0.),1.,.05)-.03;
+  d=smin(d,sdCyl(p-vec3(0.,-1.1,0.),.68,.16)-.05,.12);
+  d=max(d,.018-length(vec2(length(p.xz)-.735,p.y+1.04)));
+  d=max(d,.014-length(vec2(length(p.xz)-.735,p.y+1.16)));
+  /* плече: еліпсоїд + барабани моторів уздовж Z */
+  vec3 S=vec3(0.,-.45,0.);
+  vec3 q=p-S;
+  d=smin(d,sdEll(q,vec3(.64,.62,.58)),.18);
+  d=smin(d,sdCylZ(q,.41,.7)-.04,.07);
+  float fz=abs(q.z)-.745, fr=length(q.xy);
+  d=max(d,.022-length(vec2(fr-.3,fz)));
+  d=max(d,.016-length(vec2(fr-.2,fz)));
+  d=min(d,max(fr-.11,abs(fz)-.05)-.016);
+  float sec=TAU/8., at=mod(atan(q.y,q.x)+.5*sec,sec)-.5*sec;
+  d=min(d,length(vec3(fr*vec2(cos(at),sin(at))-vec2(.36,0.),fz))-.034);
+  d=max(d,.012-length(vec2(length(q.xz)-.6,q.y+.2)));
+  /* ребра навколо корпусу */
+  vec3 qr=q; qr.xy=rot(.5)*qr.xy;
+  d=min(d,length(vec2(length(qr.xz)-.615,qr.y-.16))-.03);
+  d=min(d,length(vec2(length(qr.xz)-.56,qr.y-.3))-.026);
+  /* рука */
+  float a1=.42+.26*sin(TAU*u), a2=1.35+.4*sin(TAU*u+1.1);
+  vec3 dE=vec3(sin(a1),cos(a1),0.), E=S+1.08*dE;
+  vec3 dW=vec3(sin(a1+a2),cos(a1+a2),0.), W=E+.8*dW;
+  d=smin(d,sdTaper(p,S+.3*dE,E,.25,.17),.1);
+  d=min(d,ringOn(p,S,E,.66,.212,.028)); d=min(d,ringOn(p,S,E,.78,.2,.026));
+  d=max(d,-ringOn(p,S,E,.5,.236,.014));
+  /* лікоть */
+  d=smin(d,length(p-E)-.27,.06);
+  q=p-E; d=smin(d,sdCylZ(q,.2,.36)-.03,.04);
+  d=max(d,.015-length(vec2(length(q.xy)-.13,abs(q.z)-.39)));
+  /* передпліччя й пальник */
+  d=smin(d,sdCap(p,E,W,.125),.05);
+  d=min(d,ringOn(p,E,W,.36,.135,.02));
+  d=min(d,sdCap(p,W-.02*dW,W+.3*dW,.185));
+  d=max(d,-ringOn(p,W,W+dW,.12,.19,.013));
+  d=min(d,ringOn(p,W,W+dW,.3,.205,.036));
+  d=min(d,ringOn(p,W,W+dW,.39,.17,.03));
+  d=min(d,sdTaper(p,W+.36*dW,W+.68*dW,.135,.045));
+  d=min(d,sdCap(p,W+.68*dW,W+.96*dW,.02));
+  /* шланги */
+  vec3 h0=S+vec3(-.16,.52,.33), h3=W+.08*dW+vec3(0.,.02,.2);
+  d=min(d,hose(p,h0,h0+vec3(-.3,1.1,.25),h3+vec3(-.15,1.,.3),h3,.05));
+  vec3 g0=S+vec3(-.1,.54,-.33), g3=E+vec3(0.,.12,-.3);
+  d=min(d,hose(p,g0,g0+vec3(-.55,.85,-.3),g3+vec3(-.5,.75,-.25),g3,.042));
+  d=min(d,length(p-h0)-.09); d=min(d,length(p-h3)-.075);
+  d=min(d,length(p-g0)-.082); d=min(d,length(p-g3)-.07);
+  return d;
+}
+float map(vec3 p){ if(u_src==2)return mapGears(p); if(u_src==3)return mapBlobs(p); if(u_src==5)return mapRobot(p); return mapArm(p); }
 vec3 nrm(vec3 p){ vec2 e=vec2(.0015,-.0015); return normalize(e.xyy*map(p+e.xyy)+e.yyx*map(p+e.yyx)+e.yxy*map(p+e.yxy)+e.xxx*map(p+e.xxx)); }
 vec2 scene(vec2 p){
   float asp=u_res.x/u_res.y; vec2 s=(p-.5)*vec2(asp,-1.)*2.; float k=asp<1.?1./asp:1.; s*=k;
@@ -275,17 +340,27 @@ vec2 scene(vec2 p){
   float c0,cd; vec3 ro,ta;
   if(u_src==1){ c0=2.4; cd=c0+.3*sin(TAU*u); ro=vec3(.25,.4,cd); ta=vec3(.42,-.22,0.); }
   else if(u_src==2){ c0=3.2; cd=c0+.35*sin(TAU*u); ro=vec3(.7*sin(TAU*u),.35,cd); ta=vec3(.12,0.,0.); }
+  else if(u_src==5){ c0=3.55; cd=c0+.25*sin(TAU*u); ro=vec3(.3+.3*sin(TAU*u+.8),.25+.16*cos(TAU*u),cd); ta=vec3(.48,-.14,0.); }
   else { c0=3.5; cd=c0+.4*sin(TAU*u); ro=vec3(0.,.2,cd); ta=vec3(0.); }
   vec3 f=normalize(ta-ro), r=normalize(cross(f,vec3(0.,1.,0.))), up=cross(r,f);
-  vec3 rd=normalize(f*2.1+r*s.x+up*s.y);
-  float R=2.35, b=dot(ro,rd), c=dot(ro,ro)-R*R, h=b*b-c; if(h<0.)return vec2(0.);
+  float foc=u_src==5?3.1:2.1;
+  vec3 rd=normalize(f*foc+r*s.x+up*s.y);
+  float R=u_src==5?2.6:2.35, b=dot(ro,rd), c=dot(ro,ro)-R*R, h=b*b-c; if(h<0.)return vec2(0.);
   h=sqrt(h); float t=max(-b-h,0.), tmax=-b+h;
-  float pix=2./(u_res.y*2.1)*k, minR=1e9, tMin=t; bool hit=false;
+  float pix=2./(u_res.y*foc)*k, minR=1e9, tMin=t; bool hit=false;
   for(int i=0;i<120;i++){ float d=map(ro+rd*t); float rr=d/t; if(rr<minR){minR=rr;tMin=t;} if(d<.0009*t){hit=true;break;} t+=d*.85; if(t>tmax)break; }
   float a=hit?1.:1.-smoothstep(0.,1.6*pix,minR);
   if(a<=0.)return vec2(0.);
   if(!hit)t=tMin;
   vec3 q=ro+rd*t, n=nrm(q);
+  if(u_src==5){   /* «глина»: тепло росте донизу, у щілинах холодніше, на опуклих ребрах тепліше */
+    float cav=clamp(map(q+n*.05)/.05,0.,1.), cav2=clamp(map(q+n*.18)/.18,0.,1.);
+    float cvx=clamp(1.+map(q-n*.035)/.035,0.,1.);
+    float lamR=dot(n,normalize(vec3(-.35,.8,.5)))*.5+.5;
+    float hgt=clamp((q.y+1.35)/2.7,0.,1.);
+    float zone=.5+.5*sin(q.x*1.9-q.y*1.3+q.z*.8+TAU*u);
+    return vec2(clamp(.5+.36*(1.-hgt)+.1*zone+.1*(lamR-.5)-.13*(1.-cav)-.1*(1.-cav2)+.09*cvx,0.,1.),a);
+  }
   float dh=clamp((c0+1.4-t)/2.8,0.,1.);
   float lam=clamp(dot(n,normalize(vec3(.45,.8,.55))),0.,1.);
   float pulse=.5+.5*sin(TAU*(2.*u-dot(q,vec3(.22,.5,.12))));
@@ -1166,7 +1241,7 @@ void main(){
     try {
       const s = JSON.parse(localStorage.getItem(LS) || "null"); if (!s) return false;
       Object.keys(DEFAULTS).forEach(k => { if (k in s && typeof s[k] === typeof DEFAULTS[k]) P[k] = s[k]; });
-      if (P.source === "media" || !(P.source in SRC_ID)) P.source = "arm";
+      if (P.source === "media" || !(P.source in SRC_ID)) P.source = "robot";
       if (P.ratio === "src") P.ratio = "16:9";
       P.maskOnly = false;
       return true;
